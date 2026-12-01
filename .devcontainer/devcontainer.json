@@ -1,12 +1,6 @@
 {
   "name": "OfacMatch",
   "image": "mcr.microsoft.com/devcontainers/dotnet:1-10.0",
-  "features": {
-    "ghcr.io/devcontainers/features/python:1": {
-      "version": "3.12"
-    },
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
-  },
   "postCreateCommand": "dotnet restore",
   "customizations": {
     "vscode": {
