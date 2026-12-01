@@ -4,6 +4,8 @@ A dated record of every change to the U.S. Treasury OFAC Specially Designated Na
 
 The plain-English weekly summaries are one folder up, in [docs/sdn-changes](../README.md).
 
+**Earlier years:** the [history](history/README.md) folder has OFAC's own dated changes from September 2022 and monthly snapshots of the list from June 2002.
+
 ## Files
 
 | File | Contents |

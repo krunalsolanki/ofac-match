@@ -9,3 +9,4 @@ These are automatic summaries, not the official record; see OFAC's
 - [1 December 2026](2026-12-01.md) (covers 2 November to 1 December 2026)
 
 The same changes as research data (CSV and JSON, with file hashes): [data](data/README.md).
+Earlier years (official changes from September 2022, monthly snapshots from 2002): [data/history](data/history/README.md).

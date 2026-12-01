@@ -1,0 +1,259 @@
+month,copy_date,source,format,source_ref,sha256,entries,numbered_entries,unmatched_entries
+2002-06,20020614,wayback,txt,https://web.archive.org/web/20020614152947/http://www.treas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,9a995b75d453865aef02e31945dda910cbea28dd27a9628fc031c3613427242f,2404,1455,949
+2002-08,20020807,wayback,txt,https://web.archive.org/web/20020807232049/http://www.ustreas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,b344e0c0f2405aff4c5bea7f57c88fe0c9c85cd9e102074df03c9fdbd1949f6e,2408,1460,948
+2002-10,20021019,wayback,txt,https://web.archive.org/web/20021019134910/http://www.ustreas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,73739708dcbc490b618ad3826f75a2e3656b7fe7f0843d9ce9fa177341f1d792,2434,1495,939
+2002-12,20021217,wayback,txt,https://web.archive.org/web/20021217012343/http://www.treas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,72a84b9c8fa821ddf5f56fbc5f08bd1f7d0d63bbacc6954d2c2da6fe6433c88c,2487,1549,938
+2003-02,20030212,wayback,txt,https://web.archive.org/web/20030212203656/http://www.ustreas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,f0a158982366dc937d344220491cbd80c92ba968868dde4f3836551029a7b9a1,2631,1695,936
+2003-04,20030408,wayback,txt,https://web.archive.org/web/20030408120814/http://www.treas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,e26ba8ffe2ff76a57d4588641782e22e0a2d78a3d1e553d71edbe8ccf066c9eb,2792,1856,936
+2004-08,20040814,wayback,txt,https://web.archive.org/web/20040814080238/https://www.treas.gov/offices/enforcement/ofac/sdn/sdnlist.txt,92d463f77073f7270b423fa1b820bde275dc2e93158991d7985baa2ebe482c4c,2560,2442,118
+2004-09,20040929,wayback,txt,https://web.archive.org/web/20040929113819/http://www.treas.gov/offices/enforcement/ofac/sdn/sdnlist.txt,fe2d3d80f395f9b74089d10e00f77f7d685599315e4b576529a8a99b6f1b130d,2665,2610,55
+2004-10,20041026,wayback,txt,https://web.archive.org/web/20041026214349/http://www.treas.gov/offices/enforcement/ofac/sdn/sdnlist.txt,4bc5fe7226ccc60d59366327832ce71a2b5503bd97e92035cc03754a2dedb760,2704,2658,46
+2004-11,20041125,wayback,txt,https://web.archive.org/web/20041125191305/https://www.treas.gov/offices/enforcement/ofac/sdn/sdnlist.txt,9802971d865041f48b71fdcb6aaa368196712fca9bf088425d70739685a9bce6,2733,2722,11
+2004-12,20041229,wayback,del,https://web.archive.org/web/20041229074949/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,7259a462e60fcf11d947fd718ab3abf53b3d8cedc3b2ebf86f0e8919b1fabefd,2724,2724,0
+2005-01,20050126,wayback,del,https://web.archive.org/web/20050126133032/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,79a3eec4cd239e22f7a8f767e9558e83a0ed7f427eef5de7057492ed33f38c8e,2764,2764,0
+2005-02,20050216,wayback,del,https://web.archive.org/web/20050216132052/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,eb737cf18b7e90d5cde33c23b753aaddf3ab258ced977c3e2b173cd55ecc5d88,2765,2765,0
+2005-03,20050318,wayback,del_zip,https://web.archive.org/web/20050318200159/https://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,289ffb3fd0ac6890e532fdac78a3b44f94a26fd2827813b185cb4d740ec90ebb,2781,2781,0
+2005-04,20050427,wayback,del,https://web.archive.org/web/20050427081746/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,82fb162dd513c649ee49e82d168106fe9a6b728eade0ed09dfd95051e532ebef,2809,2809,0
+2005-05,20050526,wayback,del,https://web.archive.org/web/20050526090534/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,81898c7870c2ddbef38cddf9c5cacdde004dcb9a5e370646a9da3d2e82d7feb9,2877,2877,0
+2005-06,20050619,wayback,del,https://web.archive.org/web/20050619202317/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,7f11c8d18513eaa5cb29bb5b1856dba9e4e2bb8c4d0115a9ae6b099cb9ec6325,2889,2889,0
+2005-07,20050724,wayback,del_zip,https://web.archive.org/web/20050724152540/https://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,3f139d563c17099dc9f2edcc83e5990428d33af3e236a8b4a907b0ab3649f7a5,2902,2902,0
+2005-08,20050820,wayback,del,https://web.archive.org/web/20050820012741/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,dd71e014bc7217ddcba5b02df2151eb3858881a443172c5bb1a37298572c933c,2961,2961,0
+2005-09,20050924,wayback,del,https://web.archive.org/web/20050924085214/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,df9735b738ebd89c9b6063ba990d93332a963ce2561f8c1524eb082694af8dcf,2962,2962,0
+2005-10,20051022,wayback,del,https://web.archive.org/web/20051022081006/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,76d6f687e7ee56b8b2673220f6078e2dee45e3f48f9bbf052f918a9c76433a44,2977,2977,0
+2005-11,20051130,wayback,del,https://web.archive.org/web/20051130172823/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,6295670aee83e606ab4bc3a18e8496c60555cc38afff1f2abf5fa1d8a3f723d0,3078,3078,0
+2005-12,20051222,wayback,del,https://web.archive.org/web/20051222135130/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,c833af885096dc35d87803f114e19eb6c272f7ca975288c9c1b77550f21d90cc,3087,3087,0
+2006-01,20060131,wayback,del_zip,https://web.archive.org/web/20060131153013/https://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,16d4da6421b88e6cb6117f10976ee71b9c62659b0432198f1a7f281ee94c273f,3085,3085,0
+2006-02,20060222,wayback,del_zip,https://web.archive.org/web/20060222122429/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,849570c3152e3920793775eb6e56b8e2e1f6c87211df549d96e78a61e37020f8,3098,3098,0
+2006-03,20060328,wayback,del,https://web.archive.org/web/20060328055510/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,c309b9f247155d9eaaa86fba67a761d4f65ee6525d92bbdd75208fda64fcf547,3101,3101,0
+2006-04,20060430,wayback,del,https://web.archive.org/web/20060430110717/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,b54b30145dae64c1deeb62d00e85b2e2cd6cea4dd26942dd85bb1959efdfdc10,3111,3111,0
+2006-06,20060621,wayback,del,https://web.archive.org/web/20060621012625/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,b9ea5732afc47df4457043b6884efa2a3d55e78554d40af7e2a64e1c7cabce5a,3154,3154,0
+2006-07,20060726,wayback,del,https://web.archive.org/web/20060726194252/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,829da5bb89bf89dce063d5798a135ae852c0796fdf7d9d5b9291b3a8a6586d30,3186,3186,0
+2006-08,20060830,wayback,del,https://web.archive.org/web/20060830142856/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,a46f43fe6ebc5307796535ccc3529ba4ebf2cdaab43a63dea4e2e17515844bea,3199,3199,0
+2006-09,20060930,wayback,del,https://web.archive.org/web/20060930000901/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,e51d4ee26aa412f3171596b339d1750c68db5017297b7f63183551a61fb2ba13,3222,3222,0
+2006-10,20061031,wayback,del_zip,https://web.archive.org/web/20061031215159/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,dc270c5e7379c8fc9de614f2c0099db3e35cad34c2b900a9e7ffddeddb5e64c7,3268,3268,0
+2006-11,20061129,wayback,del,https://web.archive.org/web/20061129101450/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,f4fd57fedfc6f0d7980db977bd6654bf855b4fc3590ef31eac3031cbfa4c8a15,3291,3291,0
+2006-12,20061227,wayback,del,https://web.archive.org/web/20061227033857/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,d467930bf355ed3f38383bc3c5e7fd33063acace865f7b72761579d67cd3d68e,3303,3303,0
+2007-01,20070110,wayback,del,https://web.archive.org/web/20070110042251/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,eac234ea98afac5d631082050d26f6db5f79d899f94eb7c68283a56f226654a6,3306,3306,0
+2007-02,20070216,wayback,del,https://web.archive.org/web/20070216163700/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,be5dee712e12dbef7f290c404dab9624b19b8dbce940a6485edb8621f505c13b,3308,3308,0
+2007-03,20070314,wayback,del,https://web.archive.org/web/20070314021154/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,edf1d24320540ff93d0fc47a9d5cbf2c67474c39a26c26e72f5de09bf06e69ef,3316,3316,0
+2007-04,20070411,wayback,del,https://web.archive.org/web/20070411053639/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,956067799622cc2da53160f20cedbdc034e0d2d72f2f4dddc7efc56ab6fa8f49,3435,3435,0
+2007-05,20070512,wayback,txt,https://web.archive.org/web/20070512010306/http://www.ustreas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,3c573fd9b9fa7fe9e2c844eef3173b28da8aa0ebe981edf53f33d4a97dbd797c,3455,3452,3
+2007-06,20070613,wayback,del,https://web.archive.org/web/20070613030814/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,31604c17f7688033103e967aac136ff54d1216290a59fad3e896f43c15cc0440,3497,3497,0
+2007-07,20070711,wayback,del,https://web.archive.org/web/20070711030359/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,64501d67c86faf4992ef938f5c157af4cce159468385b8f35cd37fd7640147c9,3500,3500,0
+2007-08,20070817,wayback,del,https://web.archive.org/web/20070817172032/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,f0bbd9219a09c9db1d71e77ae9e34fcaf37c27bc7bfd7a84584b03fd8c2cbf01,3556,3556,0
+2007-09,20070914,wayback,del,https://web.archive.org/web/20070914234329/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,160830750216a3e8f17cbf0e164bb03d300813f3bc30044266612055f352dd27,3565,3565,0
+2007-10,20071012,wayback,del,https://web.archive.org/web/20071012215322/https://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,6c5fb44b314398c659363e1c86a20c868cd45db48b6bf9eac0069e490dea91f2,3599,3599,0
+2007-11,20071114,wayback,del,https://web.archive.org/web/20071114045539/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,c59abe70611bb131ea93a65668bcb258b829b69e4c6b23b49c1c1f7ae555c9f1,3669,3669,0
+2007-12,20071230,wayback,del,https://web.archive.org/web/20071230113228/http://www.treas.gov:80/offices/enforcement/ofac/sdn/delimit/sdn.del,f1b4db0975fe2963b0a1b9a6988c2997133769a86862a68201b5a06baa885226,3726,3726,0
+2008-01,20080109,wayback,del_zip,https://web.archive.org/web/20080109031302/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,60e63ec9876503488862f819af88eea43e06f225a5343f3f063ccd044de3db6d,3726,3726,0
+2008-02,20080213,wayback,del,https://web.archive.org/web/20080213054832/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,cb104bb4491812d1371214feaa0a00fbccf0e34731ef7cf1a971ba87455e95b9,3762,3762,0
+2008-03,20080330,wayback,del,https://web.archive.org/web/20080330000914/http://www.treas.gov:80/offices/enforcement/ofac/sdn/delimit/sdn.del,72683811716daa3e3fc58b5ede6b769d5f9f5ebe70011fac0ad085ae6ec4dfa5,3788,3788,0
+2008-04,20080408,wayback,del_zip,https://web.archive.org/web/20080408220220/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,ec6a59f56c5b9e370f782673d5be1d1d9eeaa8eb2692fd288a93437cc5de5b33,3788,3788,0
+2008-05,20080514,wayback,del,https://web.archive.org/web/20080514065136/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,1b4f0468b798dd288ad22ac10aa3b366f2dd7e07fbaba75a81b54c4f565ee516,3819,3819,0
+2008-06,20080611,wayback,del,https://web.archive.org/web/20080611141314/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,cae4d0240e53e82842254a19a8e461bc1f94a169f1f4e2933be929bb9100b670,3847,3847,0
+2008-07,20080709,wayback,del,https://web.archive.org/web/20080709064318/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,20cd00bc7141453e941398993b907538c993306c6355fd12275874d87eb9129a,3811,3811,0
+2008-08,20080813,wayback,del,https://web.archive.org/web/20080813063631/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,571c241b82fa42a84db3c63a7d75806c2a6a944060e479e23c50089bd9c073f3,3894,3894,0
+2008-09,20080917,wayback,del,https://web.archive.org/web/20080917060115/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,4332742d9cce67abf133f4f7b83547ebc332622e69b43db6439dafb3b598d0e6,4028,4028,0
+2008-10,20081015,wayback,del,https://web.archive.org/web/20081015035851/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,db37d49c67191e5745ab62910a00fc28801afbb7fca78266da0ef50bb4de03a6,4059,4059,0
+2008-11,20081112,wayback,del,https://web.archive.org/web/20081112114854/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,1800bf3037c844a41baeb46ee9968c60c4533c19e4a5657dba028edcb67391dc,4061,4061,0
+2008-12,20081210,wayback,del,https://web.archive.org/web/20081210140538/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,73830083eff0b12b3a6dea4bb64f8b3cad97efc1bc5588f0dc3b6c82ce04deea,4114,4114,0
+2009-01,20090115,wayback,del,https://web.archive.org/web/20090115165704/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,0bf6f44a7a94e3c50054a8665cec11a01eed5034be7224c7879cd9593edbbb01,4149,4149,0
+2009-02,20090211,wayback,del,https://web.archive.org/web/20090211190133/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,19aa4b583f9163eeb4d1b7cae933064a0a15a1fbb90b01c91dbf538fb5ad8845,4193,4193,0
+2009-03,20090327,wayback,del_zip,https://web.archive.org/web/20090327121454/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,b13422ec18ac335bfcbb0ffcb241b0e6ec9b792c1b16015eab41aa5e42ca5971,4204,4204,0
+2009-04,20090424,wayback,del,https://web.archive.org/web/20090424220134/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,827220e95001b73bc3fbfa7a11a37443a366eabd3439267768bab722476e182a,4212,4212,0
+2009-05,20090528,wayback,del_zip,https://web.archive.org/web/20090528180950/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,64589c9622c373f0aac2efe25933f1a666e81a9ed34e8ca979a4d4903d0ba84a,4240,4240,0
+2009-06,20090629,wayback,del_zip,https://web.archive.org/web/20090629202543/https://treas.gov/offices/enforcement/ofac/sdn/sdall.zip,9cf5c3dcec23b5695ce74f185c24874804b73eedc1fa994d2ab06fde04c495ba,4253,4253,0
+2009-07,20090724,wayback,del,https://web.archive.org/web/20090724100242/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,9523dc64140d50295bc8e3d3365fedcca03412fe8db0b702487c07298722ac20,4241,4241,0
+2009-08,20090827,wayback,del_zip,https://web.archive.org/web/20090827052323/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,936d77a00364c5e73b4ea11cd776b24e9731cab65eb5c06196372b529e908d84,4246,4246,0
+2009-09,20090917,wayback,del_zip,https://web.archive.org/web/20090917035215/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,79bb4c0b10ae07c9cbffe7f9345c45f2300380e2eb331d7326eec78495a7c2ad,4207,4207,0
+2009-10,20091028,wayback,del_zip,https://web.archive.org/web/20091028235140/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,c0b67bae70cef2d6b2264ec02b83e22c4504923562a0abdd8715f40b22afdb85,4217,4217,0
+2009-11,20091127,wayback,del,https://web.archive.org/web/20091127065757/http://www.treas.gov:80/offices/enforcement/ofac/sdn/delimit/sdn.del,3ad3166ee40991948bcae34887e6fa78961ac9f1c6077bed97084e2636b5b2cf,4223,4223,0
+2009-12,20091224,wayback,del_zip,https://web.archive.org/web/20091224232057/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,4ae2defd3af90e9ea847b4cfbb5da132d3cd244fb772da6512fead70d2684cab,4263,4263,0
+2010-01,20100121,wayback,del_zip,https://web.archive.org/web/20100121115128/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,351b35e88ddf775d638fa6b01364fe140046e2d2a145e0ef497d6897edeb2260,4296,4296,0
+2010-02,20100227,wayback,del,https://web.archive.org/web/20100227040656/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,8178510f35db5fe1b2d2fc9899f955ba55e808fc4a73a5ce4cef17d5cc4b9d79,4309,4309,0
+2010-03,20100330,wayback,del,https://web.archive.org/web/20100330140616/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,f7ec001e263c8abd64d12a01249c4b55944c78cbaff6c8f70a7d7ab65c620bfb,4463,4463,0
+2010-04,20100429,wayback,del_zip,https://web.archive.org/web/20100429110806/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,62109e349a4629658c80be45344f9ba57c29c19cffafd60597dc798706399efa,4476,4476,0
+2010-05,20100530,wayback,del,https://web.archive.org/web/20100530161359/http://www.treas.gov/offices/enforcement/ofac/sdn/delimit/sdn.del,4b130ff008d0af27ff1353460d87d487ca11d73e2997b5b218936b4a286cb994,4496,4496,0
+2010-06,20100619,wayback,del_zip,https://web.archive.org/web/20100619000049/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,11d3d90f533dc09a82ae31490097bceb2aa4fd69bccae2054b54a84708443142,4575,4575,0
+2010-07,20100729,wayback,del_zip,https://web.archive.org/web/20100729132134/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,fa6bf5a0290cc46afc8771d0fb0b8320395c4d3725dc7501004056609dcbe38d,4596,4596,0
+2010-08,20100826,wayback,del_zip,https://web.archive.org/web/20100826172056/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,0f793d75d037be329b07ec154cef00329f312487f1686214e5a7674093e2647e,4631,4631,0
+2010-09,20100929,wayback,txt,https://web.archive.org/web/20100929093809/http://www.ustreas.gov:80/offices/enforcement/ofac/sdn/sdnlist.txt,75d145f9f0557d70a080916c025d1441d473cfe56a6ec4d84d36ed67548f636b,4675,4654,21
+2010-10,20101027,wayback,del_zip,https://web.archive.org/web/20101027132323/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,fefae8df5e3da6246250dec67124caf8afee18b00c93a1f5c4197aa8cd1ba01b,4642,4642,0
+2010-11,20101106,wayback,del_zip,https://web.archive.org/web/20101106232829/http://www.treas.gov/offices/enforcement/ofac/sdn/sdall.zip,330f48e4cc9337924b1a772c5c8ea5931b0354bc1f8d87c272d72cdc7049e646,4689,4689,0
+2010-12,20101218,wayback,xml,https://web.archive.org/web/20101218032618/http://www.treasury.gov:80/ofac/downloads/sdn.xml,629ac3749436a412a253131572213e310c6d33d47dcabd2219a0cd4ac7b1ec21,4760,4760,0
+2011-01,20110119,wayback,xml,https://web.archive.org/web/20110119014905/http://www.treasury.gov:80/ofac/downloads/sdn.xml,9629703b59f0dc8784c0bb9fa4001f101bfb2508cb8a84266a3b1ce1df8a80f8,4789,4789,0
+2011-02,20110220,wayback,xml,https://web.archive.org/web/20110220154930/http://www.treasury.gov:80/ofac/downloads/sdn.xml,c16be706d45d90e8b3a264ee10c715f06f7b3daa8cbf613f65234bac54af6a32,4855,4855,0
+2011-03,20110307,wayback,csv,https://web.archive.org/web/20110307044004/http://www.treasury.gov:80/ofac/downloads/sdn.csv,8940727816358d48c880c73db84c59b16f7c5c52f8380dbc7c34fdb4dc274ff5,4929,4929,0
+2011-04,20110409,wayback,csv,https://web.archive.org/web/20110409045025/http://www.treasury.gov:80/ofac/downloads/sdn.csv,1d31dc8d28e73e8985c42b5b26b8a5e085280f2047411e6107c24483bb248017,4973,4973,0
+2011-05,20110513,wayback,csv,https://web.archive.org/web/20110513182010/http://www.treasury.gov:80/ofac/downloads/sdn.csv,8dee3575bae67590f5e4bb57a1072a5ddaebc069aa0ed536f601eca46f8b9a14,4983,4983,0
+2011-06,20110626,wayback,csv,https://web.archive.org/web/20110626053541/http://www.treasury.gov:80/ofac/downloads/sdn.csv,80efd19bc385bb3b5ceafdeb30f095c228267a4117669a302ffa78f868adabce,5037,5037,0
+2011-07,20110729,wayback,xml,https://web.archive.org/web/20110729154723/http://www.treasury.gov:80/ofac/downloads/sdn.xml,0eef80b36c0ea1bf7913e98f5674bd9e18de2d4cce58b748060e49f5b6a0ebaf,5050,5050,0
+2011-08,20110831,wayback,csv,https://web.archive.org/web/20110831064913/http://www.treasury.gov:80/ofac/downloads/sdn.csv,2ad10d410c02eae2042fc1bb6933cb0640235c6f3e82d8ce97ba09c3bb3644f3,5055,5055,0
+2011-09,20110926,wayback,xml,https://web.archive.org/web/20110926214719/http://www.treasury.gov:80/ofac/downloads/sdn.xml,c6ec9dbf235a939166180e8320031554dcf9299266cc5d188dc8f9f980bc934b,5062,5062,0
+2011-10,20111028,wayback,xml,https://web.archive.org/web/20111028025432/http://www.treasury.gov:80/ofac/downloads/sdn.xml,e9cecdba0a9633d06e2102da09a097ccbf4fc8b05def662bd210bd40457a5562,5079,5079,0
+2011-11,20111127,wayback,xml,https://web.archive.org/web/20111127145617/http://www.treasury.gov:80/ofac/downloads/sdn.xml,4f050f033f2cda20b770cef0b3dccd9ce4bbb0d19e2a9aa337d0e74ba8c0be14,5047,5047,0
+2011-12,20111228,wayback,xml,https://web.archive.org/web/20111228004709/http://www.treasury.gov:80/ofac/downloads/sdn.xml,9f97e616338deccb277af4ffc954e832971c7f3516698c8c34c418a6b77b668c,5063,5063,0
+2012-01,20120125,wayback,csv,https://web.archive.org/web/20120125202432/http://www.treasury.gov:80/ofac/downloads/sdn.csv,84976b9829740261c5e7b145dbaca2ef1159e369715f143c835744133f5ecb6f,5066,5066,0
+2012-02,20120204,wayback,xml,https://web.archive.org/web/20120204215141/http://www.treasury.gov:80/ofac/downloads/sdn.xml,aaf1d27f48212f409fb36bfd6a42ebcb4e28fbe6ae0d08d54b186ade0ca0bb92,5074,5074,0
+2012-03,20120328,wayback,xml,https://web.archive.org/web/20120328130524/http://www.treasury.gov/ofac/downloads/sdn.xml,95fa834905dd7f0054f95674b4aeb3afac9030a14f51ffea68c2fc549763b5b1,5083,5083,0
+2012-04,20120414,wayback,xml,https://web.archive.org/web/20120414122957/http://www.treasury.gov:80/ofac/downloads/sdn.xml,630b1e6044cba475f97e733aa2d596c3cb772f2137fc62eea3a259120395e261,5110,5110,0
+2012-05,20120527,wayback,csv,https://web.archive.org/web/20120527182816/http://www.treasury.gov:80/ofac/downloads/sdn.csv,2eb1ef911bd24f4119a5811cac012848f0c2812807cfe8e5ce68364bbd46da39,5095,5095,0
+2012-06,20120629,wayback,xml,https://web.archive.org/web/20120629104310/http://www.treasury.gov/ofac/downloads/sdn.xml,230b77746fb3d79e8d62c1d99ac5eb08a4f09f878af36515f942b2c25f14201b,5098,5098,0
+2012-07,20120724,wayback,xml,https://web.archive.org/web/20120724154530/http://www.treasury.gov/ofac/downloads/sdn.xml,e47c9258fd367bfac57f8209563e4009be8f1cb4b7a4c0f3e2c1fc318d0d42de,5236,5236,0
+2012-08,20120816,wayback,xml,https://web.archive.org/web/20120816055004/http://www.treasury.gov/ofac/downloads/sdn.xml,582d43b9592bd139771083ac1db93f122b6b8202f3871a82639eb8d2e8692607,5275,5275,0
+2012-09,20120916,wayback,xml,https://web.archive.org/web/20120916213034/http://www.treasury.gov/ofac/downloads/sdn.xml,2562a1626e1f620d343bf625f932d5bd508580c39995e62d393ef14e991f4329,5278,5278,0
+2012-10,20121012,wayback,xml,https://web.archive.org/web/20121012144103/http://www.treasury.gov/ofac/downloads/sdn.xml,bcc169e8c6aafaba40dd4b6afab85f9551223d8fe0e363308dc1400cd9f7496f,5368,5368,0
+2012-11,20121124,wayback,txt,https://web.archive.org/web/20121124073834/http://www.treasury.gov/ofac/downloads/sdnlist.txt,3e961af0928ff704293ea7d862e5252ac21de122ded3625154e4cd92d0c9b0bd,5479,5443,36
+2012-12,20121222,wayback,txt,https://web.archive.org/web/20121222194130/http://www.treasury.gov/ofac/downloads/sdnlist.txt,1b1ef81599a843fad783652a092d1b493e31b6a0ffbd368773ccb8935853744d,5461,5425,36
+2013-01,20130126,wayback,txt,https://web.archive.org/web/20130126222309/http://www.treasury.gov/ofac/downloads/sdnlist.txt,29d20b2868e45170bedbf8f5a979ea6b10eca770b2da0877d0dc587754122c39,5495,5458,37
+2013-02,20130209,wayback,xml,https://web.archive.org/web/20130209233715/http://www.treasury.gov/ofac/downloads/sdn.xml,6d3d00ad31dc923fecc7ca8c5ed66b4909ac0d4eae40b3cb7de0e14d9f1a62fb,5400,5400,0
+2013-03,20130309,wayback,csv,https://web.archive.org/web/20130309134618/http://www.treasury.gov/ofac/downloads/sdn.csv,967ede213e5aaa01c8b5673170903ac9b73dc2827a95dc2a2bf202514e010052,5410,5410,0
+2013-04,20130403,wayback,xml,https://web.archive.org/web/20130403023135/http://www.treasury.gov:80/ofac/downloads/sdn.xml,6eb1a99814eabeda0cd316366e73e2a016115b25ad8beb58f0e7748d704a2319,5418,5418,0
+2013-05,20130507,wayback,xml,https://web.archive.org/web/20130507120635/http://www.treasury.gov/ofac/downloads/sdn.xml,d94297b441989ab8ded02ca54f026597af1e081de3d66cf2903b0b7a33226f16,5422,5422,0
+2013-06,20130621,wayback,xml,https://web.archive.org/web/20130621221730/http://www.treasury.gov:80/ofac/downloads/sdn.xml,63ca4aa2294d206c9de60456e813777090faaa3a4baf623477bdfd18e57d92a3,5628,5628,0
+2013-07,20130724,wayback,xml,https://web.archive.org/web/20130724030401/http://www.treasury.gov:80/ofac/downloads/sdn.xml,f40ad7b3d5e2a551402fb8b172ff19a1cb8226a337f9c1e98303b3f81f5486c1,5665,5665,0
+2013-08,20130828,wayback,txt,https://web.archive.org/web/20130828065451/http://www.treasury.gov/ofac/downloads/sdnlist.txt,88a9a2829ae8fcabefb6f5e1a14f6392caab29dfc2bbc10069cc3ec2aa7f6a4a,5712,5671,41
+2013-09,20130925,wayback,txt,https://web.archive.org/web/20130925231324/http://www.treasury.gov/ofac/downloads/sdnlist.txt,b3bb86f95611e8a6d0899253f3712bb922400a9638e3037cd2f99a3346e9aa7c,5747,5706,41
+2013-10,20131030,wayback,txt,https://web.archive.org/web/20131030224507/http://www.treasury.gov/ofac/downloads/sdnlist.txt,4d758c166f5fdcadd473be8419608194fb0a9d1b340d3cc5dcd99ae576a31d73,5751,5710,41
+2013-11,20131128,wayback,txt,https://web.archive.org/web/20131128034736/http://www.treasury.gov/ofac/downloads/sdnlist.txt,3d8dd7f33700085e14e701c1b888624cf46b0057099fe2c33ea0089b5049a070,5768,5727,41
+2013-12,20131221,wayback,txt,https://web.archive.org/web/20131221032856/http://www.treasury.gov/ofac/downloads/sdnlist.txt,086c2072d3ee605c9faa8cff0817fe85ffa3f84bbbe9a77c2899d7ef88eddd17,5798,5757,41
+2014-01,20140125,wayback,txt,https://web.archive.org/web/20140125052553/http://www.treasury.gov/ofac/downloads/sdnlist.txt,02c13cc5dafb071e51270b2e00eec87702b0a6760a1ac18bbd8cea2e387088da,5808,5767,41
+2014-02,20140222,wayback,txt,https://web.archive.org/web/20140222184908/http://www.treasury.gov/ofac/downloads/sdnlist.txt,0f28d8dd0d67bb73c0e441c2784369bc3ee81580d7b4b948789b29c48e49779f,5838,5797,41
+2014-03,20140329,wayback,xml,https://web.archive.org/web/20140329212703/http://www.treasury.gov/ofac/downloads/sdn.xml,ed24fed0f85eba7cba14f729ed12e97dc178fd8c456030e2163a9f628c6e9993,5819,5819,0
+2014-04,20140426,wayback,txt,https://web.archive.org/web/20140426221430/http://www.treasury.gov/ofac/downloads/sdnlist.txt,764c17cb95865cbe452d4ab1a13cf8d61aee19b0fc9113ef39b5166bf34fa365,5892,5850,42
+2014-05,20140524,wayback,txt,https://web.archive.org/web/20140524235300/http://www.treasury.gov/ofac/downloads/sdnlist.txt,7f9c8ceb42da9a8fd26720569170fde53872b8e1017b9e8ee653b24d1089828b,5999,5957,42
+2014-06,20140628,wayback,txt,https://web.archive.org/web/20140628060719/http://www.treasury.gov/ofac/downloads/sdnlist.txt,90724bebc0b675c68ce9cb8e764ae4adbe83c07caaf4b4995bbbfd7a971c771a,5705,5663,42
+2014-07,20140718,wayback,xml,https://web.archive.org/web/20140718213737/http://www.treasury.gov/ofac/downloads/sdn.xml,fe91d913304f7805c332c8ec549377ffba088b20b75007173f74c23c457b4507,5704,5704,0
+2014-08,20140825,wayback,txt,https://web.archive.org/web/20140825200008/http://www.treasury.gov/ofac/downloads/sdnlist.txt,c514bf14bfb1c0193f3b7ba78c7a0fb12c9af84b514b4048e0722ff1741c63c3,5805,5763,42
+2014-09,20140929,wayback,csv,https://web.archive.org/web/20140929183733/http://www.treasury.gov:80/ofac/downloads/sdn.csv,89e20c718bceca2b6f503f320a2d33436db9c426102ae808d7f5434090e5d87d,5829,5829,0
+2014-10,20141031,wayback,csv,https://web.archive.org/web/20141031165052/http://www.treasury.gov:80/ofac/downloads/sdn.csv,a39c2129d9426651ac7e131d47ac7593cc5c56bc0c05284f34efd1b03b0479c8,5819,5819,0
+2014-11,20141106,wayback,xml,https://web.archive.org/web/20141106062436/http://www.treasury.gov:80/ofac/downloads/sdn.xml,6370c8140256fb69b7d2ab08306d96b3281bed757977f1f9b5c48d0132265bfe,5819,5819,0
+2014-12,20141207,wayback,xml,https://web.archive.org/web/20141207030506/http://www.treasury.gov:80/ofac/downloads/sdn.xml,2fd3173321e125d18a7177e4566c69d2b5ab5f071edbbb82c641c8cca27d8a35,5841,5841,0
+2015-01,20150106,wayback,xml,https://web.archive.org/web/20150106133708/http://www.treasury.gov:80/ofac/downloads/sdn.xml,ac7ffb53d3f5db8561be43a78fbbceaf4749982d6c3199f31af1f03c6fed8361,5876,5876,0
+2015-02,20150223,wayback,csv,https://web.archive.org/web/20150223062308/http://www.treasury.gov:80/ofac/downloads/sdn.csv,b6bcd92c095a4f1684e37ed8956d8a45d2d7f81588187f554cd4dfc4dc1202f5,5878,5878,0
+2015-03,20150327,wayback,xml,https://web.archive.org/web/20150327073934/http://www.treasury.gov/ofac/downloads/sdn.xml,39788d529c2bc446b011732213fe41594e485fd244147338c7771babaaed9cf7,5883,5883,0
+2015-04,20150419,wayback,csv,https://web.archive.org/web/20150419051355/http://www.treasury.gov:80/ofac/downloads/sdn.csv,efa911a46e02b00c1f26bfc322a6f1b4d74397d645ed614ff5f42727e7001af0,5895,5895,0
+2015-05,20150524,wayback,csv,https://web.archive.org/web/20150524000611/http://www.treasury.gov:80/ofac/downloads/sdn.csv,c38c7435d1d5b3713379e8cc9af49fc758753853e340143d801e65d9d1e3e72d,5901,5901,0
+2015-06,20150628,wayback,csv,https://web.archive.org/web/20150628063631/http://www.treasury.gov:80/ofac/downloads/sdn.csv,87c678cc0e62467565e4edfc48262954b37b5bd32e70938bab59586ef8e457fa,5833,5833,0
+2015-07,20150703,wayback,xml,https://web.archive.org/web/20150703160056/http://www.treasury.gov:80/ofac/downloads/sdn.xml,919dabb641aa7d0175922eaf068c88e647693243f1f6f45206e79074c8dee90e,5835,5835,0
+2015-08,20150804,wayback,xml,https://web.archive.org/web/20150804190105/https://www.treasury.gov/ofac/downloads/sdn.xml,0bb313d14dac34eb4bbf7d8ea2be90708d9d2a5dbe01eff6037e73c174672b02,5886,5886,0
+2015-09,20150905,wayback,xml,https://web.archive.org/web/20150905185727/http://www.treasury.gov/ofac/downloads/sdn.xml,a748d730745cf8173783f636b96973613f4d78bb0c0da4ea5c37c13b67186f59,5836,5836,0
+2015-10,20151022,wayback,csv,https://web.archive.org/web/20151022065906/http://www.treasury.gov:80/ofac/downloads/sdn.csv,8b968100821e4dc44bd5740d0333f45431040fb9ab53674ad2810d2b97af7019,5913,5913,0
+2015-11,20151117,wayback,xml,https://web.archive.org/web/20151117024453/http://www.treasury.gov:80/ofac/downloads/sdn.xml,df80dc1a860d974c31c7237a5f6cbba16f96734d102f7d7caba6de38aeedbe6e,5884,5884,0
+2015-12,20151225,wayback,txt,https://web.archive.org/web/20151225043846/https://www.treasury.gov/ofac/downloads/sdnlist.txt,d9469723885854728f43b14a0070fe43508f03560ca77ac3cb6a0cf620c50367,5988,5944,44
+2016-01,20160122,wayback,txt,https://web.archive.org/web/20160122071549/https://www.treasury.gov/ofac/downloads/sdnlist.txt,9cda63102b8a3e534c7664eece933d53d73e560fd44c970ee5dd7fc6be09ee61,5239,5208,31
+2016-02,20160222,wayback,txt,https://web.archive.org/web/20160222235639/https://www.treasury.gov/ofac/downloads/sdnlist.txt,a1a2102cae2e076a3578dcc20acb414fae7041fc447a4860cb8d18c46ffa0e14,5236,5205,31
+2016-03,20160329,wayback,txt,https://web.archive.org/web/20160329082942/https://www.treasury.gov/ofac/downloads/sdnlist.txt,abc254fae75195403dcad22bb59636715abe7c80366b9d4bd6f86f06b2203e43,5303,5272,31
+2016-04,20160409,wayback,xml,https://web.archive.org/web/20160409052247/https://www.treasury.gov/ofac/downloads/sdn.xml,454fa680f2192b39c81ca5347598c824a0e885bede2f283d7d7f9d13d1188551,5257,5257,0
+2016-05,20160515,wayback,txt,https://web.archive.org/web/20160515015047/https://www.treasury.gov/ofac/downloads/sdnlist.txt,0cd66d190548f4f1aba0676c99bd11bdfcdcee333980d006632685fb534348e3,5392,5358,34
+2016-06,20160616,wayback,txt,https://web.archive.org/web/20160616051713/https://www.treasury.gov/ofac/downloads/sdnlist.txt,300abbc2c99fba11dc64d564469521afb7476ee1cfba21fb6bda8c29bc61b531,5400,5362,38
+2016-07,20160708,wayback,txt,https://web.archive.org/web/20160708085217/https://www.treasury.gov/ofac/downloads/sdnlist.txt,11c5825a70ae481350c64ec74f6efc109e3afe46d46100b694b9c32ed66c2280,5417,5379,38
+2016-08,20160825,wayback,txt,https://web.archive.org/web/20160825231610/https://www.treasury.gov/ofac/downloads/sdnlist.txt,52d7d288bd49a28f40791a43e31dcf972d02df4cb49452b40bb654dba8fdd769,5426,5388,38
+2016-09,20160930,wayback,txt,https://web.archive.org/web/20160930083834/https://www.treasury.gov/ofac/downloads/sdnlist.txt,3789940fd0837c3b60ee2b66d84cbecc1f66a9f7953004f912c35af9c8746d6d,5510,5472,38
+2016-10,20161014,wayback,txt,https://web.archive.org/web/20161014094048/https://www.treasury.gov/ofac/downloads/sdnlist.txt,c61132becb18f9d5974720d75bbd790aa58816aad80f04dc5677b8146e953f94,5390,5357,33
+2016-11,20161122,wayback,txt,https://web.archive.org/web/20161122213540/https://www.treasury.gov/ofac/downloads/sdnlist.txt,2f007bb7e5e8ce57fde7d3c3a4b477e5490d27c64ff6638eeaee276f970c82a6,5404,5373,31
+2016-12,20161230,wayback,csv,https://web.archive.org/web/20161230230123/https://www.treasury.gov/ofac/downloads/sdn.csv,cefd2e7af1a7595ee59b8251a057aa2a8db3c8c745082a2122f828bf7a8db706,5470,5470,0
+2017-01,20170128,wayback,txt,https://web.archive.org/web/20170128150811/https://www.treasury.gov/ofac/downloads/sdnlist.txt,88202bd2ef163c697ca0a143e7bad8c1bfbae393dc9358804565688b1a57f8cd,5531,5500,31
+2017-02,20170224,wayback,csv,https://web.archive.org/web/20170224005241/https://www.treasury.gov/ofac/downloads/sdn.csv,a9d455e4f6ddfa557c943e59b08186aa55dfa197b281d73884a1a67c58d6e54f,5517,5517,0
+2017-03,20170303,wayback,txt,https://web.archive.org/web/20170303085446/https://www.treasury.gov/ofac/downloads/sdnlist.txt,aee344a9ddbf1f77e63ba697d3c006d51a789fc19ed27f3ab10641b367a87265,5555,5524,31
+2017-04,20170430,wayback,txt,https://web.archive.org/web/20170430204151/https://www.treasury.gov/ofac/downloads/sdnlist.txt,5610ee7ea9afc51e99ba024d39cf1b2b40743f24fadd9a04cfcf1be38ced82bd,5835,5804,31
+2017-05,20170523,wayback,csv,https://web.archive.org/web/20170523123509/https://www.treasury.gov/ofac/downloads/sdn.csv,bd0ce52c9ad26905b99bc34211cc42b34f17f4d78e34c9b608b31d8a608ee56b,5807,5807,0
+2017-06,20170628,wayback,txt,https://web.archive.org/web/20170628102453/https://www.treasury.gov/ofac/downloads/sdnlist.txt,62a41c35209def26833ae64d95ace23eb82f1b1171321c93c90dd548f58071ba,5898,5867,31
+2017-07,20170727,wayback,txt,https://web.archive.org/web/20170727070702/https://www.treasury.gov/ofac/downloads/sdnlist.txt,f23bbc40ec28de65bf5a64ba2d8a2820cbacbb5ab62b95e897e98f10f19fee06,5933,5902,31
+2017-08,20170823,wayback,txt,https://web.archive.org/web/20170823044116/https://www.treasury.gov/ofac/downloads/sdnlist.txt,1fe66c42e4f7759c5b01f0e639b22856dbce3a494fd4c7b373275d98ef0430b1,6004,5973,31
+2017-10,20171019,wayback,txt,https://web.archive.org/web/20171019105124/https://www.treasury.gov/ofac/downloads/sdnlist.txt,44d9705c2f5f60367ea17829c8f16c550a2413375604efacdbf72c918b97b9b3,5896,5865,31
+2017-12,20171223,wayback,txt,https://web.archive.org/web/20171223062410/https://www.treasury.gov/ofac/downloads/sdnlist.txt,83a434cd7ee32977c144cf2aa2cceb6041109339fb2a8d4a07e94b8463e29ada,6001,5969,32
+2018-04,20180405,wayback,xml,https://web.archive.org/web/20180405024545/https://www.treasury.gov/ofac/downloads/sdn.xml,9190294d5f219a952f29f3d3d5de8e3ce9511945ebdc9189692caa948ad46d89,6256,6256,0
+2018-07,20180711,wayback,txt,https://web.archive.org/web/20180711020027/https://www.treasury.gov/ofac/downloads/sdnlist.txt,300e034628003f9c82e5dab398c9297a1346095875f53a35bb949132a84c1855,6495,6444,51
+2018-11,20181123,wayback,txt,https://web.archive.org/web/20181123152255/https://www.treasury.gov/ofac/downloads/sdnlist.txt,da9b4dd8c09456eff3bed23e9d651141b5fad2c90292a4f0c8d4198636e33997,7400,7337,63
+2018-12,20181228,wayback,txt,https://web.archive.org/web/20181228015503/https://www.treasury.gov/ofac/downloads/sdnlist.txt,e4454292bda289020c6d522980ba671696061bcbad90584e85fc3c776db2c99d,7414,7351,63
+2019-01,20190110,wayback,txt,https://web.archive.org/web/20190110141208/https://www.treasury.gov/ofac/downloads/sdnlist.txt,0ebe78ae0519697bb6c952b063539e43ea4521ef9397071b50c87be11f06821b,7452,7377,75
+2019-02,20190226,wayback,txt,https://web.archive.org/web/20190226173243/https://www.treasury.gov/ofac/downloads/sdnlist.txt,7fd0e62fd1672fd3bcbcdf5b62c4543c0c7490d46ee378f04a76afdc35b215af,7483,7410,73
+2019-04,20190411,wayback,txt,https://web.archive.org/web/20190411101718/https://www.treasury.gov/ofac/downloads/sdnlist.txt,41d3be4f89cf237c05727505f485ab500c477e6665ce948306a9f25daa0e9bef,7591,7530,61
+2019-05,20190519,wayback,txt,https://web.archive.org/web/20190519121052/https://www.treasury.gov/ofac/downloads/sdnlist.txt,875d8a13ee2af66ef68f89b4d9dd7be8e63390b688d8ff14e1c6b563e01ac022,7665,7591,74
+2019-06,20190610,wayback,txt,https://web.archive.org/web/20190610151543/https://www.treasury.gov/ofac/downloads/sdnlist.txt,ed201ac276234e1f405a4017134dab253f5259e15f835253e823248e36278959,7725,7651,74
+2019-07,20190727,wayback,txt,https://web.archive.org/web/20190727112530/https://www.treasury.gov/ofac/downloads/sdnlist.txt,2b073edfd7fd7ee7ca7a1c57fd27d6e7e45e65fc2d72158c6690792eeef7a947,7806,7740,66
+2019-08,20190824,wayback,csv,https://web.archive.org/web/20190824102406/https://www.treasury.gov/ofac/downloads/sdn.csv,45071f5a9d44d53a95505a2280b18f40e061be6475ea08a1df110583cf7b63ff,7758,7758,0
+2019-09,20190927,wayback,txt,https://web.archive.org/web/20190927224534/https://www.treasury.gov/ofac/downloads/sdnlist.txt,dcee59148c64f7ea4d35e98100ac879b809222de6e2104686ea9753c12391f08,7927,7854,73
+2019-10,20191030,wayback,csv,https://web.archive.org/web/20191030163000/https://www.treasury.gov/ofac/downloads/sdn.csv,26cbbcc567804fa795f2b7fbd2b7e73250a65327523905ecfa5f8ba01562f64f,7915,7915,0
+2019-11,20191117,wayback,txt,https://web.archive.org/web/20191117104558/https://www.treasury.gov/ofac/downloads/sdnlist.txt,b83e053badde4a8e88cfbeb86f408a10b20c1e58d5b6abe25f6d18369b8ec468,7965,7892,73
+2020-02,20200222,wayback,txt,https://web.archive.org/web/20200222111334/https://www.treasury.gov/ofac/downloads/sdnlist.txt,14adf7141c9f405463f3552fadc12b3c73c44c4ae897fdcfec1efa5c7f66328d,8139,8072,67
+2020-04,20200422,wayback,xml,https://web.archive.org/web/20200422193822/https://www.treasury.gov/ofac/downloads/sdn.xml,d5c8b5c7f7cd373ba00aea5f02c1f1c783fcf5f1d6f3c70456336b8d1ae7430b,8197,8197,0
+2020-05,20200514,wayback,txt,https://web.archive.org/web/20200514070129/https://www.treasury.gov/ofac/downloads/sdnlist.txt,08362318d4461dee1eff5b2320931f4d5963b41bf6cddec22545ed232e3ee85c,8188,8121,67
+2020-07,20200708,wayback,xml,https://web.archive.org/web/20200708134909/https://www.treasury.gov/ofac/downloads/sdn.xml,d8ce6ac35f30eb82fe6f3add29e02cdfd01b4213ffb2be7446cbb41649c1326b,8279,8279,0
+2020-08,20200830,wayback,txt,https://web.archive.org/web/20200830113216/https://www.treasury.gov/ofac/downloads/sdnlist.txt,6d3fc6c70d703ce27ae25257861c81b387d52c48f4df32173dce692ca2e3ce58,8266,8203,63
+2020-09,20200911,wayback,csv,https://web.archive.org/web/20200911155755/https://www.treasury.gov/ofac/downloads/sdn.csv,338f15644eb2b941c058ef7ea25e0b77b555adac4852e0594b2d9159c5caa063,8318,8318,0
+2020-10,20201017,wayback,xml,https://web.archive.org/web/20201017121910/https://www.treasury.gov/ofac/downloads/sdn.xml,c732c08e8d1ae64b17f155869531d168f1132a85d01633abeb7335f2df82e5d6,8443,8443,0
+2020-11,20201126,wayback,csv,https://web.archive.org/web/20201126102233/https://www.treasury.gov/ofac/downloads/sdn.csv,2634efcb9bdc6ec900596a24573a1bc730581c0e78939b31677114f4193140d8,8596,8596,0
+2020-12,20201214,wayback,xml,https://web.archive.org/web/20201214062540/https://www.treasury.gov/ofac/downloads/sdn.xml,2c9ec71ed172ece7d4966ed3e5d800c0216c96b679df111370677f50da85502c,8656,8656,0
+2021-01,20210111,wayback,xml,https://web.archive.org/web/20210111084501/https://www.treasury.gov/ofac/downloads/sdn.xml,2dbd5f158ee86e4c22b739a55a828fe2ad8124244dd1f4eacdac3b16e3d746e1,8718,8718,0
+2021-02,20210222,wayback,xml,https://web.archive.org/web/20210222140421/https://www.treasury.gov/ofac/downloads/sdn.xml,a5286b3ef28533d8d08e48d05d45003cf67d8cd695a4edceb6270e1a10c2d456,8805,8805,0
+2021-03,20210318,wayback,xml,https://web.archive.org/web/20210318005111/https://www.treasury.gov/ofac/downloads/sdn.xml,dd8ae2123e5e6686cd26a6e5f91e9588a3c581442fbc666feb207deacc205f08,8832,8832,0
+2021-04,20210426,wayback,txt,https://web.archive.org/web/20210426064043/https://www.treasury.gov/ofac/downloads/sdnlist.txt,a95540fc0c7ffbfba43769e01fc896504891572cbbc73aaf969b3fee1ddd21a4,8784,8721,63
+2021-05,20210518,wayback,xml,https://web.archive.org/web/20210518220237/https://www.treasury.gov/ofac/downloads/sdn.xml,0af40782f6316502658b19a78441d15fc6980cd797a56283f09d2ed646290c8e,8874,8874,0
+2021-06,20210629,github,csv,github.com/markschaver/SDN data.csv@112cdbdc9a8a,2a08fac873a3be0b92208f8874b2e7c138b7938190eeeb7ef991c15ba60e855b,8976,8976,0
+2021-07,20210731,github,csv,github.com/markschaver/SDN data.csv@820e145e3207,f3e88f2899d5e6d1546fb5849b3e2384005a5f5bcd54bf72f7073d0773b1ce32,9025,9025,0
+2021-08,20210825,github,csv,github.com/markschaver/SDN data.csv@f76a47f35728,4499562b162175bb0c73a74f0e55c0db54849b1a8b506574566ab4c43326461d,9124,9124,0
+2021-09,20210930,github,csv,github.com/markschaver/SDN data.csv@d46eeab2b694,5eb994ead111be8fcdfd76c34c30c98b38fb28c515704ae64e575ebd62b81cc8,9122,9122,0
+2021-10,20211030,github,csv,github.com/markschaver/SDN data.csv@d266bb0c888f,533fea554d25d55df6717ddb00b8661a607a16a09eabf737e4aefe79e1c44340,9130,9130,0
+2021-11,20211124,github,csv,github.com/markschaver/SDN data.csv@73b4c7c3bd07,f1fe625df13a791d31f42e6488a0f6f6b549d5a1df0c010e0910b29ebddda4c2,9107,9107,0
+2021-12,20211231,github,csv,github.com/markschaver/SDN data.csv@57d9a140c790,6ce5e627343e2032befc451e701d9bcba9c926e6bf76a8c0ae492347aa2f4e1f,9008,9008,0
+2022-01,20220122,github,csv,github.com/markschaver/SDN data.csv@932254987934,feb783c221b8c362f9e80ae6473de3fd76f7ca0f1ded67e5b62be388b596903c,9044,9044,0
+2022-02,20220226,github,csv,github.com/markschaver/SDN data.csv@612ccf13593c,c690357afb77a978a8145960bc1f190369a41a56ce1b8b76a0f418b69dbf767d,9218,9218,0
+2022-03,20220331,github,csv,github.com/markschaver/SDN data.csv@9bb5e9afbbd6,cbcfc89471b4da9930fb742e02b7bafb713f2a667a0cbd4b8294507c2e3d0326,9814,9814,0
+2022-04,20220430,github,csv,github.com/markschaver/SDN data.csv@997bd5eac3cc,dda60a0e8b25244987ab0a2ded0b1febe0f3eecf5e6de862e2700d76a0a80e17,10025,10025,0
+2022-05,20220528,github,csv,github.com/markschaver/SDN data.csv@b34db5c8b69d,0289d247a3aa55c9c676555cd2298dd7a5c6ad28785d286efee90d977e59875e,10177,10177,0
+2022-06,20220629,github,csv,github.com/markschaver/SDN data.csv@5f7df588fc13,af8266c5f270cc86002eab457e72264435e0ef3772cc523f8daa898d734f067d,10409,10409,0
+2022-07,20220730,github,csv,github.com/markschaver/SDN data.csv@c7aa63b3ae52,f9547dc7725738301d2ea4e4f41f86666cbe462290f4c41f914913d4cbf69cb4,10432,10432,0
+2022-08,20220820,github,csv,github.com/markschaver/SDN data.csv@c13b6792376b,bb56ac00eb506507e907ec20742ddf2da7833fbb502b7313fb346610ef78ad14,10478,10478,0
+2022-09,20220930,github,csv,github.com/markschaver/SDN data.csv@7c3cbd7df368,3ecaef9ba9841257fe149dc4694058d9913db69beb326125b845a77966897369,10579,10579,0
+2022-10,20221029,github,csv,github.com/markschaver/SDN data.csv@2b2870ed4804,2782903b5b6d02c5766175291cc6ce361d8cd53f77973cc2c86cf9332be929e1,10960,10960,0
+2022-11,20221124,github,csv,github.com/markschaver/SDN data.csv@4e45e7d47741,368c194c99a0d726b3a9141a70ea21c94f9e7336e6934993e7526aec839ea3c9,11118,11118,0
+2022-12,20221229,github,csv,github.com/markschaver/SDN data.csv@d5bf7c947bd1,586fe56747e7bb42b19878ef87e40da6fe2ac5ad1dfe51e9ee7e3049f1572d7c,11430,11430,0
+2023-01,20230107,github,csv,github.com/markschaver/SDN data.csv@e3918a5c033f,0fddbe52564bfe6101b5401af057eb42e47857e67c86ca7d674e18434146b68a,11443,11443,0
+2023-02,20230226,wayback,xml,https://web.archive.org/web/20230226081812/https://www.treasury.gov/ofac/downloads/sdn.xml,55fe4b61f2af478bac3e2b35734287acde99fc03b6d76f591acb84b70462b471,11847,11847,0
+2023-03,20230306,wayback,csv,https://web.archive.org/web/20230306204346/https://www.treasury.gov/ofac/downloads/sdn.csv,9968b6676a802cac4f84af860d89426505d79b75d2bb80a9c88bef1e2e12bd5c,11893,11893,0
+2023-04,20230421,wayback,csv,https://web.archive.org/web/20230421154455/https://www.treasury.gov/ofac/downloads/sdn.csv,7f31f269c5a263321092b1a84b4f0ac11195c8d6d8ac21a96a26cb0455378cd0,12185,12185,0
+2023-05,20230506,wayback,xml,https://web.archive.org/web/20230506030348/https://www.treasury.gov/ofac/downloads/sdn.xml,a142138fda1d4c6bd0c5717137bb1596351521f4d86999da1474b6ef47a5591c,12211,12211,0
+2023-06,20230625,wayback,csv,https://web.archive.org/web/20230625022246/https://www.treasury.gov/ofac/downloads/sdn.csv,d76ea6a0b43aeef77b642ceb951e12ea95d7473c6fa69485473d8a4f7effdf6d,12637,12637,0
+2023-07,20230729,wayback,txt,https://web.archive.org/web/20230729060501/https://www.treasury.gov/ofac/downloads/sdnlist.txt,dd2579e245fb4f69f7bc8b1e715580f9952574dd34be36380be624ec2ed206b1,12177,12114,63
+2023-08,20230825,wayback,txt,https://web.archive.org/web/20230825060426/https://www.treasury.gov/ofac/downloads/sdnlist.txt,651aaf681b9310154e129932cfc2ea5b54d55e3ff14cc55f492acd81112808a8,12285,12222,63
+2023-09,20230929,github,csv,github.com/markschaver/SDN data.csv@aa1e7727423e,d95c7c8c8e629867d34a937bb1946b16c464c01c8adac80b8c1cfef8b6e7f925,13098,13098,0
+2023-10,20231028,github,csv,github.com/markschaver/SDN data.csv@df622d4ceb9a,ac6a208cae128619b04bc0ed468f79aedfd984c6a1c196e86ededf98585ba471,13177,13177,0
+2023-11,20231130,github,csv,github.com/markschaver/SDN data.csv@1c5809d5a780,676540fe61a1789002e7a2d085e2928e5ea227a50b532bf5a1fa3d31154955ca,13412,13412,0
+2023-12,20231229,github,csv,github.com/markschaver/SDN data.csv@306d61c6df17,d768d28ee9e3ac7b27f9a956c922bf97dc286ebd39eff63faa4ef231f1ef668b,13821,13821,0
+2024-01,20240131,github,csv,github.com/markschaver/SDN data.csv@11041f4db432,3b3d75c820041684f5ca7d39f6f98abf621f39d81b3c8c48982eca1cf512eec0,13889,13889,0
+2024-02,20240229,github,csv,github.com/markschaver/SDN data.csv@96b9235cc629,ea7b79cbcf6ba7038353368253ef3be05062dcdb2193efc1eb5ac26f6022162c,14510,14510,0
+2024-03,20240328,github,csv,github.com/markschaver/SDN data.csv@55678b0216c3,a9c94f58ab92a98966fcde83eaffb50f19a85d22332cd47890da05a6b8132b0c,14561,14561,0
+2024-04,20240427,github,csv,github.com/markschaver/SDN data.csv@f4ddb37ef8a3,50f33c6fcb04d624d746b2d735ac98b0a8d2ac43e95b5a4a8efd2153b52f0c40,14668,14668,0
+2024-05,20240531,github,csv,github.com/markschaver/SDN data.csv@d3204b48e2b6,52035a09687685ef2da11bcc0f0f43f11c775521993c7fc2b773c6b35b7bbb28,14985,14985,0
+2024-06,20240628,github,csv,github.com/markschaver/SDN data.csv@abbaf7131782,ed119de10b3721ab33770d789e49f4a1bfb797358a3054f457e2f443b62a044c,15440,15440,0
+2024-07,20240731,github,csv,github.com/markschaver/SDN data.csv@7d9df0e366f2,1ecf90f7af2f808341aa52062f962b6be4ddd493ed4651d651de1f6fe9a80f18,15514,15514,0
+2024-08,20240829,github,csv,github.com/markschaver/SDN data.csv@a1384021cda2,2603391c74c54ba8bb636613d38a103a5efe9c5f04566146fdfab6fb3e077d06,15959,15959,0
+2024-09,20240928,github,csv,github.com/markschaver/SDN data.csv@d85af70bb1ae,3f1e19d2bf30fe7fcd4fa5958a9ffd0650d5067ceafc45048fe191fc5fb6ae0f,16132,16132,0
+2024-10,20241031,github,csv,github.com/markschaver/SDN data.csv@9e514d00f6c5,9b4bead8417b5406b7f1c254737d70360335d9d1d89f85bcd7d959b77ce7b97c,16623,16623,0
+2024-11,20241128,github,csv,github.com/markschaver/SDN data.csv@f6c1f0c43f97,66423921318f6dab70ca32b3798a5e89afb6b1c3ac7c7abf447788b71c667dbf,16818,16818,0
+2024-12,20241228,github,csv,github.com/markschaver/SDN data.csv@45a628b24c7e,db97f391722f175e1491107c9e6faa705b1ca3e629ac623690f2c4b695da6675,16984,16984,0
+2025-01,20250125,github,csv,github.com/markschaver/SDN data.csv@bf11337e9add,3e394137a551afe05469cfc5044ae21320a194eae70369ede4ae0ae09d3970cf,17566,17566,0
+2025-02,20250227,github,csv,github.com/markschaver/SDN data.csv@2dc38563e521,2c62ad7d7f6a24d724c9b3ce4a0668547290120b1ee3a25be5089dd6a8b2f043,17634,17634,0
+2025-03,20250329,github,csv,github.com/markschaver/SDN data.csv@e7394735aba5,fe575247743f58f4a526cb649751057587f2190f17a967f7bcdb7afecc506daa,17712,17712,0
+2025-04,20250430,github,csv,github.com/markschaver/SDN data.csv@c313a618d517,9a6347e8f3b2c2a50013ecc7cb780fb538fbcf535938bae9acf0bf161d76dda7,17844,17844,0
+2025-05,20250530,github,csv,github.com/markschaver/SDN data.csv@0a206a1d8409,54aa5ae88a96eaefd6d878946486ca64ba4fe2bd72ee3e95b955644d38d89955,17917,17917,0
+2025-06,20250625,github,csv,github.com/markschaver/SDN data.csv@495c5fffd667,b0a87f6af8c0d2169da613aa745d14fadd137c79318943143663467742618955,18020,18020,0
+2025-07,20250731,github,csv,github.com/markschaver/SDN data.csv@3ce31128736e,0605a25fa41c246cea108340fdc1ffeac98330e5232e0a4590256eaeb7aa9de4,17718,17718,0
+2025-08,20250828,github,csv,github.com/markschaver/SDN data.csv@d3addcabcbe4,adf03c9bdea5ce175517ca480bd6e931e41b6402d3fddc53bb8c95a904ed33e0,17815,17815,0
+2025-09,20250926,github,csv,github.com/markschaver/SDN data.csv@c7964713b858,eb864621c9b2ceba98f7100dd2883ed482f8b96f787b8db583a4244ca51e508c,17944,17944,0
+2025-10,20251031,github,csv,github.com/markschaver/SDN data.csv@f6fd19797dce,0b3a4f70ccd35f87a137933ca41e9a33c58e06d2cb6b9c99ea4c9a106e5684a4,18256,18256,0
+2025-11,20251125,github,csv,github.com/markschaver/SDN data.csv@da478df18e3d,435d09cc7e8d04162a0b992d8bd511b2df7b5dec55e2e5e43eb6cd0e7711d427,18411,18411,0
+2025-12,20251231,github,csv,github.com/markschaver/SDN data.csv@2218ef565ea8,e6ba90719907bb1dc9a1660fb9edd12f2c50431b3052848fac7700e845188c91,18500,18500,0
+2026-01,20260131,github,csv,github.com/markschaver/SDN data.csv@58da186eb2dd,0719080a260fe793762de10b8254765f7a091eb5529afa42935014f89114af73,18598,18598,0
+2026-02,20260228,github,csv,github.com/markschaver/SDN data.csv@5aa47063aee2,4ea828af563bb3a25255bf5a8190345f37c0b0bc44a21db99bf5be4c398aae49,18704,18704,0
+2026-03,20260328,github,csv,github.com/markschaver/SDN data.csv@b7cebef19d98,27471333008eba106c7d7cbd06e07e2814f96dda8dd06ba64f4c882fb756e226,18707,18707,0
+2026-04,20260429,github,csv,github.com/markschaver/SDN data.csv@2f0e26f08c12,5788b6bf5ae73de63958c1e2eb5ac7f24c64114774a8b0cbc59c623148c148b7,18898,18898,0
+2026-05,20260530,github,csv,github.com/markschaver/SDN data.csv@d29bdc02ff5d,98daa7e679b040dc846d9778c02fcc85bebbdb2ff05087f3206e1b7675ec20e4,19014,19014,0
+2026-06,20260630,github,csv,github.com/markschaver/SDN data.csv@c83be86578d6,2f7ee7483de34b99ade7695bba0d5a2df154ec5cc966bf399de11bbc960a0eb0,19115,19115,0
+2026-07,20260730,github,csv,github.com/markschaver/SDN data.csv@15e07537a451,464a917d662b9de3a26588499a8f1a4cfea341a70f3ace64038a5f8cb2b85b65,19175,19175,0
+2026-08,20260828,github,csv,github.com/markschaver/SDN data.csv@94380369aece,a2ccea04237a13459009bc527502bb6a08d4e84fe97b46fcce1ed621e9a8301e,19321,19321,0
+2026-09,20260930,github,csv,github.com/markschaver/SDN data.csv@e85172c904ca,04e849cec43e2d1149fe8cafb24c5ba8c6d8f1442469d92ea19b8202e12a99d8,19452,19452,0
+2026-10,20261028,github,csv,github.com/markschaver/SDN data.csv@4e38dbd7e211,5f240bed79d504e7a54788b4cd1c7f84e6afa56cd4778653b70b0771b6a8509d,19484,19484,0
+2026-11,20261123,github,csv,github.com/markschaver/SDN data.csv@ab1a115b3ff2,89b2a6d6d825d3a0a5033c9d523ef8a5e05a0b766ccff1ad934aea7436da49b9,19629,19629,0

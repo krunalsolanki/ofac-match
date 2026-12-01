@@ -1,0 +1,4 @@
+month,source,format,copy_timestamp,source_ref,reason
+2019-12,wayback,txt,20191215080455,https://web.archive.org/web/20191215080455/https://www.treasury.gov/ofac/downloads/sdnlist.txt,incomplete or unreadable
+2019-12,wayback,txt,20191209112746,https://web.archive.org/web/20191209112746/https://www.treasury.gov/ofac/downloads/sdnlist.txt,incomplete or unreadable
+2020-09,wayback,xml,20200924123140,https://web.archive.org/web/20200924123140/https://www.treasury.gov/ofac/downloads/sdn.xml,incomplete or unreadable
