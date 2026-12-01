@@ -1,8 +1,8 @@
 name: SDN list changes
 
 # Every Monday: download the SDN list, compare it with the copy saved last week, and commit a
-# plain-English summary to docs/sdn-changes/. The list itself is kept as a workflow artifact
-# (not in the repository) for the next week's comparison.
+# plain-English summary to docs/sdn-changes/ and the research data to docs/sdn-changes/data/.
+# The list itself is kept as a workflow artifact (not in the repository) for the next week's comparison.
 on:
   schedule:
     - cron: "0 7 * * 1" # Mondays, 07:00 UTC
@@ -72,7 +72,8 @@ jobs:
           label() { date -u -d "$1" "+%-d %B %Y"; }
           mkdir -p docs/sdn-changes
           dotnet run --project samples/OfacMatch.Cli --configuration Release -- \
-            diff old new --from "$(label "$from")" --to "$(label "$to")" --out "docs/sdn-changes/$to.md"
+            diff old new --from "$(label "$from")" --to "$(label "$to")" --out "docs/sdn-changes/$to.md" \
+            --data-out docs/sdn-changes/data --from-date "$from" --to-date "$to"
 
           # Rebuild the index, newest first.
           {
@@ -87,6 +88,8 @@ jobs:
               name=$(basename "$f" .md)
               echo "- [$(label "$name")]($name.md)"
             done
+            echo
+            echo "The same changes as research data (CSV and JSON, with file hashes): [data](data/README.md)."
           } > docs/sdn-changes/README.md
 
       - name: Commit the summary

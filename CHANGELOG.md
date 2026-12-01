@@ -9,6 +9,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - `SanctionsListDiff.Compare(older, newer)`: what changed between two versions of the SDN list. It lists added and removed entries and, for each changed entry, new and removed names and aliases, programs, identifiers, type and address changes (`SanctionsEntryChange`). `EntriesToRescreen` gives the entries to rescreen existing customers against: new entries, plus changed entries that gained a name, alias or identifier or changed type.
 - Command line: `ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]` writes a plain-English Markdown summary of the changes.
 - A weekly workflow compares the list with the copy from the week before and publishes the summary in [docs/sdn-changes](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes).
+- SDN list change history as research data in [docs/sdn-changes/data](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data): a cumulative `changes.csv` (one row per change), a JSON file per comparison, and `lists.csv` with SHA-256 hashes of each copy of OFAC's files. `ofac-match diff` writes them with `--data-out <folder> --from-date <yyyy-MM-dd> --to-date <yyyy-MM-dd>`.
 
 ## [2.1.1] - 2026-11-24
 

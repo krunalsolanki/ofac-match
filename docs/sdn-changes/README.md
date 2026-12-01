@@ -6,3 +6,5 @@ These are automatic summaries, not the official record; see OFAC's
 [Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices.
 
 - [1 December 2026](2026-12-01.md) (covers 2 November to 1 December 2026)
+
+The same changes as research data (CSV and JSON, with file hashes): [data](data/README.md).

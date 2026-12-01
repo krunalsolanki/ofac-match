@@ -5,7 +5,8 @@ using OfacMatch.Screening;
 // Usage: ofac-match "<name>" [--min 85] [--yob 1970] [--country "Freedonia"] [--individuals] [--data <folder>]
 // Without --data, the latest list is downloaded from OFAC and cached in ./ofac-data.
 const string Usage = "Usage: ofac-match \"<name>\" [--min 85] [--yob 1970] [--country <name>] [--individuals] [--data <folder>]\n" +
-    "       ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]";
+    "       ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]\n" +
+    "                       [--data-out <folder> --from-date <yyyy-MM-dd> --to-date <yyyy-MM-dd>]";
 
 // diff: compare two saved copies of the list and write a Markdown summary of what changed.
 if (args.Length > 0 && args[0] == "diff")
@@ -118,7 +119,7 @@ static int RunDiff(string[] args)
     }
 
     string olderFolder = args[1], newerFolder = args[2];
-    string? from = null, to = null, outFile = null;
+    string? from = null, to = null, outFile = null, dataOut = null, fromDate = null, toDate = null;
     try
     {
         for (var i = 3; i < args.Length; i++)
@@ -134,6 +135,15 @@ static int RunDiff(string[] args)
                 case "--out":
                     outFile = Value(args, ref i);
                     break;
+                case "--data-out":
+                    dataOut = Value(args, ref i);
+                    break;
+                case "--from-date":
+                    fromDate = IsoDate(Value(args, ref i), "--from-date");
+                    break;
+                case "--to-date":
+                    toDate = IsoDate(Value(args, ref i), "--to-date");
+                    break;
                 default:
                     throw new ArgumentException($"Unknown option {args[i]}.");
             }
@@ -143,6 +153,12 @@ static int RunDiff(string[] args)
     {
         Console.Error.WriteLine(ex.Message);
         Console.Error.WriteLine(Usage);
+        return 1;
+    }
+
+    if (dataOut is not null && (fromDate is null || toDate is null))
+    {
+        Console.Error.WriteLine("--data-out needs --from-date and --to-date (yyyy-MM-dd), the dates of the two copies.");
         return 1;
     }
 
@@ -161,8 +177,14 @@ static int RunDiff(string[] args)
     var diff = SanctionsListDiff.Compare(older, newer);
     var markdown = ChangeSummary.ToMarkdown(
         diff,
-        from ?? FolderDate(olderFolder),
-        to ?? FolderDate(newerFolder));
+        from ?? (fromDate is null ? FolderDate(olderFolder) : Label(fromDate)),
+        to ?? (toDate is null ? FolderDate(newerFolder) : Label(toDate)));
+
+    if (dataOut is not null)
+    {
+        ChangeData.Write(diff, older, newer, olderFolder, newerFolder, fromDate!, toDate!, dataOut);
+        Console.WriteLine($"Wrote research data to {dataOut}: changes.csv, lists.csv and {toDate}.json.");
+    }
 
     if (outFile is null)
     {
@@ -176,6 +198,14 @@ static int RunDiff(string[] args)
 
     return 0;
 }
+
+static string IsoDate(string text, string option) =>
+    DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+        ? text
+        : throw new ArgumentException($"{option} needs a date like 2026-12-07; got \"{text}\".");
+
+static string Label(string isoDate) =>
+    DateTime.ParseExact(isoDate, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
 // Without --from or --to, label each copy by the date its SDN.CSV was saved.
 static string FolderDate(string folder) =>
