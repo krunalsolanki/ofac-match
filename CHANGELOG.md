@@ -2,12 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-01
 
 ### Added
 
 - List fingerprint: `SanctionsList.FileHashes` (SHA-256 of each OFAC file loaded) and `SanctionsList.Fingerprint` (one hash for the whole copy), so every result can be traced to the exact list it was screened against. The hashes equal those of the files as downloaded and those in the change-history data (`lists.csv`). Shown as `fingerprint` in the REST API and MCP list details, as `sdn_list_sha256` in the web page's audit file (and on the page), and in the command-line output.
-- Screen by ID number: `ScreeningRequest.IdNumber` and `ScreenIdentifier(IdentifierType.IdNumber or a specific type, value)` match the passport, national ID, tax ID, company registration, vessel IMO and MMSI, SWIFT/BIC and other numbers OFAC lists (21,664 on the 1 Dec 2026 list), ignoring spaces, dots and dashes; "IMO 9187629" equals "9187629", and an 11-character SWIFT/BIC matches its 8-character bank (`IdentifierMatchLevel.SameBank`). New `SanctionsEntry.IdNumbers` (with `SanctionsIdentifier.Country`) and `IdentifierNames`. Every listed number finds its own entry; 10,000 made-up numbers raised no alerts. REST API `idNumber`, MCP `idNumber` and `screen_identifier` types, Python `id_number`, and an ID number field and CSV column on the web page.
+- Screen by ID number: `ScreeningRequest.IdNumber` and `ScreenIdentifier(IdentifierType.IdNumber or a specific type, value)` match the passport, national ID, tax ID, company registration, vessel IMO and MMSI, SWIFT/BIC and other numbers OFAC lists (21,664 on the 1 Dec 2026 list), ignoring spaces, dots and dashes; "IMO 9187629" equals "9187629", and an 11-character SWIFT/BIC matches its 8-character bank (`IdentifierMatchLevel.SameBank`). New `SanctionsEntry.IdNumbers` (with `SanctionsIdentifier.Country`) and `IdentifierNames`. Every listed number finds its own entry; 10,000 made-up numbers raised no alerts. REST API `idNumber`, MCP `idNumber` and `screen_identifier` types, Python client 0.3.0 `id_number`, and an ID number field and CSV column on the web page.
 - `SanctionsListDiff.Compare(older, newer)`: what changed between two versions of the SDN list. It lists added and removed entries and, for each changed entry, new and removed names and aliases, programs, identifiers, type and address changes (`SanctionsEntryChange`). `EntriesToRescreen` gives the entries to rescreen existing customers against: new entries, plus changed entries that gained a name, alias or identifier or changed type.
 - Command line: `ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]` writes a plain-English Markdown summary of the changes.
 - A weekly workflow compares the list with the copy from the week before and publishes the summary in [docs/sdn-changes](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes).

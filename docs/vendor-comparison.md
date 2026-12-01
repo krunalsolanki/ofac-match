@@ -62,7 +62,7 @@ T02 Emily Carter, T05 Robert Miller, T08 Maria Gonzalez Ruiz, T10 Daniel Lee, T1
 
 ## OfacMatch's own result
 
-OfacMatch 2.1.1, default threshold 85, same list:
+OfacMatch 2.2.0, default threshold 85, same list:
 
 - **Found:** 10 of 10.
 - **Found by identifier:** 5 of 5.
