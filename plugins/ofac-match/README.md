@@ -6,9 +6,10 @@ Screen person, company, vessel and aircraft names against the U.S. Treasury OFAC
 
 ## What's included
 
-- **MCP server `ofac-match`**, with five read-only tools:
-  - `screen_name`: screen one name and explain each potential match.
+- **MCP server `ofac-match`**, with six read-only tools:
+  - `screen_name`: screen one name, optionally with an email, phone, website or crypto address, and explain each potential match.
   - `screen_names`: screen up to 100 names and return the best match for each.
+  - `screen_identifier`: check one email, phone number, website or crypto address against the ones OFAC lists.
   - `get_sanctions_entry`: show the full published record of an SDN entry.
   - `compare_names`: show how two names score against each other, part by part.
   - `get_list_info`: report which copy of the SDN list is loaded and when it was downloaded.

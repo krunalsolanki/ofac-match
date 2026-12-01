@@ -58,7 +58,7 @@ No API keys or environment variables are needed. Optional settings:
 
 ## 3. Verify
 
-Call the `get_list_info` tool. The first call downloads the package and the list (about 8 MB) and can take 10 to 30 seconds. It should report about 19,000 entries.
+Call the `get_list_info` tool. The first call downloads the package and the list (about 8 MB) and can take 10 to 30 seconds. It should report about 19,600 entries.
 
 Then call `screen_name` with `{"name": "Aymen Zawahri", "yearOfBirth": 1990}`. It should return one potential match, `AL ZAWAHIRI, Dr. Ayman`, scoring about 95.8, with a date-of-birth conflict.
 

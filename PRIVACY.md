@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 23 November 2026
+Last updated: 1 December 2026
 
 This policy covers everything published from this repository: the `OfacMatch` .NET library, the `OfacMatch.Mcp` MCP server (from NuGet, the Claude Desktop extension or the Claude plugin), the command-line sample and the try-it web page.
 
@@ -27,6 +27,8 @@ The MCP server caches the downloaded SDN list on your computer so it doesn't dow
 ## Sharing with third parties
 
 None. OfacMatch has no servers of its own and shares no screening data with anyone. The web page's visit counter is described under Network use.
+
+The README and the web page also link to OfacMatch's listing on Glama, a third-party MCP directory, which can run the MCP server in your browser. Anything you type there is sent to Glama and processed under Glama's own terms, not by OfacMatch; use test names only.
 
 When you use the MCP server through an AI assistant such as Claude, the assistant sees the names you ask it to screen and the results, under that assistant's own privacy terms. That exchange is between you and the assistant's provider; OfacMatch adds nothing to it.
 

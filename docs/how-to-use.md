@@ -1,416 +1,250 @@
-# How to Use OfacMatch
+# How to use OfacMatch
 
-This guide covers practical usage of the OfacMatch library for screening names against OFAC's Specially Designated Nationals (SDN) list. For a quick overview, see the [README](../README.md).
+A practical guide to the `OfacMatch` .NET library: loading the SDN list, screening names and identifiers, reading the results, keeping the list current, and the command-line sample. For every type and option, see the [API reference](reference.md). For other ways to use OfacMatch (browser page, REST API, Python client, MCP server), see the [README](../README.md#ways-to-use-it).
 
-## Installation
+## Install
 
-Via NuGet:
 ```bash
 dotnet add package OfacMatch
 ```
 
-Or edit your .csproj:
-```xml
-<ItemGroup>
-    <PackageReference Include="OfacMatch" Version="2.1.1" />
-</ItemGroup>
-```
+The package has no dependencies and targets .NET Standard 2.0 and .NET 10, so it runs on modern .NET and on .NET Framework 4.7.2 or later.
 
-Then restore:
-```bash
-dotnet restore
-```
+## Load the list
 
-## Basic Screening
+OfacMatch screens against OFAC's Specially Designated Nationals (SDN) list. There is no list built into the package: you download the current one from OFAC or load a copy you keep.
 
-Load the list once (from the embedded CSV or your own source), then screen multiple names:
+**Download from OFAC** (and keep a copy for offline use):
 
 ```csharp
-using OfacMatch;
+using OfacMatch.Data;
 
-// Load from embedded data (OFAC SDN list)
-var list = await SanctionsList.CreateAsync();
-
-// Create a screener
-var screener = new SanctionsScreener(list);
-
-// Screen a name
-var matches = screener.Screen("John Smith");
-
-foreach (var match in matches)
-{
-    Console.WriteLine($"Score: {match.Score:0.0}");
-    Console.WriteLine($"Matched: {match.MatchedName}");
-    Console.WriteLine($"Entry: {match.Entry.Name} ({match.Entry.Type})");
-    Console.WriteLine($"Programs: {string.Join(", ", match.Entry.Programs)}");
-    Console.WriteLine();
-}
+using var http = new HttpClient();
+var list = await SanctionsList.DownloadAsync(http, saveToDirectory: "ofac-data");
+Console.WriteLine($"{list.Entries.Count:N0} entries loaded");
 ```
 
-## Screening with Context
+This downloads SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV from OFAC's Sanctions List Service. The files are saved only after they load, so a failed download never replaces a good copy.
 
-Provide additional context (date of birth, country, entry type) to flag conflicts:
+**Load a saved copy** (no network):
 
 ```csharp
-var request = new ScreeningRequest("John Smith")
-{
-    YearOfBirth = 1975,
-    Country = "United States",
-    Type = EntryType.Individual
-};
-
-var matches = screener.Screen(request);
-
-foreach (var match in matches)
-{
-    if (match.DateOfBirthConflict)
-    {
-        Console.WriteLine($"⚠ Date of birth conflict: listed dates are {string.Join(", ", match.Entry.DatesOfBirth)}");
-    }
-
-    if (match.CountryConflict)
-    {
-        Console.WriteLine($"⚠ Country conflict: listed locations are {string.Join(", ", match.Entry.Countries)}");
-    }
-}
+var list = SanctionsList.LoadFromDirectory("ofac-data");
 ```
 
-## Offline Usage
-
-For offline screening, create a screener once and reuse it:
+**Load from your own storage**, for example a database or a blob store:
 
 ```csharp
-// Application startup
-public class ScreeningService
-{
-    private static SanctionsScreener? _screener;
-
-    public static async Task InitializeAsync()
-    {
-        var list = await SanctionsList.CreateAsync();
-        _screener = new SanctionsScreener(list);
-    }
-
-    public static IReadOnlyList<ScreeningMatch> Screen(string name)
-    {
-        if (_screener == null) throw new InvalidOperationException("Screener not initialized");
-        return _screener.Screen(name);
-    }
-}
-
-// Usage
-await ScreeningService.InitializeAsync();
-var matches = ScreeningService.Screen("Jane Doe");
+using var sdn = new StreamReader(sdnStream);
+using var alt = new StreamReader(altStream);
+using var add = new StreamReader(addStream);
+var list = SanctionsList.Load(sdn, alt, add);
 ```
 
-## Batch and Parallel Screening
+Loading never returns an empty list. An empty or truncated file, or an HTML error page saved as SDN.CSV, throws `InvalidDataException`, because screening against an empty list would clear every name.
 
-Screen multiple names efficiently:
-
-```csharp
-// Sequential batch
-var names = new[] { "Alice", "Bob", "Charlie" };
-foreach (var name in names)
-{
-    var matches = screener.Screen(name);
-    Process(matches);
-}
-
-// Parallel batch (reuse one screener across threads)
-var results = new ConcurrentBag<(string Name, int MatchCount)>();
-Parallel.ForEach(names, name =>
-{
-    var matches = screener.Screen(name);
-    results.Add((name, matches.Count));
-});
-```
-
-## Looking Up Entries Directly
-
-If you have an entry ID from a previous match:
+## Screen a name
 
 ```csharp
-// Find an entry by ID
-var entry = list.Entries.FirstOrDefault(e => e.Id == 12345);
+using OfacMatch.Screening;
 
-if (entry != null)
+var screener = new SanctionsScreener(list, new ScreeningOptions { MinScore = 85 });
+
+foreach (var match in screener.Screen("Aymen Zawahri"))
 {
-    Console.WriteLine($"ID: {entry.Id}");
-    Console.WriteLine($"Name: {entry.Name}");
-    Console.WriteLine($"Type: {entry.Type}");
-    Console.WriteLine($"Programs: {string.Join(", ", entry.Programs)}");
-    Console.WriteLine($"Aliases: {string.Join(", ", entry.Aliases.Select(a => a.Name))}");
-    Console.WriteLine($"Addresses: {string.Join("; ", entry.Addresses.Select(a => a.Country))}");
-}
-```
-
-## Understanding and Explaining Matches
-
-Get a detailed breakdown of why a match occurred:
-
-```csharp
-var matches = screener.Screen("John Smith");
-if (matches.Count > 0)
-{
-    var match = matches[0];
     Console.WriteLine(match.Explain());
 }
 ```
 
-Example output:
-```
-Score 92.0 via Jaro-Winkler against Primary name "SMITH, John"
-  Entry 12345: SMITH, John (Individual; programs: SDN)
-  Full-name score 92.0; name-parts score 92.0
-  JOHN -> JOHN: similarity 1.000
-  SMITH -> SMITH: similarity 1.000
+Build the screener once and reuse it. A loaded list and its screener are read-only and safe to share across threads.
+
+Each `ScreeningMatch` has the `Score` (0 to 100), the listed `Entry`, the `MatchedName` and whether it is the primary name or an alias (`NameKind`), and the evidence in `NameScore`. Results come best first, with at most one match per entry.
+
+## Add what you know about the party
+
+More facts make alerts quicker to clear:
+
+```csharp
+var request = new ScreeningRequest("John Michael Doe")
+{
+    Type = EntryType.Individual,   // a borrower is a person: skip companies and vessels
+    YearOfBirth = 1971,            // flags matches whose listed dates of birth disagree
+    Country = "United States",     // flags matches whose listed addresses are all elsewhere
+};
+
+foreach (var match in screener.Screen(request))
+{
+    if (match.DateOfBirthConflict)
+    {
+        Console.WriteLine($"{match.Entry.Name}: likely a different person (birth year differs); review before clearing");
+    }
+}
 ```
 
-If there are conflicts:
-```
-⚠ Date of birth conflict: listed 1950-01-15
-⚠ Country conflict: listed Iran
+A conflict never removes a match. It gives the reviewer a fact to clear or escalate it.
+
+## Screen emails, phones, websites and crypto addresses
+
+OFAC lists email addresses, websites, phone numbers and crypto addresses for many entries. A party that changes its name often keeps these, so include them when you have them:
+
+```csharp
+var request = new ScreeningRequest("Brand New Precision LLC")
+{
+    Email = "sales@yolimachine.com",
+    Phone = "+86 158 0000 0000",
+    Website = "example.com",
+    CryptoAddress = "0x...",
+};
+
+foreach (var match in screener.Screen(request))
+{
+    Console.WriteLine($"{match.Entry.Name}: matched by {match.MatchedBy}");
+    foreach (var id in match.IdentifierMatches)
+    {
+        Console.WriteLine("  " + id.Describe());
+    }
+}
 ```
 
-## Direct Name Comparison
+An entry whose listed identifier matches is returned **even when the name scores below `MinScore`**, and it comes first. `MatchedBy` is `Name`, `Identifier` or `NameAndIdentifier`.
 
-Compare two names without the full screening database:
+To check one value without a name:
+
+```csharp
+var hits = screener.ScreenIdentifier(IdentifierType.Email, "sales@example.com");
+```
+
+The [reference](reference.md#screeningrequest) describes exactly how each kind of identifier is compared, including the rules that stop shared email and web platforms from raising false alerts.
+
+## Understand a match
+
+`Explain()` gives a plain-text explanation for an analyst or an audit file:
+
+```text
+Score 95.8 via NameParts against Primary name "AL ZAWAHIRI, Dr. Ayman"
+  Entry 2676: AL ZAWAHIRI, Dr. Ayman (Individual; programs: SDGT)
+  Full-name score 84.5; name-parts score 95.8
+  AYMEN -> AYMAN: similarity 0.907, sounds alike
+  ZAWAHRI -> ZAWAHIRI: similarity 0.946, sounds alike
+```
+
+The same evidence is available as data in `match.NameScore`: `FullNameScore`, `NamePartsScore`, `Technique`, and `Parts` (each searched part, its listed partner, the similarity and whether they sound alike). [How scoring works](how-scoring-works.md) walks through every step.
+
+## Compare two names directly
 
 ```csharp
 using OfacMatch.Matching;
 
-var scorer = new NameScorer();
-var score = scorer.Score("John Smith", "Smith, John");
-Console.WriteLine($"Similarity: {score.Score:0.0}");
-Console.WriteLine($"Technique: {score.Technique}"); // e.g., "Jaro-Winkler"
+var score = new NameScorer().Score("Aymen Zawahri", "AL ZAWAHIRI, Dr. Ayman");
+Console.WriteLine($"{score.Score:0.0} via {score.Technique}");
 ```
 
-## List Management and Refresh
+## Screen many names
 
-### Using Embedded Data (Default)
-
-The library ships with a pre-loaded OFAC SDN list snapshot:
+The screener is thread-safe, so a batch can run in parallel:
 
 ```csharp
-var list = await SanctionsList.CreateAsync();
-// Uses embedded CSV data
+var results = customers
+    .AsParallel()
+    .Select(c => (c.Id, Matches: screener.Screen(new ScreeningRequest(c.Name) { YearOfBirth = c.YearOfBirth })))
+    .Where(r => r.Matches.Count > 0)
+    .ToList();
 ```
 
-### Using Custom Data
+For a quick list check without code, the [browser page](https://krunalsolanki.github.io/ofac-match/) screens a CSV of up to 10,000 names without uploading it and produces an audit file.
 
-Load from your own CSV files:
+## Keep the list current
 
-```csharp
-var list = await SanctionsList.CreateAsync(
-    sdnCsvPath: "path/to/sdn.csv",
-    altCsvPath: "path/to/alt.csv",
-    addCsvPath: "path/to/add.csv"
-);
-```
-
-### Refreshing the List
-
-Periodically reload to stay current with OFAC updates:
+OFAC changes the list often. Reload it at least daily, and screen against the current list before every decision. One simple pattern is to download a new copy on a timer and swap the screener:
 
 ```csharp
-// Create a time-boxed refresher
-async Task RefreshListAsync()
+private volatile SanctionsScreener _screener;
+
+async Task RefreshAsync(HttpClient http)
 {
-    while (true)
-    {
-        await Task.Delay(TimeSpan.FromDays(7)); // Weekly refresh
-        var newList = await SanctionsList.CreateAsync();
-
-        // Optionally validate the new list has expected number of entries
-        if (newList.Entries.Count > 1000)
-        {
-            _screener = new SanctionsScreener(newList);
-            Console.WriteLine($"Updated screener with {newList.Entries.Count} entries");
-        }
-    }
+    var list = await SanctionsList.DownloadAsync(http, saveToDirectory: "ofac-data");
+    _screener = new SanctionsScreener(list, new ScreeningOptions { MinScore = 85 });
 }
-
-// Run in the background
-_ = Task.Run(RefreshListAsync);
 ```
 
-## Threshold Selection
+If the download fails, keep using the screener you have and alert someone; never fall back to an empty list.
 
-The default minimum score is 85 (on a 0–100 scale). Choose a threshold based on your risk tolerance:
+### Rescreen existing customers against what changed
 
-- **90+**: Very high confidence; fewer false positives, may miss weak matches
-- **85**: Recommended baseline; balanced for compliance review
-- **75–85**: Medium sensitivity; more review required, catches weak matches
-- **<75**: Low threshold; extensive manual review needed, higher risk of false positives
+You do not need to rescreen every customer against the whole list after each update. Compare the new list with the previous one and rescreen against the entries that matter:
 
 ```csharp
-var options = new ScreeningOptions
-{
-    MinScore = 90, // Stricter threshold
-};
-var screener = new SanctionsScreener(list, options);
+var older = SanctionsList.LoadFromDirectory("ofac-data-previous");
+var newer = SanctionsList.LoadFromDirectory("ofac-data");
 
-// Or override per-request
-var request = new ScreeningRequest("John Smith")
+var diff = SanctionsListDiff.Compare(older, newer);
+Console.WriteLine($"{diff.Added.Count} added, {diff.Removed.Count} removed, {diff.Changed.Count} changed");
+
+// New entries, plus changed entries that gained a name, alias or identifier.
+foreach (var entry in diff.EntriesToRescreen)
 {
-    MinScore = 88
-};
-var matches = screener.Screen(request);
+    Console.WriteLine($"{entry.Id} {entry.Name}");
+}
 ```
 
-### Threshold Tuning with Real Data
+Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and identifiers added or removed, and `Describe()` gives them in plain English. A weekly summary made this way is published in [docs/sdn-changes](sdn-changes/README.md).
 
-Test against known entries:
+## Choose a threshold
+
+The default minimum score is 85. OFAC does not recommend a threshold; choose one from your own risk assessment. The [held-out evaluation](evaluation-heldout.md) shows, for each threshold, how many name variations are found and how many ordinary names alert. For example, at 85 every tested variation was found, while more than a third of ordinary two-part names alerted; at 90, 98.4% of the harder variations were still found and alerts on those names fell by about three quarters. [Using OfacMatch responsibly](compliance-notes.md) has more on thresholds, review and record keeping.
+
+## Handle errors
+
+Invalid input throws when you set it, not later during screening, so a data problem cannot look like a clean result:
 
 ```csharp
-var testCases = new[]
+try
 {
-    ("SMITH, John", 1950),
-    ("JONES, Mary", 1960),
-    ("DOE, Robert", 1940),
-};
-
-foreach (var (name, dob) in testCases)
-{
-    var request = new ScreeningRequest(name) { YearOfBirth = dob };
+    var request = new ScreeningRequest(input.Name) { YearOfBirth = input.YearOfBirth };
     var matches = screener.Screen(request);
-    Console.WriteLine($"{name}: {matches.Count} matches at 85 threshold");
-}
-```
-
-## Error Handling
-
-Handle parsing and validation errors gracefully:
-
-```csharp
-try
-{
-    var list = SanctionsList.LoadFromDirectory("ofac-data");
-}
-catch (Exception ex) when (ex is IOException or InvalidDataException)
-{
-    // Missing folder or SDN.CSV, or a file with no entries (empty, truncated, or an HTML error page).
-    // Stop here: never treat a list that failed to load as "no matches".
-    Console.Error.WriteLine($"Failed to load list: {ex.Message}");
-}
-
-// Invalid input throws instead of quietly returning no matches,
-// so a data problem can't look like a clean result.
-try
-{
-    var matches = screener.Screen("   "); // blank or punctuation-only names are rejected
 }
 catch (ArgumentException ex)
 {
-    Console.Error.WriteLine($"Cannot screen this name: {ex.Message}");
+    Console.Error.WriteLine($"Cannot screen this record: {ex.Message}");
 }
 ```
 
-`ScreeningRequest` also rejects names over 500 characters, years of birth outside 1800 to the current year, and scores outside 0–100. See the [reference](reference.md) for every limit.
+A blank or punctuation-only name, a name over 500 characters, a year of birth outside 1800 to the current year, and an invalid email or phone number are all rejected. The [reference](reference.md) lists every limit.
 
-## Command-Line Usage
+## Command line
 
-If using the CLI tool (OfacMatch.Cli):
+The command-line sample screens one name, or compares two saved copies of the list:
 
 ```bash
-# Screen a single name
-ofac-screen "John Smith"
+# Screen one name (downloads the list into ./ofac-data and reuses it for a day)
+dotnet run --project samples/OfacMatch.Cli -- "Aymen Zawahri" --min 85 --yob 1951
 
-# Screen with context
-ofac-screen "John Smith" --dob 1975 --country "United States"
+# Only individuals, with a country, against a saved copy of the list
+dotnet run --project samples/OfacMatch.Cli -- "DOE, John" --individuals --country "United States" --data ofac-data
 
-# Batch from file (one name per line)
-ofac-screen --batch names.txt
-
-# Use custom list
-ofac-screen "Jane Doe" --sdn path/to/sdn.csv --alt path/to/alt.csv
-
-# Show full explanation
-ofac-screen "John Smith" --explain
+# What changed between two saved copies, as a Markdown summary
+dotnet run --project samples/OfacMatch.Cli -- diff ofac-data-previous ofac-data --out changes.md
 ```
 
-## Testing and Validation
+The exit code is 0 when there are no matches, 2 when there are potential matches, 1 for invalid options and 3 when the list could not be loaded, so scripts can act on it.
 
-Use test cases from the embedded list to validate integration:
+## Test your integration
+
+Use names you know are listed, and ordinary names you know are not:
 
 ```csharp
-[Fact]
-public async Task Screen_MatchesKnownSDNEntry()
-{
-    var list = await SanctionsList.CreateAsync();
-    var screener = new SanctionsScreener(list);
-
-    // Pick a real entry from the list
-    var entry = list.Entries.First();
-    var matches = screener.Screen(entry.Name);
-
-    Assert.NotEmpty(matches);
-    Assert.Contains(matches, m => m.Entry.Id == entry.Id);
-}
-
-[Fact]
-public async Task Screen_ContextFlagsConflicts()
-{
-    var list = await SanctionsList.CreateAsync();
-    var screener = new SanctionsScreener(list);
-
-    var entry = list.Entries.FirstOrDefault(e => e.DatesOfBirth.Any());
-    Assert.NotNull(entry);
-
-    var request = new ScreeningRequest(entry.Name)
-    {
-        YearOfBirth = 1920 // Unlikely to match
-    };
-
-    var matches = screener.Screen(request);
-    if (matches.Any())
-    {
-        Assert.True(matches[0].DateOfBirthConflict);
-    }
-}
+Assert.Contains(screener.Screen("Aymen Zawahri"), m => m.Entry.Id == 2676);
 ```
 
-## Performance Considerations
+The [comparison test](vendor-comparison.md) gives 25 ready-made cases (listed names spelled differently, renamed companies found by an identifier, and ordinary names) with an answer key. Test data for your own unit tests should be fictional, as in the project's [tests](../tests/OfacMatch.Tests/).
 
-### Memory Usage
+## Performance
 
-The embedded OFAC list contains ~4000+ entries. A `SanctionsList` plus its indexed `SanctionsScreener` consumes ~10–20 MB per screener instance. For most applications, maintain a single screener in memory.
+Build the screener once: it indexes every name and alias when it is created. Screening then takes milliseconds per name and scales across threads. The measured timings for loading, indexing and screening are in [pipeline measurements](pipeline.md); measure on your own hardware before sizing a large batch job.
 
-### Screening Speed
+## Next steps
 
-A single name screen typically completes in < 10 ms on modern hardware. Bulk screening 1000 names sequentially takes ~10 seconds. Use parallel screening for large batches:
-
-```csharp
-// ~1 second for 1000 names on 8-core CPU
-var names = GetBatchNames(1000);
-var results = names.AsParallel().Select(name => screener.Screen(name)).ToList();
-```
-
-### Indexing Overhead
-
-The screener builds an in-memory index of all names and aliases during construction. This takes ~100–200 ms for the standard list. Index once at startup, not per-request.
-
-```csharp
-// ✓ Good: Index once
-var screener = new SanctionsScreener(list);
-for (int i = 0; i < 10000; i++)
-{
-    screener.Screen(GetName(i));
-}
-
-// ✗ Bad: Re-index on every request
-for (int i = 0; i < 10000; i++)
-{
-    var screener = new SanctionsScreener(list);
-    screener.Screen(GetName(i));
-}
-```
-
-## Next Steps
-
-- Review the [README](../README.md) for design rationale and compliance notes
-- Check the [publishing guide](publishing.md) for deployment instructions
-- See the [sample tests](../tests/OfacMatch.Tests/) for more code examples
-- Consult the embedded OfacMatch library code for advanced API usage
-
-For questions or issues, refer to the project repository or documentation.
+- [API and configuration reference](reference.md)
+- [How scoring works](how-scoring-works.md)
+- [Using OfacMatch responsibly](compliance-notes.md)
+- [REST API](../src/OfacMatch.Api/README.md), [Python client](../clients/python/README.md) and [MCP server](../src/OfacMatch.Mcp/README.md)

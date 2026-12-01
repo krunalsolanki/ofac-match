@@ -17,7 +17,7 @@ Built for the teams who screen customers and can't justify a vendor: title and e
 
 Screen one name, or upload a customer list (CSV, or Excel saved as CSV) and download an audit file with every potential match, the reason for it, and columns for the reviewer's decision.
 
-![OfacMatch screening a misspelled name, flagging a birth-year conflict and clearing a common name](https://raw.githubusercontent.com/krunalsolanki/ofac-match/main/docs/images/demo.gif)
+![OfacMatch finding a misspelled listed name and explaining why, finding a renamed company by its listed email, and scoring the 25-name comparison test](https://raw.githubusercontent.com/krunalsolanki/ofac-match/main/docs/images/demo.gif)
 
 ## Ways to use it
 
@@ -141,7 +141,7 @@ OFAC updates the list often. Reload it at least daily, and screen against the cu
 claude mcp add ofac-match -- dnx OfacMatch.Mcp --yes
 ```
 
-Tools: `screen_name`, `screen_names`, `get_sanctions_entry`, `compare_names`, `get_list_info`. See the [MCP server guide](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Mcp/README.md) for other clients and settings.
+Tools: `screen_name`, `screen_names`, `screen_identifier`, `get_sanctions_entry`, `compare_names`, `get_list_info`. See the [MCP server guide](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Mcp/README.md) for other clients and settings.
 
 ### REST API (self-hosted, Docker)
 
@@ -171,6 +171,9 @@ result = Client("http://localhost:8080").screen_batch(
 
 ```bash
 dotnet run --project samples/OfacMatch.Cli -- "Aymen Zawahri" --min 85 --yob 1951
+
+# What changed between two saved copies of the list, as a Markdown summary
+dotnet run --project samples/OfacMatch.Cli -- diff ofac-data-previous ofac-data --out changes.md
 ```
 
 ## Results on the real SDN list
@@ -203,6 +206,7 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | Guide | What it covers |
 |---|---|
 | [Why OfacMatch](https://github.com/krunalsolanki/ofac-match/blob/main/docs/why-ofacmatch.md) | Benefits and comparison with other options |
+| [How to use](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md) | Loading the list, screening names and identifiers, keeping the list current, the command line |
 | [How scoring works](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-scoring-works.md) | Every step, with a worked example |
 | [Article: I tested 9 name-matching methods on the OFAC sanctions list](https://dev.to/krunal_solanki_f19a805b67/how-fuzzy-name-matching-against-the-ofac-sanctions-list-actually-works-9fl) | A readable walkthrough of the method, the test results and picking a threshold |
 | [API and configuration reference](https://github.com/krunalsolanki/ofac-match/blob/main/docs/reference.md) | Types, options and defaults |
@@ -224,11 +228,14 @@ Things I'd like to work on, roughly in order:
 - [x] Extra middle names in the search (2.0)
 - [ ] Nicknames and equivalent names (Sasha, Aleksandr), from an independent source so they can be tested fairly
 - [ ] Give rare words more weight ("CUBA" should count more than "BANK"), to cut alerts on common names
-- [ ] Catch typos at the start of company endings ("LTMITED")
+- [ ] Catch typos at the start of company endings ("LTMITED"): [issue #2](https://github.com/krunalsolanki/ofac-match/issues/2)
 - [ ] Support OFAC's Consolidated (non-SDN) list and the Advanced XML format
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)
 - [ ] Passport, national ID, tax ID and vessel IMO numbers
+- [x] Weekly summary of SDN list changes, and which entries to rescreen against
+- [ ] A dated, citable history of SDN list changes (CSV and JSON, with a DOI)
+- [ ] The list version and a hash of the list files in every result
 - [x] Self-hosted REST API in Docker
 - [x] A Python client for the REST API
 - [ ] A `dotnet tool` package

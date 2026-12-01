@@ -103,6 +103,21 @@ All five numbers must be between 0 and 1.
 | `DateOfBirthConflict`, `CountryConflict` | Flags described above. |
 | `Explain()` | Plain-text explanation for an analyst or the audit file. |
 
+## Comparing two versions of the list: `SanctionsListDiff`
+
+```csharp
+var diff = SanctionsListDiff.Compare(olderList, newerList);
+```
+
+| Member | Description |
+|---|---|
+| `Added`, `Removed` | Entries only in the newer list, and entries only in the older list, ordered by entry number. |
+| `Changed` | `SanctionsEntryChange` for each entry in both lists whose details changed. |
+| `EntriesToRescreen` | The entries to rescreen existing customers against: every added entry, plus changed entries that gained a name, alias or identifier or changed type. |
+| `HasChanges` | Whether anything was added, removed or changed. |
+
+Each `SanctionsEntryChange` has `Before` and `After` (the two versions of the entry), `NamesAdded`, `NamesRemoved`, `ProgramsAdded`, `ProgramsRemoved`, `IdentifiersAdded`, `IdentifiersRemoved`, `TypeChanged`, `AddressesChanged`, `OtherDetailsChanged` (title or remarks), `AffectsScreening`, and `Describe()` (the changes in plain English). Compare lists loaded the same way, for example both with SDN_COMMENTS.CSV, or remarks differ only because one copy has the cut-off text.
+
 ## Building blocks: `OfacMatch.Matching`
 
 | Type | Use |
@@ -119,6 +134,7 @@ These methods throw `ArgumentNullException` for null input.
 
 ```bash
 dotnet run --project samples/OfacMatch.Cli -- "<name>" [--min 85] [--yob 1970] [--country <name>] [--individuals] [--data <folder>]
+dotnet run --project samples/OfacMatch.Cli -- diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]
 ```
 
-Without `--data`, the list is downloaded from OFAC and cached in `./ofac-data` for a day. The exit code is 0 for no matches and 2 when there are potential matches, so scripts can act on it.
+Without `--data`, the list is downloaded from OFAC and cached in `./ofac-data` for a day. `diff` writes a Markdown summary of what changed between two saved copies of the list. The exit code is 0 for no matches, 2 when there are potential matches, 1 for invalid options and 3 when the list could not be loaded, so scripts can act on it.
