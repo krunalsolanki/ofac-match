@@ -41,6 +41,8 @@ using var add = new StreamReader(addStream);
 var list = SanctionsList.Load(sdn, alt, add);
 ```
 
+Every loaded list has a `Fingerprint` (a SHA-256 of OFAC's files) and `FileHashes` (one per file). Store the fingerprint with your screening results: it shows exactly which copy of the list each decision was made against.
+
 Loading never returns an empty list. An empty or truncated file, or an HTML error page saved as SDN.CSV, throws `InvalidDataException`, because screening against an empty list would clear every name.
 
 ## Screen a name

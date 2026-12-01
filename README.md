@@ -235,7 +235,7 @@ Things I'd like to work on, roughly in order:
 - [x] Passport, national ID, tax ID, registration, vessel IMO and SWIFT/BIC numbers
 - [x] Weekly summary of SDN list changes, and which entries to rescreen against
 - [ ] A dated, citable history of SDN list changes (CSV and JSON, with a DOI)
-- [ ] The list version and a hash of the list files in every result
+- [x] A fingerprint (SHA-256) of the list files with every result
 - [x] Self-hosted REST API in Docker
 - [x] A Python client for the REST API
 - [ ] A `dotnet tool` package

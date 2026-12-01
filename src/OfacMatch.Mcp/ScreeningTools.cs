@@ -277,7 +277,7 @@ public sealed class ScreeningTools
     }
 
     private static ListDetails ListInfo(SanctionsListProvider.Loaded loaded) =>
-        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"));
+        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint);
 
     private static MatchDto ToDto(ScreeningMatch match) =>
         new(
@@ -352,4 +352,5 @@ public sealed record CompareResult(double Score, string Technique, double FullNa
 
 public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score);
 
-public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc);
+/// <summary>The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.</summary>
+public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint);

@@ -100,7 +100,7 @@ var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 var matches = screener.Screen(request);
 stopwatch.Stop();
 
-Console.WriteLine($"{list.Entries.Count:N0} entries loaded. {matches.Count} potential match(es) at score >= {options.MinScore} ({stopwatch.ElapsedMilliseconds} ms).");
+Console.WriteLine($"{list.Entries.Count:N0} entries loaded (list fingerprint {list.Fingerprint.Substring(0, 12)}). {matches.Count} potential match(es) at score >= {options.MinScore} ({stopwatch.ElapsedMilliseconds} ms).");
 Console.WriteLine();
 foreach (var match in matches)
 {

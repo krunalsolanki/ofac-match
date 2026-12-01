@@ -156,7 +156,7 @@ public static class Endpoints
                 : Results.Problem($"No SDN entry {id} in the list in use.", statusCode: StatusCodes.Status404NotFound));
 
     internal static ListDetails ListInfo(ListProvider.Loaded loaded) =>
-        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"));
+        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint);
 
     private static async Task<IResult> WithListAsync(ListProvider provider, CancellationToken ct, Func<ListProvider.Loaded, IResult> handle)
     {
@@ -428,4 +428,5 @@ public sealed record EntryDetails(
 
 public sealed record AliasDto(string Kind, string Name);
 
-public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc);
+/// <summary>The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.</summary>
+public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint);

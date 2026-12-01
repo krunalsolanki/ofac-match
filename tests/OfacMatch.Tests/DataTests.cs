@@ -135,3 +135,39 @@ public class DataTests
             entry.Identifiers.Select(i => i.ToString()));
     }
 }
+
+public class FingerprintTests
+{
+    [Fact]
+    public void Same_files_give_the_same_fingerprint()
+    {
+        Assert.Equal(TestList.Load().Fingerprint, TestList.Load().Fingerprint);
+        Assert.Matches("^[0-9a-f]{64}$", TestList.Load().Fingerprint);
+    }
+
+    [Fact]
+    public void Any_change_gives_a_different_fingerprint()
+    {
+        var changed = SanctionsList.Load(
+            new StringReader(TestList.Sdn.Replace("DOB 15 Mar 1970", "DOB 16 Mar 1970")),
+            new StringReader(TestList.Alt),
+            new StringReader(TestList.Add));
+
+        Assert.NotEqual(TestList.Load().Fingerprint, changed.Fingerprint);
+        Assert.Equal(TestList.Load().FileHashes["ALT.CSV"], changed.FileHashes["ALT.CSV"]);
+        Assert.NotEqual(TestList.Load().FileHashes["SDN.CSV"], changed.FileHashes["SDN.CSV"]);
+    }
+
+    [Fact]
+    public void File_hashes_cover_only_the_files_given_and_match_sha256_of_the_text()
+    {
+        const string sdn = "100,\"DOE, John\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n";
+        var list = SanctionsList.Load(new StringReader(sdn));
+
+        var hash = Assert.Single(list.FileHashes);
+        Assert.Equal("SDN.CSV", hash.Key);
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        var expected = string.Concat(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sdn)).Select(b => b.ToString("x2")));
+        Assert.Equal(expected, hash.Value);
+    }
+}

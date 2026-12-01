@@ -352,13 +352,14 @@ public static class BatchFile
             "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "programs",
             "date_of_birth_conflict", "country_conflict", "matched_by", "identifier_match", "explanation", "note",
             "reviewer_decision", "reviewer_name", "reviewer_notes",
-            "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "screened_at", "ofacmatch_version");
+            "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "sdn_list_sha256", "screened_at", "ofacmatch_version");
 
         var tail = new[]
         {
             minScore.ToString("0.#", CultureInfo.InvariantCulture),
             list,
             data.Entries.ToString(CultureInfo.InvariantCulture),
+            data.Fingerprint,
             screenedUtc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture),
             version,
         };

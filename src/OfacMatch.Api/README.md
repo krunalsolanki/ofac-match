@@ -102,7 +102,7 @@ curl -X POST http://localhost:8080/v1/screen -H "Content-Type: application/json"
     }
   ],
   "minScore": 85,
-  "list": { "entries": 19484, "aliases": 20204, "source": "OFAC Sanctions List Service", "downloadedUtc": "2026-11-17 08:00:00Z" },
+  "list": { "entries": 19484, "aliases": 20204, "source": "OFAC Sanctions List Service", "downloadedUtc": "2026-11-17 08:00:00Z", "fingerprint": "c1bd102d2ba1…" },
   "notice": "Potential matches only. ..."
 }
 ```

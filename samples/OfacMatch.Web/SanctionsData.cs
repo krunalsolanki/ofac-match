@@ -19,6 +19,9 @@ public sealed class SanctionsData(HttpClient http)
     /// <summary>When the published copy was downloaded from OFAC, or null if unknown.</summary>
     public DateTimeOffset? DownloadedUtc { get; private set; }
 
+    /// <summary>SHA-256 fingerprint of the loaded list files, for the audit file.</summary>
+    public string Fingerprint { get; private set; } = "";
+
     public Task<SanctionsScreener> GetAsync() => _loading ??= LoadAsync();
 
     private async Task<SanctionsScreener> LoadAsync()
@@ -39,6 +42,7 @@ public sealed class SanctionsData(HttpClient http)
             new StringReader(files[3]));
         Entries = list.Entries.Count;
         Aliases = list.Entries.Sum(e => e.Aliases.Count);
+        Fingerprint = list.Fingerprint;
         return new SanctionsScreener(list);
     }
 

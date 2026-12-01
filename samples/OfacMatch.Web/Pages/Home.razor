@@ -223,7 +223,7 @@
         @if (Data.Entries > 0)
         {
             <p>
-                List: @Data.Entries.ToString("N0") entries and @Data.Aliases.ToString("N0") aliases from OFAC@(Data.DownloadedUtc is { } at ? $", downloaded {at:yyyy-MM-dd HH:mm} UTC" : "").
+                List: @Data.Entries.ToString("N0") entries and @Data.Aliases.ToString("N0") aliases from OFAC@(Data.DownloadedUtc is { } at ? $", downloaded {at:yyyy-MM-dd HH:mm} UTC" : "")@(Data.Fingerprint.Length > 0 ? $" (fingerprint {Data.Fingerprint.Substring(0, 12)})" : "").
             </p>
         }
     </section>

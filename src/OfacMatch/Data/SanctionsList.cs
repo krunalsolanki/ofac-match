@@ -18,10 +18,12 @@ public sealed class SanctionsList
     /// <summary>User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own.</summary>
     public const string UserAgent = "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)";
 
-    private SanctionsList(IReadOnlyList<SanctionsEntry> entries, DateTimeOffset loadedAt)
+    private SanctionsList(IReadOnlyList<SanctionsEntry> entries, DateTimeOffset loadedAt, IReadOnlyDictionary<string, string> fileHashes)
     {
         Entries = entries;
         LoadedAt = loadedAt;
+        FileHashes = fileHashes;
+        Fingerprint = Sha256(string.Join("\n", fileHashes.Select(h => h.Key + "=" + h.Value)));
     }
 
     /// <summary>All entries on the list.</summary>
@@ -29,6 +31,19 @@ public sealed class SanctionsList
 
     /// <summary>When this copy of the list was loaded. Screen against a current copy: OFAC updates the list often.</summary>
     public DateTimeOffset LoadedAt { get; }
+
+    /// <summary>
+    /// SHA-256 (lower-case hex) of each file this copy was loaded from, keyed SDN.CSV, ALT.CSV, ADD.CSV and
+    /// SDN_COMMENTS.CSV (only the files given). Each hash is of the file's text in UTF-8 without a byte-order mark,
+    /// which for OFAC's files is the hash of the file as downloaded.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> FileHashes { get; }
+
+    /// <summary>
+    /// One SHA-256 for this copy of the list, built from <see cref="FileHashes"/>. Two copies with the same
+    /// fingerprint have identical files. Record it with screening results to show which list was used.
+    /// </summary>
+    public string Fingerprint { get; }
 
     /// <summary>Loads the list from the legacy flat files. Aliases and addresses are optional.</summary>
     /// <exception cref="InvalidDataException">The SDN data has no entries, so it is not an SDN file.</exception>
@@ -44,6 +59,17 @@ public sealed class SanctionsList
     public static SanctionsList Load(TextReader sdn, TextReader? alt, TextReader? add, TextReader? comments)
     {
         Guard.NotNull(sdn, nameof(sdn));
+
+        // Read each file once, so it can be hashed and then parsed.
+        var hashes = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var sdnText = ReadAndHash(sdn, "SDN.CSV", hashes)!;
+        var altText = ReadAndHash(alt, "ALT.CSV", hashes);
+        var addText = ReadAndHash(add, "ADD.CSV", hashes);
+        var commentsText = ReadAndHash(comments, CommentsFile, hashes);
+        sdn = new StringReader(sdnText);
+        alt = altText is null ? null : new StringReader(altText);
+        add = addText is null ? null : new StringReader(addText);
+        comments = commentsText is null ? null : new StringReader(commentsText);
 
         var overflow = ReadComments(comments);
         var entries = new List<SanctionsEntry>();
@@ -98,7 +124,7 @@ public sealed class SanctionsList
             }
         }
 
-        return new SanctionsList(entries, DateTimeOffset.UtcNow);
+        return new SanctionsList(entries, DateTimeOffset.UtcNow, hashes);
     }
 
     /// <summary>Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder.</summary>
@@ -216,6 +242,31 @@ public sealed class SanctionsList
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
         return Encoding.UTF8.GetString(bytes);
+    }
+
+    private static string? ReadAndHash(TextReader? reader, string file, IDictionary<string, string> hashes)
+    {
+        if (reader is null)
+        {
+            return null;
+        }
+
+        var text = reader.ReadToEnd();
+        hashes[file] = Sha256(text);
+        return text;
+    }
+
+    private static string Sha256(string text)
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        var hash = sha.ComputeHash(new UTF8Encoding(false).GetBytes(text));
+        var hex = new StringBuilder(hash.Length * 2);
+        foreach (var b in hash)
+        {
+            hex.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+        }
+
+        return hex.ToString();
     }
 
     private static StreamReader? OpenText(string path) =>

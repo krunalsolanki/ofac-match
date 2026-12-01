@@ -186,6 +186,14 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Screen_ReportsTheListFingerprint()
+    {
+        var body = await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe" })).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Matches("^[0-9a-f]{64}$", body.GetProperty("list").GetProperty("fingerprint").GetString());
+    }
+
+    [Fact]
     public async Task Screen_NameOnlyMatchHasNoIdentifierMatches()
     {
         var body = await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe" })).Content.ReadFromJsonAsync<JsonElement>();

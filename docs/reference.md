@@ -11,6 +11,8 @@ All public types live in two namespaces: `OfacMatch.Data` (the list) and `OfacMa
 | `Load(TextReader sdn, TextReader? alt, TextReader? add)` | Loads from any readers, e.g. files from your own storage. Throws `InvalidDataException` if the SDN data has no entries. |
 | `Entries` | All entries (`SanctionsEntry`). |
 | `LoadedAt` | When this copy was loaded. |
+| `FileHashes` | SHA-256 (hex) of each file loaded, keyed `SDN.CSV`, `ALT.CSV`, `ADD.CSV`, `SDN_COMMENTS.CSV`. For OFAC's files these equal the hashes of the files as downloaded. |
+| `Fingerprint` | One SHA-256 for this copy of the list, built from `FileHashes`. Record it with your results to show which list was used. |
 | `DefaultBaseUrl` | `https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/` |
 | `UserAgent` | Sent with downloads when your `HttpClient` has no User-Agent of its own. OFAC's service rejects requests without one (HTTP 403). |
 
