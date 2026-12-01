@@ -4,6 +4,10 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Changed
+
+- The SDN list changes workflow now checks the list every day instead of every Monday, and commits a summary and research data only on days when OFAC changed the list. It runs on GitHub Actions, so nothing depends on a local computer.
+
 ### Added
 
 - Linked parties: `SanctionsEntry.LinkedTo` lists the parties OFAC links an entry to in its remarks ("Linked To: ..."; 9,315 links on 8,729 entries on the 1 Dec 2026 list), `SanctionsList.FindLinked(entry)` finds them on the list (8,472 resolve to a listed entry) and `SanctionsList.LinkedFrom(entry)` finds every entry linked to one, for example the companies linked to a sanctioned person. `Explain()` adds a "Linked to" line; the REST API and MCP server return `linkedTo`, and the web page shows it.

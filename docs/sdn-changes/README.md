@@ -1,7 +1,8 @@
-# Weekly changes to the OFAC SDN list
+# Changes to the OFAC SDN list
 
-Every Monday, a workflow compares the SDN list with the copy from the week before and writes a
-plain-English summary: new entries, removed entries, and changes that need customers to be rescreened.
+Every day, a workflow compares the SDN list with the copy from the day before. On days when OFAC changed
+the list, it writes a plain-English summary: new entries, removed entries, and changes that need customers
+to be rescreened.
 These are automatic summaries, not the official record; see OFAC's
 [Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices.
 

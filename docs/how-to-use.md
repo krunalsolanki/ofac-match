@@ -215,7 +215,7 @@ foreach (var entry in diff.EntriesToRescreen)
 }
 ```
 
-Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and identifiers added or removed, and `Describe()` gives them in plain English. A weekly summary made this way is published in [docs/sdn-changes](sdn-changes/README.md).
+Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and identifiers added or removed, and `Describe()` gives them in plain English. A summary made this way is published in [docs/sdn-changes](sdn-changes/README.md) on each day the list changes.
 
 ## Choose a threshold
 

@@ -1,16 +1,17 @@
 name: SDN list changes
 
-# Every Monday: download the SDN list, compare it with the copy saved last week, and commit a
-# plain-English summary to docs/sdn-changes/ and the research data to docs/sdn-changes/data/.
-# The list itself is kept as a workflow artifact (not in the repository) for the next week's comparison.
+# Every day: download the SDN list and compare it with the copy saved the day before. On days when OFAC
+# changed the list, commit a plain-English summary to docs/sdn-changes/ and the research data to
+# docs/sdn-changes/data/; on other days, commit nothing. Runs on GitHub's servers, free for public repositories.
+# The list itself is kept as a workflow artifact (not in the repository) for the next day's comparison.
 on:
   schedule:
-    - cron: "0 7 * * 1" # Mondays, 07:00 UTC
+    - cron: "0 7 * * *" # every day, 07:00 UTC
   workflow_dispatch:
 
 permissions:
-  contents: write # commit the weekly summary
-  actions: read # find last week's saved list
+  contents: write # commit the summary on days with changes
+  actions: read # find the list saved by the last run
 
 concurrency:
   group: sdn-changes
@@ -75,12 +76,22 @@ jobs:
             diff old new --from "$(label "$from")" --to "$(label "$to")" --out "docs/sdn-changes/$to.md" \
             --data-out docs/sdn-changes/data --from-date "$from" --to-date "$to"
 
+          # No change since the last check: keep nothing, so the repository only records days with changes.
+          total=$(jq '.counts.added + .counts.removed + .counts.changed' "docs/sdn-changes/data/$to.json")
+          if [ "$total" -eq 0 ]; then
+            echo "No changes since $from."
+            git checkout -- docs/sdn-changes
+            git clean -fdq docs/sdn-changes
+            exit 0
+          fi
+
           # Rebuild the index, newest first.
           {
-            echo "# Weekly changes to the OFAC SDN list"
+            echo "# Changes to the OFAC SDN list"
             echo
-            echo "Every Monday, a workflow compares the SDN list with the copy from the week before and writes a"
-            echo "plain-English summary: new entries, removed entries, and changes that need customers to be rescreened."
+            echo "Every day, a workflow compares the SDN list with the copy from the day before. On days when OFAC changed"
+            echo "the list, it writes a plain-English summary: new entries, removed entries, and changes that need customers"
+            echo "to be rescreened."
             echo "These are automatic summaries, not the official record; see OFAC's"
             echo "[Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices."
             echo
@@ -105,7 +116,7 @@ jobs:
             git push
           fi
 
-      # Saved last, so that a failed run never becomes "last week's list".
+      # Saved last, so that a failed run never becomes the list the next run compares with.
       - uses: actions/upload-artifact@v4
         with:
           name: sdn-list

@@ -1,6 +1,6 @@
 # OFAC SDN list change history (data)
 
-A dated record of every change to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list, one comparison per week, in machine-readable form. It is updated automatically every Monday by the [SDN list changes workflow](../../../.github/workflows/sdn-changes.yml), which compares OFAC's files with the copy from the week before.
+A dated record of every change to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list, in machine-readable form. The [SDN list changes workflow](../../../.github/workflows/sdn-changes.yml) checks the list every day and compares OFAC's files with the copy from the day before; a comparison is added on each day the list changed.
 
 The plain-English weekly summaries are one folder up, in [docs/sdn-changes](../README.md).
 
@@ -10,7 +10,7 @@ The plain-English weekly summaries are one folder up, in [docs/sdn-changes](../R
 |---|---|
 | `changes.csv` | One row per change, for all weeks. Cumulative. |
 | `YYYY-MM-DD.json` | One comparison: counts, every added and removed entry with its aliases and identifiers, and every changed entry with its changes. |
-| `lists.csv` | One row per copy of the list that was compared: its date, size, and SHA-256 hashes of OFAC's files. A week with no changes still has a row here, so this file shows which weeks were checked. |
+| `lists.csv` | One row per copy of the list that was compared: its date, size, and SHA-256 hashes of OFAC's files. |
 
 ### `changes.csv`
 
@@ -38,7 +38,7 @@ Entries are matched by OFAC's entry number. An entry only in the newer copy is `
 
 ## Known limits
 
-- **Weekly, not daily.** Several OFAC actions in one week appear as one comparison, dated by the day of the download, not by OFAC's publication date. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official dates.
+- **Daily checks from 2 December 2026.** Each change is dated by the day it was first seen (`list_date`) and the day of the previous check (`previous_list_date`), not by OFAC's publication time. Days without changes add no rows. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official dates.
 - **The first comparison covers four weeks** (2 November to 1 December 2026), and it was made without SDN_COMMENTS.CSV on either side, because the 2 November copy did not include that file. Later comparisons include it.
 - **Remarks changes are recorded in full**, including notes OFAC adds to many entries at once (for example a secondary-sanctions note added to 1,078 entries in November 2026).
 - A name moved from an alias to the primary name appears as one name removed and one added.
