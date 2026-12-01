@@ -18,7 +18,16 @@ If the command is missing or the version is below 10, ask the user to install th
 
 ## 2. Add the server to the MCP settings
 
-Add this entry to the client's MCP settings (for Cline, `cline_mcp_settings.json`):
+Add this entry to the MCP settings file that the client reads. Edit the existing file; do not create a new one in the project or workspace folder.
+
+For Cline, the file is the global `cline_mcp_settings.json`:
+
+- Recent versions: `~/.cline/data/settings/cline_mcp_settings.json` (on Windows, `%USERPROFILE%\.cline\data\settings\cline_mcp_settings.json`)
+- Older versions: `globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` in the VS Code user data folder
+
+You can also open it from Cline's **MCP Servers** panel with **Configure MCP Servers**. Keep any servers already in the file.
+
+Copy the values exactly, without extra spaces inside the quotes. Do not start the server yourself: the client starts it after the file is saved, and it then appears in the client's MCP server list.
 
 ```json
 {
