@@ -26,6 +26,7 @@ Screen one name, or upload a customer list (CSV, or Excel saved as CSV) and down
 | Compliance or operations staff | The browser page: one name or a whole list, audit file out | [Open it](https://krunalsolanki.github.io/ofac-match/) |
 | A team using Python, Java, Node, Go, an ERP or a no-code tool | A self-hosted REST API in Docker, on your own server | `docker run -p 8080:8080 ghcr.io/krunalsolanki/ofacmatch-api` ([guide](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md)) |
 | A Python developer or data team | The Python client (no dependencies), plus a CSV command | `pip install ofacmatch` ([guide](https://github.com/krunalsolanki/ofac-match/blob/main/clients/python/README.md)) |
+| A team that keeps a list in a GitHub repository | The GitHub Action: screens the list on every change or every day, with a summary on the run | `uses: krunalsolanki/ofac-match-action@v1` ([guide](https://github.com/krunalsolanki/ofac-match-action)) |
 | A .NET developer | The library, in your own process | `dotnet add package OfacMatch` ([quick start](#quick-start)) |
 | Using an AI assistant or agent | The MCP server for Claude, VS Code and Visual Studio | `claude mcp add ofac-match -- dnx OfacMatch.Mcp --yes` ([more](#use-it-from-an-ai-assistant-mcp-server)) |
 
@@ -53,7 +54,7 @@ It has no dependencies, runs inside your own process (names never leave your sys
 
 I measured it on the real list rather than guessing, on names it was never tuned on: at a threshold of 85 it finds all 4,235 realistic variations of listed names in a held-out test, and 99.6% of 2,160 harder ones such as a wrong first letter, a nickname or an extra middle name. It is also compared with eight standard name-matching methods. The [results](#results-on-the-real-sdn-list) below have the details, including where a simpler method does better.
 
-Version 2.1 adds screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
+Version 2.2 adds screening by ID number (passport, national ID, vessel IMO and others) and a fingerprint of the list with every result. Version 2.1 added screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
 
 > OfacMatch helps you screen; it doesn't make compliance decisions and isn't legal advice. A score says how alike two names are written, not whether two records are the same person. Pick your threshold from your own risk assessment and have someone review every potential match. More in [Using OfacMatch responsibly](https://github.com/krunalsolanki/ofac-match/blob/main/docs/compliance-notes.md).
 
@@ -233,11 +234,12 @@ Things I'd like to work on, roughly in order:
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)
 - [x] Passport, national ID, tax ID, registration, vessel IMO and SWIFT/BIC numbers
-- [x] Weekly summary of SDN list changes, and which entries to rescreen against
+- [x] Daily summary of SDN list changes, and which entries to rescreen against
 - [ ] A dated, citable history of SDN list changes (CSV and JSON, with a DOI)
 - [x] A fingerprint (SHA-256) of the list files with every result
 - [x] Self-hosted REST API in Docker
 - [x] A Python client for the REST API
+- [x] A GitHub Action that screens a list kept in a repository
 - [ ] A `dotnet tool` package
 
 If you'd like to help with any of these, or have a case that scores badly, open an issue. [CONTRIBUTING.md](https://github.com/krunalsolanki/ofac-match/blob/main/CONTRIBUTING.md) has the details.
@@ -272,7 +274,7 @@ Built by [Krunal Solanki](https://github.com/krunalsolanki). The idea and the co
 
 ## Privacy Policy
 
-OfacMatch never collects the names you screen. They are processed on your own computer, or in your browser for the web page, and are never sent anywhere. The library and MCP server make one network request, the download of the public SDN list from OFAC, which is cached locally. The web page also counts visits (no cookies, no screening data). Full details: [PRIVACY.md](https://github.com/krunalsolanki/ofac-match/blob/main/PRIVACY.md).
+OfacMatch never collects the names you screen. They are processed on your own computer, in your browser for the web page, or on the GitHub runner for the GitHub Action, and are never sent anywhere else. The library and MCP server make one network request, the download of the public SDN list from OFAC, which is cached locally. The web page also counts visits (no cookies, no screening data). Full details: [PRIVACY.md](https://github.com/krunalsolanki/ofac-match/blob/main/PRIVACY.md).
 
 ## Data
 
