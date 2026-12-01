@@ -31,6 +31,8 @@ Screen one name, or upload a customer list (CSV, or Excel saved as CSV) and down
 
 All of them use the same matcher, explain every match the same way, and check the OFAC **SDN list**. A person must still review every potential match.
 
+**New contributors are welcome.** Start with a [good first issue](https://github.com/krunalsolanki/ofac-match/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): each one says where to look and when it is done. [CONTRIBUTING.md](https://github.com/krunalsolanki/ofac-match/blob/main/CONTRIBUTING.md#your-first-contribution) shows how to start, including a ready-made development environment in GitHub Codespaces.
+
 [![OFAC Match MCP server](https://mcprush.com/badge/ofac-match-mcp/card.svg)](https://mcprush.com/to/ofac-match-mcp?ref=badge)
 
 ## Why I built this
