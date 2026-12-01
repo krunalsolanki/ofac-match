@@ -13,7 +13,8 @@ public sealed class ScreeningTools
 {
     private const string Notice =
         "Potential matches only. A score measures how similar two names are written, not whether they are the same party. " +
-        "A person must review each match against the full record (date of birth, nationality, address, IDs) before any decision. Not legal advice.";
+        "A person must review each match against the full record (date of birth, nationality, address, IDs) before any decision." +
+        " Companies owned 50% or more by listed parties are blocked too, even when not listed; check ownership separately. Not legal advice.";
 
     private const string IdentifierNotice =
         "Potential matches only. An identifier match means this value is listed for the entry, or shares its domain or last digits. "
@@ -292,7 +293,8 @@ public sealed class ScreeningTools
             match.CountryConflict,
             match.Explain().TrimEnd(),
             match.MatchedBy.ToString(),
-            match.IdentifierMatches.Select(m => m.Describe()).ToList());
+            match.IdentifierMatches.Select(m => m.Describe()).ToList(),
+            match.Entry.LinkedTo.ToList());
 
     private static PartDto ToDto(PartMatch part) =>
         new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3));
@@ -324,7 +326,8 @@ public sealed record MatchDto(
     bool CountryConflict,
     string Explanation,
     string MatchedBy,
-    IReadOnlyList<string> IdentifierMatches);
+    IReadOnlyList<string> IdentifierMatches,
+    IReadOnlyList<string>? LinkedTo = null);
 
 public sealed record IdentifierResult(string Value, int PotentialMatches, IReadOnlyList<IdentifierHit> Matches, ListDetails List, string Notice);
 

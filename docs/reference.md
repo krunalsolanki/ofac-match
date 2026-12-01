@@ -11,6 +11,8 @@ All public types live in two namespaces: `OfacMatch.Data` (the list) and `OfacMa
 | `Load(TextReader sdn, TextReader? alt, TextReader? add)` | Loads from any readers, e.g. files from your own storage. Throws `InvalidDataException` if the SDN data has no entries. |
 | `Entries` | All entries (`SanctionsEntry`). |
 | `LoadedAt` | When this copy was loaded. |
+| `FindLinked(entry)` | The listed entries whose primary name is one of `entry.LinkedTo`. |
+| `LinkedFrom(entry)` | The entries that name `entry` under "Linked To", for example the companies linked to a sanctioned person. |
 | `FileHashes` | SHA-256 (hex) of each file loaded, keyed `SDN.CSV`, `ALT.CSV`, `ADD.CSV`, `SDN_COMMENTS.CSV`. For OFAC's files these equal the hashes of the files as downloaded. |
 | `Fingerprint` | One SHA-256 for this copy of the list, built from `FileHashes`. Record it with your results to show which list was used. |
 | `DefaultBaseUrl` | `https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/` |
@@ -34,6 +36,7 @@ A loaded list and a `SanctionsScreener` built on it are read-only and safe to sh
 | `IdNumbers` | ID numbers parsed from remarks, as `SanctionsIdentifier` values with a `Type` of `Passport`, `NationalId`, `TaxId`, `RegistrationNumber`, `ImoNumber`, `Mmsi`, `SwiftBic` or `OtherIdNumber` (LEI, D-U-N-S, aircraft tail number), OFAC's `Label` (e.g. `Vessel Registration Identification IMO`) and the `Country` OFAC gives in brackets, if any. |
 | `Aliases` | `SanctionsAlias` (aka, fka, nka). |
 | `Addresses`, `Countries` | From ADD.CSV. |
+| `LinkedTo` | Names of the parties OFAC links the entry to in its remarks ("Linked To: HIZBALLAH."). |
 
 ## Screening: `SanctionsScreener`
 

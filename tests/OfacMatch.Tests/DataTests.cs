@@ -171,3 +171,41 @@ public class FingerprintTests
         Assert.Equal(expected, hash.Value);
     }
 }
+
+public class LinkedToTests
+{
+    private const string Sdn =
+        "700,\"EXAMPLE GROUP\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n" +
+        "701,\"EXAMPLE FRONT COMPANY LTD\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"Linked To: EXAMPLE GROUP.\"\r\n" +
+        "702,\"DOE, Jane\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"DOB 1970; Linked To: EXAMPLE GROUP; alt. Linked To: NOT ON THE LIST.\"\r\n";
+
+    [Fact]
+    public void Parses_linked_to_names_from_remarks()
+    {
+        var list = SanctionsList.Load(new StringReader(Sdn));
+
+        Assert.Equal(new[] { "EXAMPLE GROUP" }, list.Entries.Single(e => e.Id == 701).LinkedTo);
+        Assert.Equal(new[] { "EXAMPLE GROUP", "NOT ON THE LIST" }, list.Entries.Single(e => e.Id == 702).LinkedTo);
+        Assert.Empty(list.Entries.Single(e => e.Id == 700).LinkedTo);
+    }
+
+    [Fact]
+    public void Finds_linked_entries_in_both_directions()
+    {
+        var list = SanctionsList.Load(new StringReader(Sdn));
+        var group = list.Entries.Single(e => e.Id == 700);
+
+        Assert.Equal(700, Assert.Single(list.FindLinked(list.Entries.Single(e => e.Id == 702))).Id);
+        Assert.Equal(new[] { 701, 702 }, list.LinkedFrom(group).Select(e => e.Id).OrderBy(i => i));
+    }
+
+    [Fact]
+    public void Explanation_names_the_linked_parties()
+    {
+        var screener = new OfacMatch.Screening.SanctionsScreener(SanctionsList.Load(new StringReader(Sdn)));
+
+        var match = screener.Screen("Example Front Company Ltd").First(m => m.Entry.Id == 701);
+
+        Assert.Contains("Linked to: EXAMPLE GROUP", match.Explain());
+    }
+}

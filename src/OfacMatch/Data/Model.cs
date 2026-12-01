@@ -207,6 +207,7 @@ public sealed class SanctionsEntry
         DatesOfBirth = RemarksParser.ParseDatesOfBirth(remarks);
         Identifiers = RemarksParser.ParseIdentifiers(remarks);
         IdNumbers = RemarksParser.ParseIdNumbers(remarks);
+        LinkedTo = RemarksParser.ParseLinkedTo(remarks);
     }
 
     /// <summary>OFAC's unique entry number (ent_num).</summary>
@@ -244,6 +245,12 @@ public sealed class SanctionsEntry
 
     /// <summary>Known addresses.</summary>
     public IList<SanctionsAddress> Addresses { get; } = new List<SanctionsAddress>();
+
+    /// <summary>
+    /// Names of the parties OFAC links this entry to in its remarks ("Linked To: HIZBALLAH."), for example the
+    /// person or group that owns, controls or acts through it. <see cref="SanctionsList.FindLinked"/> finds them on the list.
+    /// </summary>
+    public IReadOnlyList<string> LinkedTo { get; }
 
     /// <summary>Distinct countries from <see cref="Addresses"/>.</summary>
     public IEnumerable<string> Countries =>

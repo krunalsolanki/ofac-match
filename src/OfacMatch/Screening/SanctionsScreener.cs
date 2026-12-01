@@ -310,6 +310,11 @@ public sealed class ScreeningMatch
             sb.AppendLine($"  Country conflict: listed {string.Join(", ", Entry.Countries)}");
         }
 
+        if (Entry.LinkedTo.Count > 0)
+        {
+            sb.AppendLine($"  Linked to: {string.Join("; ", Entry.LinkedTo)}");
+        }
+
         return sb.ToString();
     }
 }

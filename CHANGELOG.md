@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Linked parties: `SanctionsEntry.LinkedTo` lists the parties OFAC links an entry to in its remarks ("Linked To: ..."; 9,315 links on 8,729 entries on the 1 Dec 2026 list), `SanctionsList.FindLinked(entry)` finds them on the list (8,472 resolve to a listed entry) and `SanctionsList.LinkedFrom(entry)` finds every entry linked to one, for example the companies linked to a sanctioned person. `Explain()` adds a "Linked to" line; the REST API and MCP server return `linkedTo`, and the web page shows it.
+- Ownership notice: results from the REST API, the MCP server and the web page now say that companies owned 50% or more by listed parties are blocked even when they are not listed, and that ownership must be checked separately.
+
 ## [2.2.0] - 2026-12-01
 
 ### Added

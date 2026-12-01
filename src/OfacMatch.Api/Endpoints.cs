@@ -10,7 +10,8 @@ public static class Endpoints
     public const string Notice =
         "Potential matches only. A score measures how similar two names are written, not whether they are the same party. " +
         "An identifier match means an email, phone number, website, crypto address or ID number you gave is listed for that entry, even under another name. " +
-        "A person must review each match against the full record before any decision. Checks the OFAC SDN list only. Not legal advice.";
+        "A person must review each match against the full record before any decision. Checks the OFAC SDN list only." +
+        " Companies owned 50% or more by listed parties are blocked too, even when not listed; check ownership separately. Not legal advice.";
 
     public const int MaxBatch = 1000;
     public const int MaxResultsLimit = 50;
@@ -292,7 +293,8 @@ public static class Endpoints
             // Same line breaks on every server, whatever its operating system.
             match.Explain().Replace("\r\n", "\n").TrimEnd(),
             ToCamel(match.MatchedBy),
-            match.IdentifierMatches.Select(ToDto).ToList());
+            match.IdentifierMatches.Select(ToDto).ToList(),
+            match.Entry.LinkedTo.ToList());
 
     private static IdentifierMatchDto ToDto(IdentifierMatch match) =>
         new(
@@ -391,7 +393,8 @@ public sealed record MatchDto(
     IReadOnlyList<PartDto> Parts,
     string Explanation,
     string MatchedBy,
-    IReadOnlyList<IdentifierMatchDto> IdentifierMatches);
+    IReadOnlyList<IdentifierMatchDto> IdentifierMatches,
+    IReadOnlyList<string>? LinkedTo = null);
 
 /// <summary>
 /// A screened identifier that matches one listed for the entry. Level is exact, sameDomain, sameNumberEnding or sameBank.

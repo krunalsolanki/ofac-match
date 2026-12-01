@@ -147,6 +147,17 @@ Score 95.8 via NameParts against Primary name "AL ZAWAHIRI, Dr. Ayman"
 
 The same evidence is available as data in `match.NameScore`: `FullNameScore`, `NamePartsScore`, `Technique`, and `Parts` (each searched part, its listed partner, the similarity and whether they sound alike). [How scoring works](how-scoring-works.md) walks through every step.
 
+## Related parties and ownership
+
+Many entries name the parties they are linked to ("Linked to: …" in `Explain()`, and `match.Entry.LinkedTo`). The list can find them in both directions:
+
+```csharp
+var linked = list.FindLinked(match.Entry);    // the parties this entry is linked to
+var related = list.LinkedFrom(match.Entry);   // the entries linked to this one
+```
+
+Companies owned 50% or more by listed parties are blocked even when they are not listed themselves. OfacMatch has no ownership data, so check ownership separately, for example from company registers or your customer due diligence records.
+
 ## Compare two names directly
 
 ```csharp

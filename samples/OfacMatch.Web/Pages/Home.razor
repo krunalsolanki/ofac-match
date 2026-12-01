@@ -186,6 +186,11 @@
                             <p class="conflict">Country conflict: listed @string.Join(", ", match.Entry.Countries).</p>
                         }
 
+                        @if (match.Entry.LinkedTo.Count > 0)
+                        {
+                            <p class="meta">Linked to: @string.Join("; ", match.Entry.LinkedTo)</p>
+                        }
+
                         @if (match.MatchedBy != MatchBasis.Identifier)
                         {
                             <table>
@@ -219,6 +224,7 @@
         <p>
             Potential matches only. A score measures how alike two names are written, not whether they are the same party.
             A person must review each match against the full record before any decision. Not legal advice.
+            Companies owned 50% or more by listed parties are blocked too, even when they are not listed, so check ownership separately.
         </p>
         @if (Data.Entries > 0)
         {

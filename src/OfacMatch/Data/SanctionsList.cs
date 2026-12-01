@@ -32,6 +32,76 @@ public sealed class SanctionsList
     /// <summary>When this copy of the list was loaded. Screen against a current copy: OFAC updates the list often.</summary>
     public DateTimeOffset LoadedAt { get; }
 
+    private Dictionary<string, List<SanctionsEntry>>? _byName;
+    private Dictionary<string, List<SanctionsEntry>>? _linkedFrom;
+
+    /// <summary>
+    /// The listed entries that <paramref name="entry"/> is linked to (its <see cref="SanctionsEntry.LinkedTo"/> names
+    /// found among the list's primary names). A linked name that is not listed is skipped.
+    /// </summary>
+    public IReadOnlyList<SanctionsEntry> FindLinked(SanctionsEntry entry)
+    {
+        Guard.NotNull(entry, nameof(entry));
+        var byName = ByName();
+        return entry.LinkedTo
+            .SelectMany(n => byName.TryGetValue(n, out var found) ? found : Enumerable.Empty<SanctionsEntry>())
+            .Where(e => e.Id != entry.Id)
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>
+    /// The entries that list <paramref name="entry"/> under "Linked To", for example the companies and people linked
+    /// to a sanctioned person or group. Useful when reviewing a match: these parties are listed too.
+    /// </summary>
+    public IReadOnlyList<SanctionsEntry> LinkedFrom(SanctionsEntry entry)
+    {
+        Guard.NotNull(entry, nameof(entry));
+        if (_linkedFrom is null)
+        {
+            var map = new Dictionary<string, List<SanctionsEntry>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in Entries)
+            {
+                foreach (var name in e.LinkedTo)
+                {
+                    if (!map.TryGetValue(name, out var list))
+                    {
+                        map[name] = list = new List<SanctionsEntry>();
+                    }
+
+                    list.Add(e);
+                }
+            }
+
+            _linkedFrom = map;
+        }
+
+        return _linkedFrom.TryGetValue(entry.Name, out var from)
+            ? from.Where(e => e.Id != entry.Id).ToList()
+            : (IReadOnlyList<SanctionsEntry>)Array.Empty<SanctionsEntry>();
+    }
+
+    private Dictionary<string, List<SanctionsEntry>> ByName()
+    {
+        if (_byName is null)
+        {
+            var map = new Dictionary<string, List<SanctionsEntry>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in Entries)
+            {
+                if (!map.TryGetValue(e.Name, out var list))
+                {
+                    map[e.Name] = list = new List<SanctionsEntry>();
+                }
+
+                list.Add(e);
+            }
+
+            _byName = map;
+        }
+
+        return _byName;
+    }
+
     /// <summary>
     /// SHA-256 (lower-case hex) of each file this copy was loaded from, keyed SDN.CSV, ALT.CSV, ADD.CSV and
     /// SDN_COMMENTS.CSV (only the files given). Each hash is of the file's text in UTF-8 without a byte-order mark,

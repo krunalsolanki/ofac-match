@@ -42,7 +42,7 @@ Store, for every screening: the name and data searched, the list date and its fi
 ## What OfacMatch does not cover
 
 - OFAC's Consolidated (non-SDN) lists, and other countries' lists (UN, EU, UK). These are on the roadmap.
-- The 50 Percent Rule: entities owned 50% or more by blocked persons are blocked even if they are not listed by name.
+- The 50 Percent Rule: entities owned 50% or more, alone or together, by blocked persons are blocked even if they are not listed by name. OfacMatch has no ownership data, so it cannot find these. It does show the relations OFAC publishes ("Linked to" in each result, and `SanctionsList.LinkedFrom` for every entry linked to a listed party), which can point a reviewer to related parties; ownership itself must be checked from company records.
 - Identifiers that OFAC does not list. Email addresses, phone numbers, websites and crypto addresses (since 2.1) and passport, national ID, tax ID, company registration, vessel IMO and MMSI numbers and SWIFT/BIC codes (since 2.2) are screened when OFAC lists them; a match needs the exact listed value.
 - Funds or wallets one step away from a listed crypto address. That needs blockchain analytics, which is a different kind of tool.
 - Adverse media, politically exposed persons, and other parts of a full KYC/AML program.

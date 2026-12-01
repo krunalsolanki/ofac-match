@@ -139,6 +139,31 @@ internal static class RemarksParser
         @"^(?<value>.*?)(?:\s+\((?<country>[^)]*)\))*(?:\s+(?:(?:expires|issued|Issue\s+Date|Expiration\s+Date|and)\b|alt\.).*)?\s*\.?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+    // "Linked To: HIZBALLAH." or "Linked To: PATINO FOMEQUE, Victor Julio."
+    private static readonly Regex LinkedToPattern = new(
+        @"^(?:alt\.\s+)?Linked\s+To:\s*(?<name>.+?)\.?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    public static IReadOnlyList<string> ParseLinkedTo(string? remarks)
+    {
+        if (string.IsNullOrEmpty(remarks))
+        {
+            return Array.Empty<string>();
+        }
+
+        var names = new List<string>();
+        foreach (var part in remarks!.Split(';'))
+        {
+            var m = LinkedToPattern.Match(part.Trim());
+            if (m.Success && m.Groups["name"].Value.Trim() is { Length: > 0 } name && !names.Contains(name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
+    }
+
     public static IReadOnlyList<SanctionsIdentifier> ParseIdNumbers(string? remarks)
     {
         if (string.IsNullOrEmpty(remarks))
