@@ -208,6 +208,7 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | [API and configuration reference](https://github.com/krunalsolanki/ofac-match/blob/main/docs/reference.md) | Types, options and defaults |
 | [Using OfacMatch responsibly](https://github.com/krunalsolanki/ofac-match/blob/main/docs/compliance-notes.md) | Thresholds, review, record keeping, limits |
 | [Compare your screening tool](https://github.com/krunalsolanki/ofac-match/blob/main/docs/vendor-comparison.md) | A 25-row test file to run through any tool, with the answer key |
+| [Weekly SDN list changes](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes) | What OFAC added, removed and changed each week, and which entries to rescreen customers against |
 | [Evaluation protocol](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-protocol.md) | How the development and held-out sets are kept apart, and how settings were chosen |
 | [Held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout.md) and [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines-heldout.md) | Results on names never used during development, and against eight standard methods |
 | [Development results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation.md), [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines.md) and [tuning](https://github.com/krunalsolanki/ofac-match/blob/main/docs/tuning.md) | The set used while improving the method |

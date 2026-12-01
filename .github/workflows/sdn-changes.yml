@@ -1,0 +1,110 @@
+name: SDN list changes
+
+# Every Monday: download the SDN list, compare it with the copy saved last week, and commit a
+# plain-English summary to docs/sdn-changes/. The list itself is kept as a workflow artifact
+# (not in the repository) for the next week's comparison.
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays, 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit the weekly summary
+  actions: read # find last week's saved list
+
+concurrency:
+  group: sdn-changes
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download this week's list from OFAC
+        run: |
+          mkdir -p new
+          for file in SDN.CSV ALT.CSV ADD.CSV SDN_COMMENTS.CSV; do
+            curl -fsSL --retry 3 -A "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)" \
+              -o "new/$file" "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/$file"
+          done
+          # Stop rather than compare against an empty or broken list (e.g. an HTML error page).
+          lines=$(wc -l < new/SDN.CSV)
+          if [ "$lines" -lt 10000 ] || ! head -c 1 new/SDN.CSV | grep -q '[0-9]'; then
+            echo "::error::SDN.CSV looks wrong ($lines lines)."
+            exit 1
+          fi
+          date -u +%Y-%m-%d > new/list-date.txt
+
+      - name: Find last week's list
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sdn-changes.yml --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          if [ -z "$run_id" ]; then
+            echo "::notice::No earlier list was saved. This run saves this week's list; the first summary comes next week."
+          fi
+
+      # If last week's copy has expired (artifacts are kept 90 days), skip the summary and start again.
+      - uses: actions/download-artifact@v4
+        id: download
+        if: steps.previous.outputs.run_id != ''
+        continue-on-error: true
+        with:
+          name: sdn-list
+          path: old
+          run-id: ${{ steps.previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Write the summary
+        if: steps.download.outcome == 'success'
+        run: |
+          from=$(cat old/list-date.txt)
+          to=$(cat new/list-date.txt)
+          label() { date -u -d "$1" "+%-d %B %Y"; }
+          mkdir -p docs/sdn-changes
+          dotnet run --project samples/OfacMatch.Cli --configuration Release -- \
+            diff old new --from "$(label "$from")" --to "$(label "$to")" --out "docs/sdn-changes/$to.md"
+
+          # Rebuild the index, newest first.
+          {
+            echo "# Weekly changes to the OFAC SDN list"
+            echo
+            echo "Every Monday, a workflow compares the SDN list with the copy from the week before and writes a"
+            echo "plain-English summary: new entries, removed entries, and changes that need customers to be rescreened."
+            echo "These are automatic summaries, not the official record; see OFAC's"
+            echo "[Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices."
+            echo
+            for f in $(ls docs/sdn-changes/2*.md | sort -r); do
+              name=$(basename "$f" .md)
+              echo "- [$(label "$name")]($name.md)"
+            done
+          } > docs/sdn-changes/README.md
+
+      - name: Commit the summary
+        if: steps.download.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/sdn-changes
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "SDN list changes for $(cat new/list-date.txt)"
+            git push
+          fi
+
+      # Saved last, so that a failed run never becomes "last week's list".
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdn-list
+          path: new
+          retention-days: 90

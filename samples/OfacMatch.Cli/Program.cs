@@ -4,7 +4,14 @@ using OfacMatch.Screening;
 
 // Usage: ofac-match "<name>" [--min 85] [--yob 1970] [--country "Freedonia"] [--individuals] [--data <folder>]
 // Without --data, the latest list is downloaded from OFAC and cached in ./ofac-data.
-const string Usage = "Usage: ofac-match \"<name>\" [--min 85] [--yob 1970] [--country <name>] [--individuals] [--data <folder>]";
+const string Usage = "Usage: ofac-match \"<name>\" [--min 85] [--yob 1970] [--country <name>] [--individuals] [--data <folder>]\n" +
+    "       ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]";
+
+// diff: compare two saved copies of the list and write a Markdown summary of what changed.
+if (args.Length > 0 && args[0] == "diff")
+{
+    return RunDiff(args);
+}
 
 if (args.Length == 0 || args[0].StartsWith("--", StringComparison.Ordinal))
 {
@@ -100,6 +107,79 @@ foreach (var match in matches)
 }
 
 return matches.Count > 0 ? 2 : 0;
+
+static int RunDiff(string[] args)
+{
+    if (args.Length < 3 || args[1].StartsWith("--", StringComparison.Ordinal) || args[2].StartsWith("--", StringComparison.Ordinal))
+    {
+        Console.Error.WriteLine("diff needs two folders: the older copy of the list and the newer one.");
+        Console.Error.WriteLine(Usage);
+        return 1;
+    }
+
+    string olderFolder = args[1], newerFolder = args[2];
+    string? from = null, to = null, outFile = null;
+    try
+    {
+        for (var i = 3; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--from":
+                    from = Value(args, ref i);
+                    break;
+                case "--to":
+                    to = Value(args, ref i);
+                    break;
+                case "--out":
+                    outFile = Value(args, ref i);
+                    break;
+                default:
+                    throw new ArgumentException($"Unknown option {args[i]}.");
+            }
+        }
+    }
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        Console.Error.WriteLine(Usage);
+        return 1;
+    }
+
+    SanctionsList older, newer;
+    try
+    {
+        older = SanctionsList.LoadFromDirectory(olderFolder);
+        newer = SanctionsList.LoadFromDirectory(newerFolder);
+    }
+    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+    {
+        Console.Error.WriteLine($"Could not load the SDN list: {ex.Message}");
+        return 3;
+    }
+
+    var diff = SanctionsListDiff.Compare(older, newer);
+    var markdown = ChangeSummary.ToMarkdown(
+        diff,
+        from ?? FolderDate(olderFolder),
+        to ?? FolderDate(newerFolder));
+
+    if (outFile is null)
+    {
+        Console.Write(markdown);
+    }
+    else
+    {
+        File.WriteAllText(outFile, markdown);
+        Console.WriteLine($"Wrote {outFile}: {diff.Added.Count} added, {diff.Removed.Count} removed, {diff.Changed.Count} changed.");
+    }
+
+    return 0;
+}
+
+// Without --from or --to, label each copy by the date its SDN.CSV was saved.
+static string FolderDate(string folder) =>
+    File.GetLastWriteTimeUtc(Path.Combine(folder, "SDN.CSV")).ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
 static string Value(string[] args, ref int i)
 {
