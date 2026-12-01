@@ -28,6 +28,7 @@ public sealed class ScreeningRequest
     private string? _phone;
     private string? _website;
     private string? _cryptoAddress;
+    private string? _idNumber;
 
     /// <summary>Creates a request for a name.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
@@ -150,6 +151,18 @@ public sealed class ScreeningRequest
     {
         get => _cryptoAddress;
         set => _cryptoAddress = Validate(value, v => IdentifierNormalizer.Crypto(v) is not null, "a crypto address");
+    }
+
+    /// <summary>
+    /// An ID number of any kind: passport, national ID, tax ID, company registration, vessel IMO or MMSI number,
+    /// SWIFT/BIC code, LEI or aircraft tail number. Compared letter for letter and digit for digit, ignoring spaces,
+    /// dots and dashes, with every number OFAC lists. An entry that lists it is returned even when the name doesn't match.
+    /// </summary>
+    /// <exception cref="ArgumentException">The value has fewer than 5 letters and digits, or no digit (except a SWIFT/BIC code).</exception>
+    public string? IdNumber
+    {
+        get => _idNumber;
+        set => _idNumber = Validate(value, v => IdentifierNormalizer.IdNumber(v) is not null, "an ID number with at least 5 letters and digits");
     }
 
     private static string? Validate(string? value, Func<string, bool> isValid, string what)
@@ -370,6 +383,13 @@ public sealed class SanctionsScreener
             case IdentifierType.Phone: request.Phone = value; break;
             case IdentifierType.Website: request.Website = value; break;
             case IdentifierType.CryptoAddress: request.CryptoAddress = value; break;
+            case var t when IdentifierNames.IsIdNumber(t):
+                if (!string.IsNullOrWhiteSpace(value) && IdentifierNormalizer.IdNumber(value, t) is null)
+                {
+                    throw new ArgumentException($"\"{value}\" is not a valid {IdentifierNames.Of(t)}.", nameof(value));
+                }
+
+                break;
             default: throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown identifier type.");
         }
 
@@ -514,6 +534,11 @@ public sealed class SanctionsScreener
         if (request.CryptoAddress is string crypto)
         {
             yield return (IdentifierType.CryptoAddress, crypto);
+        }
+
+        if (request.IdNumber is string idNumber)
+        {
+            yield return (IdentifierType.IdNumber, idNumber);
         }
     }
 

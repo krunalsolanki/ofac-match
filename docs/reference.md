@@ -29,6 +29,7 @@ A loaded list and a `SanctionsScreener` built on it are read-only and safe to sh
 | `Title`, `Remarks` | As published. |
 | `DatesOfBirth` | `PartialDate` values parsed from remarks ("DOB 15 Mar 1970", "DOB 1965", "DOB circa 1950"). |
 | `Identifiers` | `SanctionsIdentifier` values parsed from remarks: email addresses, websites, phone and fax numbers, and digital currency addresses. Each has a `Type` (`Email`, `Website`, `Phone`, `CryptoAddress`), the `Value` as published, OFAC's `Label` (e.g. `Fax`) and, for crypto, the `Currency` (e.g. `XBT`). |
+| `IdNumbers` | ID numbers parsed from remarks, as `SanctionsIdentifier` values with a `Type` of `Passport`, `NationalId`, `TaxId`, `RegistrationNumber`, `ImoNumber`, `Mmsi`, `SwiftBic` or `OtherIdNumber` (LEI, D-U-N-S, aircraft tail number), OFAC's `Label` (e.g. `Vessel Registration Identification IMO`) and the `Country` OFAC gives in brackets, if any. |
 | `Aliases` | `SanctionsAlias` (aka, fka, nka). |
 | `Addresses`, `Countries` | From ADD.CSV. |
 
@@ -39,6 +40,7 @@ var screener = new SanctionsScreener(list, options);
 IReadOnlyList<ScreeningMatch> matches = screener.Screen("name");
 IReadOnlyList<ScreeningMatch> matches = screener.Screen(request);
 IReadOnlyList<IdentifierMatch> hits = screener.ScreenIdentifier(IdentifierType.Email, "sales@example.test");
+IReadOnlyList<IdentifierMatch> ids = screener.ScreenIdentifier(IdentifierType.IdNumber, "IMO 9187629"); // or Passport, TaxId, ImoNumber...
 ```
 
 Results are ordered best first, with at most one match per entry (its best-scoring name). Entries matched by an email, phone, website or crypto address come first.
@@ -57,6 +59,7 @@ Results are ordered best first, with at most one match per entry (its best-scori
 | `Phone` | none | Any format, at least 7 digits. Matches a listed phone or fax number exactly, or on the last 9 digits (with and without a country code). |
 | `Website` | none | Matches a listed website exactly, or the same domain or a subdomain. |
 | `CryptoAddress` | none | Matches a listed digital currency address exactly (hex `0x…` and `bc1…` addresses ignore case). |
+| `IdNumber` | none | Any ID number: passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC, LEI. Compared with every listed ID number after removing spaces, dots and dashes and ignoring case; an `IMO` prefix is optional, and an 11-character SWIFT/BIC code also matches its 8-character bank. At least 5 letters and digits, including a digit (a SWIFT/BIC code may be letters only). |
 
 Values outside these limits throw `ArgumentException` (or `ArgumentOutOfRangeException`) when you set them, not later during screening. A blank or punctuation-only name is rejected rather than returning no matches, so a data problem can't look like a clean result.
 
@@ -96,7 +99,7 @@ All five numbers must be between 0 and 1.
 |---|---|
 | `Score` | Name score, 0–100. Below `MinScore` when only an identifier matched. |
 | `MatchedBy` | `Name`, `Identifier` or `NameAndIdentifier`. |
-| `IdentifierMatches` | Each `IdentifierMatch`: `QueryType`, `Query` (as given), `Listed` (the `SanctionsIdentifier`), `Level` (`Exact`, `SameDomain`, `SameNumberEnding`) and `Describe()`. Empty when only the name matched. |
+| `IdentifierMatches` | Each `IdentifierMatch`: `QueryType`, `Query` (as given), `Listed` (the `SanctionsIdentifier`), `Level` (`Exact`, `SameDomain`, `SameNumberEnding`, `SameBank`) and `Describe()`. Empty when only the name matched. |
 | `Entry` | The listed entry. |
 | `MatchedName`, `NameKind` | The name or alias that matched, and whether it is primary, aka, fka or nka. |
 | `NameScore` | Evidence: `FullNameScore`, `NamePartsScore`, `FullNameCounts`, `ScoredFromListedName` (true when extra searched parts were allowed for), `Technique`, and `Parts` (each `PartMatch` with `QueryPart`, `ListedPart`, `Similarity`, `SoundsAlike`, `Score`). |

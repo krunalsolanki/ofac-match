@@ -28,6 +28,8 @@ public sealed class BatchInputRow
     public string? Website { get; init; }
 
     public string? CryptoAddress { get; init; }
+
+    public string? IdNumber { get; init; }
 }
 
 /// <summary>What was read from an uploaded file and which columns were used.</summary>
@@ -125,7 +127,7 @@ public static class BatchFile
 
         var header = rows[0].Select(c => c.Trim()).ToList();
         int nameCol = -1, firstCol = -1, middleCol = -1, lastCol = -1, yearCol = -1, countryCol = -1, typeCol = -1;
-        int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1;
+        int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1, idCol = -1;
         for (var i = 0; i < header.Count; i++)
         {
             var h = Normalize(header[i]);
@@ -142,6 +144,15 @@ public static class BatchFile
             if (h.Contains("country") || h.Contains("nationality") || h.Contains("citizenship")) { countryCol = First(countryCol, i); continue; }
             if (h is "type" or "partytype" or "entitytype" or "kind" or "customertype") { typeCol = First(typeCol, i); continue; }
             if (h.Contains("crypto") || h.Contains("wallet") || h.Contains("digitalcurrency")) { cryptoCol = First(cryptoCol, i); continue; }
+            // "ID number", "Passport", "Tax ID", "IMO"... but not a bare "ID", which is usually the customer's own reference.
+            if (h is "idnumber" or "idno" or "passport" or "passportnumber" or "passportno" or "nationalid" or "nationalidnumber"
+                or "taxid" or "taxidnumber" or "tin" or "ein" or "vat" or "vatnumber" or "registrationnumber" or "companynumber"
+                or "imo" or "imonumber" or "mmsi" or "swift" or "bic" or "swiftbic" or "swiftcode" or "lei" or "documentnumber")
+            {
+                idCol = First(idCol, i);
+                continue;
+            }
+
             if (h.Contains("email") || h is "mail") { emailCol = First(emailCol, i); continue; }
             if (h.Contains("phone") || h.Contains("mobile") || h is "tel" or "telephone" or "fax" or "faxnumber") { phoneCol = First(phoneCol, i); continue; }
             if (h.Contains("website") || h is "web" or "url" or "homepage" or "domain" or "site") { websiteCol = First(websiteCol, i); continue; }
@@ -164,11 +175,11 @@ public static class BatchFile
             input.ColumnsUsed.Add(yearCol >= 0 ? $"Year of birth: “{header[yearCol]}”" : "Year of birth: not found");
             input.ColumnsUsed.Add(countryCol >= 0 ? $"Country: “{header[countryCol]}”" : "Country: not found");
             input.ColumnsUsed.Add(typeCol >= 0 ? $"Type: “{header[typeCol]}”" : "Type: not found");
-            var identifiers = new[] { ("Email", emailCol), ("Phone", phoneCol), ("Website", websiteCol), ("Crypto address", cryptoCol) }
+            var identifiers = new[] { ("Email", emailCol), ("Phone", phoneCol), ("Website", websiteCol), ("Crypto address", cryptoCol), ("ID number", idCol) }
                 .Where(c => c.Item2 >= 0)
                 .Select(c => $"{c.Item1}: “{header[c.Item2]}”")
                 .ToList();
-            input.ColumnsUsed.Add(identifiers.Count > 0 ? string.Join(", ", identifiers) : "Email, phone, website, crypto address: not found");
+            input.ColumnsUsed.Add(identifiers.Count > 0 ? string.Join(", ", identifiers) : "Email, phone, website, crypto address, ID number: not found");
         }
 
         var first = input.HasHeader ? 1 : 0;
@@ -196,6 +207,7 @@ public static class BatchFile
                 Phone = NullIfEmpty(Cell(row, phoneCol)),
                 Website = NullIfEmpty(Cell(row, websiteCol)),
                 CryptoAddress = NullIfEmpty(Cell(row, cryptoCol)),
+                IdNumber = NullIfEmpty(Cell(row, idCol)),
             });
         }
 
@@ -276,6 +288,7 @@ public static class BatchFile
         Identifier("Phone", row.Phone, v => request.Phone = v, notes);
         Identifier("Website", row.Website, v => request.Website = v, notes);
         Identifier("Crypto address", row.CryptoAddress, v => request.CryptoAddress = v, notes);
+        Identifier("ID number", row.IdNumber, v => request.IdNumber = v, notes);
 
         return new BatchResult
         {
@@ -316,13 +329,12 @@ public static class BatchFile
         return match.MatchedBy == MatchBasis.NameAndIdentifier ? $"Name and {what}" : char.ToUpperInvariant(what[0]) + what.Substring(1);
     }
 
-    private static string IdentifierName(IdentifierType type) => type switch
+    // "email", "phone", "ID number": lower case except where the name starts with an abbreviation.
+    private static string IdentifierName(IdentifierType type)
     {
-        IdentifierType.Email => "email",
-        IdentifierType.Phone => "phone",
-        IdentifierType.Website => "website",
-        _ => "crypto address",
-    };
+        var name = IdentifierNames.Of(type);
+        return name.Length > 1 && char.IsUpper(name[1]) ? name : char.ToLowerInvariant(name[0]) + name.Substring(1);
+    }
 
     /// <summary>
     /// Writes one line per match (and one per row without matches) for review and record keeping.
@@ -336,7 +348,7 @@ public static class BatchFile
         var sb = new StringBuilder();
         Line(sb,
             "row", "input_name", "input_year_of_birth", "input_country", "input_type",
-            "input_email", "input_phone", "input_website", "input_crypto_address", "result",
+            "input_email", "input_phone", "input_website", "input_crypto_address", "input_id_number", "result",
             "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "programs",
             "date_of_birth_conflict", "country_conflict", "matched_by", "identifier_match", "explanation", "note",
             "reviewer_decision", "reviewer_name", "reviewer_notes",
@@ -364,6 +376,7 @@ public static class BatchFile
                 r.Input.Phone ?? "",
                 r.Input.Website ?? "",
                 r.Input.CryptoAddress ?? "",
+                r.Input.IdNumber ?? "",
                 Describe(r.Status),
             };
 

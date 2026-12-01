@@ -56,7 +56,7 @@ curl -X POST http://localhost:8080/v1/screen -H "Content-Type: application/json"
      -d '{"name": "Aymen Zawahri", "yearOfBirth": 1951, "country": "Egypt", "type": "individual"}'
 ```
 
-All fields except `name` are optional: `type` (individual, entity, vessel, aircraft), `yearOfBirth`, `country`, `minScore` (0-100, default 85), `maxResults` (1-50, default 10), and `email`, `phone`, `website` and `cryptoAddress`.
+All fields except `name` are optional: `type` (individual, entity, vessel, aircraft), `yearOfBirth`, `country`, `minScore` (0-100, default 85), `maxResults` (1-50, default 10), and `email`, `phone`, `website`, `cryptoAddress` and `idNumber` (passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC or LEI; spaces, dots and dashes are ignored).
 
 **Email, phone, website and crypto address.** OFAC lists these for many entries, and they often stay the same when a party changes its name. An entry whose listed identifier matches is returned first, even when its name doesn't match. Each match has `matchedBy` (`name`, `identifier` or `nameAndIdentifier`) and `identifierMatches`:
 

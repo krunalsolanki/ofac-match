@@ -47,7 +47,7 @@ OfacMatch downloads the Specially Designated Nationals (SDN) list from OFAC, scr
 
 It handles the messy parts of real names: accents, `LAST, First` ordering, apostrophes and hyphens, titles like "Dr.", company endings like LLC or LTD (even misspelled), and aliases. If you pass a year of birth or country that disagrees with the listed record, the match is flagged rather than hidden, because that call belongs to a person.
 
-It also checks the email addresses, phone numbers, websites and crypto addresses that OFAC lists for many entries. These often stay the same when a party changes its name: in OFAC's 2026 settlement with Pegasus Worldwide Logistics, a supplier traded under a new name but kept the email address and phone number on its SDN entry. Give an email, phone, website or crypto address with the name, and an entry that lists it is returned even when the names look nothing alike.
+It also checks the email addresses, phone numbers, websites and crypto addresses that OFAC lists for many entries. These often stay the same when a party changes its name: in OFAC's 2026 settlement with Pegasus Worldwide Logistics, a supplier traded under a new name but kept the email address and phone number on its SDN entry. Give an email, phone, website or crypto address with the name, and an entry that lists it is returned even when the names look nothing alike. The same works for the ID numbers OFAC lists: passport, national ID, tax ID and company registration numbers, vessel IMO and MMSI numbers, and SWIFT/BIC codes, so a renamed ship is still found by its IMO number.
 
 It has no dependencies, runs inside your own process (names never leave your systems), and works on modern .NET as well as .NET Framework 4.7.2+.
 
@@ -232,7 +232,7 @@ Things I'd like to work on, roughly in order:
 - [ ] Support OFAC's Consolidated (non-SDN) list and the Advanced XML format
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)
-- [ ] Passport, national ID, tax ID and vessel IMO numbers
+- [x] Passport, national ID, tax ID, registration, vessel IMO and SWIFT/BIC numbers
 - [x] Weekly summary of SDN list changes, and which entries to rescreen against
 - [ ] A dated, citable history of SDN list changes (CSV and JSON, with a DOI)
 - [ ] The list version and a hash of the list files in every result

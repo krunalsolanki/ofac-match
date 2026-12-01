@@ -15,6 +15,8 @@ public enum IdentifierMatchLevel
     SameDomain,
     /// <summary>The phone number ends in the same 9 digits as a listed number, for example with and without a country code.</summary>
     SameNumberEnding,
+    /// <summary>The 11-character SWIFT/BIC code is a branch of the listed 8-character bank code (or the other way round).</summary>
+    SameBank,
 }
 
 /// <summary>Why a <see cref="ScreeningMatch"/> was returned.</summary>
@@ -61,31 +63,82 @@ public sealed class IdentifierMatch
     /// <summary>One line for an analyst, e.g. "Email sales@example.test has the same domain as listed Website www.example.test".</summary>
     public string Describe()
     {
-        var what = QueryType switch
-        {
-            IdentifierType.Email => "Email",
-            IdentifierType.Website => "Website",
-            IdentifierType.Phone => "Phone",
-            _ => "Crypto address",
-        };
-
         var how = Level switch
         {
             IdentifierMatchLevel.Exact => "matches",
             IdentifierMatchLevel.SameDomain => "has the same domain as",
+            IdentifierMatchLevel.SameBank => "is the same bank as",
             _ => "has the same last 9 digits as",
         };
 
-        return $"{what} {Query} {how} listed {Listed.Label} {Listed.Value}";
+        return $"{IdentifierNames.Of(QueryType)} {Query} {how} listed {Listed}";
     }
 
     /// <inheritdoc />
     public override string ToString() => Describe();
 }
 
+/// <summary>Plain-English names of identifier types, for explanations and reports.</summary>
+public static class IdentifierNames
+{
+    /// <summary>The name of a type, e.g. "Email" or "Passport"; with <paramref name="plural"/>, in lower case and plural, e.g. "passports".</summary>
+    public static string Of(IdentifierType type, bool plural = false)
+    {
+        var (one, many) = type switch
+        {
+            IdentifierType.Email => ("Email", "email addresses"),
+            IdentifierType.Website => ("Website", "websites"),
+            IdentifierType.Phone => ("Phone", "phone numbers"),
+            IdentifierType.CryptoAddress => ("Crypto address", "crypto addresses"),
+            IdentifierType.IdNumber => ("ID number", "ID numbers"),
+            IdentifierType.Passport => ("Passport", "passport numbers"),
+            IdentifierType.NationalId => ("National ID", "national ID numbers"),
+            IdentifierType.TaxId => ("Tax ID", "tax ID numbers"),
+            IdentifierType.RegistrationNumber => ("Registration number", "registration numbers"),
+            IdentifierType.ImoNumber => ("IMO number", "IMO numbers"),
+            IdentifierType.Mmsi => ("MMSI", "MMSI numbers"),
+            IdentifierType.SwiftBic => ("SWIFT/BIC", "SWIFT/BIC codes"),
+            _ => ("ID number", "other ID numbers"),
+        };
+        return plural ? many : one;
+    }
+
+    /// <summary>Whether the type is one of the ID numbers in <see cref="SanctionsEntry.IdNumbers"/> (or <see cref="IdentifierType.IdNumber"/>).</summary>
+    public static bool IsIdNumber(IdentifierType type) => type >= IdentifierType.IdNumber;
+}
+
 /// <summary>Turns identifiers into comparable keys. Returns null for a value that isn't a valid identifier of the type.</summary>
 internal static class IdentifierNormalizer
 {
+    /// <summary>Shorter ID numbers are too ambiguous to screen.</summary>
+    public const int MinIdNumberLength = 5;
+
+    private static readonly Regex Bic = new(@"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Letters and digits only, in upper case: "AABA 670850 Y" -> "AABA670850Y", "78.865.882" -> "78865882".
+    /// An "IMO" prefix before digits is dropped. Null for fewer than 5 characters or no digit, except SWIFT/BIC codes,
+    /// which may be letters only.
+    /// </summary>
+    public static string? IdNumber(string value, IdentifierType type = IdentifierType.IdNumber)
+    {
+        var s = new string(value.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+        if (s.StartsWith("IMO", StringComparison.Ordinal) && s.Length > 3 && s.Skip(3).All(char.IsDigit))
+        {
+            s = s.Substring(3);
+        }
+
+        if (type == IdentifierType.SwiftBic || (type == IdentifierType.IdNumber && !s.Any(char.IsDigit)))
+        {
+            return Bic.IsMatch(s) ? s : null;
+        }
+
+        return s.Length >= MinIdNumberLength && s.Any(char.IsDigit) ? s : null;
+    }
+
+    /// <summary>The 8-character bank code of a SWIFT/BIC code, or null if the key is not one.</summary>
+    public static string? BankCode(string key) => key.Length is 8 or 11 && Bic.IsMatch(key) ? key.Substring(0, 8) : null;
+
     /// <summary>Phone numbers are compared on their last digits when they differ only in a country code or trunk prefix.</summary>
     public const int PhoneEndingDigits = 9;
 
@@ -265,6 +318,8 @@ internal sealed class IdentifierIndex
     private readonly Dictionary<string, List<(SanctionsEntry, SanctionsIdentifier)>> _phones = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<(SanctionsEntry, SanctionsIdentifier)>> _phoneEndings = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<(SanctionsEntry, SanctionsIdentifier)>> _crypto = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<(SanctionsEntry, SanctionsIdentifier)>> _idNumbers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<(SanctionsEntry, SanctionsIdentifier)>> _banks = new(StringComparer.Ordinal);
 
     public IdentifierIndex(IEnumerable<SanctionsEntry> entries)
     {
@@ -298,6 +353,18 @@ internal sealed class IdentifierIndex
                         break;
                 }
             }
+
+            foreach (var id in entry.IdNumbers)
+            {
+                if (IdentifierNormalizer.IdNumber(id.Value, id.Type) is string key)
+                {
+                    Add(_idNumbers, key, entry, id);
+                    if (id.Type == IdentifierType.SwiftBic && IdentifierNormalizer.BankCode(key) is string bank)
+                    {
+                        Add(_banks, bank, entry, id);
+                    }
+                }
+            }
         }
     }
 
@@ -326,8 +393,24 @@ internal sealed class IdentifierIndex
                 }
 
                 break;
-            default:
+            case IdentifierType.CryptoAddress:
                 AddAll(found, _crypto, IdentifierNormalizer.Crypto(query)!, type, query, IdentifierMatchLevel.Exact);
+                break;
+            default:
+                // An ID number: any listed number with the same letters and digits (IdNumber), or only numbers of the
+                // given type. A SWIFT/BIC code also matches the same bank's other branch codes.
+                var key = IdentifierNormalizer.IdNumber(query, type)!;
+                AddAll(found, _idNumbers, key, type, query, IdentifierMatchLevel.Exact);
+                if (IdentifierNormalizer.BankCode(key) is string bank)
+                {
+                    AddAll(found, _banks, bank, type, query, IdentifierMatchLevel.SameBank);
+                }
+
+                if (type != IdentifierType.IdNumber)
+                {
+                    found.RemoveAll(m => m.Listed.Type != type);
+                }
+
                 break;
         }
 

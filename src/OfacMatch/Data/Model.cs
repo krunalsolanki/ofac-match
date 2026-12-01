@@ -103,6 +103,28 @@ public enum IdentifierType
     Phone,
     /// <summary>A digital currency address ("Digital Currency Address - XBT ...").</summary>
     CryptoAddress,
+
+    /// <summary>
+    /// Used only to screen: an ID number of any kind, compared with every listed passport, national ID, tax ID,
+    /// registration, IMO, MMSI, SWIFT/BIC and other number.
+    /// </summary>
+    IdNumber,
+    /// <summary>A passport number ("Passport A1234567 (Country)").</summary>
+    Passport,
+    /// <summary>A national identity number ("National ID No.", "Cedula No.", "D.N.I.", "C.U.R.P.", "Identification Number").</summary>
+    NationalId,
+    /// <summary>A tax identification number ("Tax ID No.", "R.F.C.", "V.A.T. Number", "NIT #", "RUC #").</summary>
+    TaxId,
+    /// <summary>A company registration or licence number ("Registration Number", "Commercial Registry Number", "Trade License No.").</summary>
+    RegistrationNumber,
+    /// <summary>An IMO number of a vessel or a ship-owning company ("Vessel Registration Identification IMO 9187629").</summary>
+    ImoNumber,
+    /// <summary>A vessel's Maritime Mobile Service Identity ("MMSI 572469210").</summary>
+    Mmsi,
+    /// <summary>A bank's SWIFT/BIC code ("SWIFT/BIC HAVIGB2L").</summary>
+    SwiftBic,
+    /// <summary>Another listed number: Legal Entity Identifier, D-U-N-S number or aircraft tail number.</summary>
+    OtherIdNumber,
 }
 
 /// <summary>An email address, website, phone number or crypto address listed in an entry's remarks.</summary>
@@ -110,11 +132,18 @@ public sealed class SanctionsIdentifier
 {
     /// <summary>Creates an identifier.</summary>
     public SanctionsIdentifier(IdentifierType type, string value, string label, string? currency = null)
+        : this(type, value, label, currency, null)
+    {
+    }
+
+    /// <summary>Creates an identifier with the country OFAC gives for it, for example the country that issued a passport.</summary>
+    public SanctionsIdentifier(IdentifierType type, string value, string label, string? currency, string? country)
     {
         Type = type;
         Value = Guard.NotNull(value, nameof(value));
         Label = Guard.NotNull(label, nameof(label));
         Currency = currency;
+        Country = country;
     }
 
     /// <summary>Email, website, phone or crypto address.</summary>
@@ -129,8 +158,11 @@ public sealed class SanctionsIdentifier
     /// <summary>The currency code for a crypto address, e.g. "XBT" or "ETH"; otherwise null.</summary>
     public string? Currency { get; }
 
+    /// <summary>The country OFAC gives in brackets after an ID number, e.g. "Iran" for a passport; otherwise null.</summary>
+    public string? Country { get; }
+
     /// <inheritdoc />
-    public override string ToString() => $"{Label} {Value}";
+    public override string ToString() => Country is null ? $"{Label} {Value}" : $"{Label} {Value} ({Country})";
 }
 
 /// <summary>An address from ADD.CSV.</summary>
@@ -174,6 +206,7 @@ public sealed class SanctionsEntry
         Remarks = remarks;
         DatesOfBirth = RemarksParser.ParseDatesOfBirth(remarks);
         Identifiers = RemarksParser.ParseIdentifiers(remarks);
+        IdNumbers = RemarksParser.ParseIdNumbers(remarks);
     }
 
     /// <summary>OFAC's unique entry number (ent_num).</summary>
@@ -199,6 +232,12 @@ public sealed class SanctionsEntry
 
     /// <summary>Email addresses, websites, phone numbers and crypto addresses parsed from <see cref="Remarks"/>.</summary>
     public IReadOnlyList<SanctionsIdentifier> Identifiers { get; }
+
+    /// <summary>
+    /// ID numbers parsed from <see cref="Remarks"/>: passport, national ID, tax ID, registration, IMO, MMSI,
+    /// SWIFT/BIC and other numbers, each with the country OFAC gives for it.
+    /// </summary>
+    public IReadOnlyList<SanctionsIdentifier> IdNumbers { get; }
 
     /// <summary>Alternate names.</summary>
     public IList<SanctionsAlias> Aliases { get; } = new List<SanctionsAlias>();

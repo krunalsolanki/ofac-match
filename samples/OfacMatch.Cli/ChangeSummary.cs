@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OfacMatch.Data;
+using OfacMatch.Screening;
 
 /// <summary>Writes a plain-English Markdown summary of the changes between two versions of the SDN list.</summary>
 internal static class ChangeSummary
@@ -49,14 +50,14 @@ internal static class ChangeSummary
             md.AppendLine($"- **Most common programs among new entries:** {string.Join(", ", programs)}.");
         }
 
-        var newIdentifiers = diff.Added.SelectMany(e => e.Identifiers)
+        var newIdentifiers = diff.Added.SelectMany(e => e.Identifiers.Concat(e.IdNumbers))
             .Concat(diff.Changed.SelectMany(c => c.IdentifiersAdded))
             .ToList();
         if (newIdentifiers.Count > 0)
         {
             var kinds = newIdentifiers.GroupBy(i => i.Type).OrderBy(g => g.Key)
                 .Select(g => Count(g.Count(), IdentifierName(g.Key, plural: false), IdentifierName(g.Key, plural: true)));
-            md.AppendLine($"- **New identifiers** (in new and changed entries): {string.Join(", ", kinds)}. A name check alone does not see these.");
+            md.AppendLine($"- **New identifiers and ID numbers** (in new and changed entries): {string.Join(", ", kinds)}. A name check alone does not see these.");
         }
 
         md.AppendLine();
@@ -151,13 +152,17 @@ internal static class ChangeSummary
         _ => plural ? "entities" : "entity",
     };
 
-    private static string IdentifierName(IdentifierType type, bool plural) => type switch
+    private static string IdentifierName(IdentifierType type, bool plural)
     {
-        IdentifierType.Email => plural ? "email addresses" : "email address",
-        IdentifierType.Website => plural ? "websites" : "website",
-        IdentifierType.Phone => plural ? "phone numbers" : "phone number",
-        _ => plural ? "crypto addresses" : "crypto address",
-    };
+        if (plural)
+        {
+            return IdentifierNames.Of(type, plural: true);
+        }
+
+        // "Passport" -> "passport", but keep "ID number", "MMSI" and "SWIFT/BIC" as they are.
+        var one = IdentifierNames.Of(type);
+        return one.Length > 1 && char.IsUpper(one[1]) ? one : char.ToLowerInvariant(one[0]) + one.Substring(1);
+    }
 
     // Keep table cells and list items intact: pipes split cells, and line breaks end them.
     private static string Escape(string text) =>

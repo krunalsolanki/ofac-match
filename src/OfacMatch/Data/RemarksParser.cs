@@ -92,6 +92,94 @@ internal static class RemarksParser
         return identifiers;
     }
 
+    // ID-number labels as OFAC writes them, most specific first: "Identification Number IMO" before "Identification Number".
+    private static readonly (Regex Pattern, IdentifierType Type, string Label)[] IdLabels = BuildIdLabels(
+        (@"Vessel\s+Registration\s+Identification\s+IMO", IdentifierType.ImoNumber, "Vessel Registration Identification IMO"),
+        (@"Identification\s+Number\s+IMO", IdentifierType.ImoNumber, "Identification Number IMO"),
+        (@"Company\s+Number\s+IMO", IdentifierType.ImoNumber, "Company Number IMO"),
+        (@"IMO", IdentifierType.ImoNumber, "IMO"),
+        (@"MMSI", IdentifierType.Mmsi, "MMSI"),
+        (@"SWIFT/BIC", IdentifierType.SwiftBic, "SWIFT/BIC"),
+        (@"Diplomatic\s+Passport", IdentifierType.Passport, "Diplomatic Passport"),
+        (@"Passport", IdentifierType.Passport, "Passport"),
+        (@"National\s+ID\s+No\.?", IdentifierType.NationalId, "National ID No."),
+        (@"National\s+Foreign\s+ID\s+Number", IdentifierType.NationalId, "National Foreign ID Number"),
+        (@"Personal\s+ID\s+Card", IdentifierType.NationalId, "Personal ID Card"),
+        (@"Cedula\s+No\.?", IdentifierType.NationalId, "Cedula No."),
+        (@"D\.N\.I\.", IdentifierType.NationalId, "D.N.I."),
+        (@"C\.U\.R\.P\.", IdentifierType.NationalId, "C.U.R.P."),
+        (@"SSN", IdentifierType.NationalId, "SSN"),
+        (@"Identification\s+Number", IdentifierType.NationalId, "Identification Number"),
+        (@"Tax\s+ID\s+No\.?", IdentifierType.TaxId, "Tax ID No."),
+        (@"R\.F\.C\.", IdentifierType.TaxId, "R.F.C."),
+        (@"V\.A\.T\.\s+Number", IdentifierType.TaxId, "V.A.T. Number"),
+        (@"NIT\s+#", IdentifierType.TaxId, "NIT #"),
+        (@"RUC\s+#", IdentifierType.TaxId, "RUC #"),
+        (@"C\.U\.I\.T\.", IdentifierType.TaxId, "C.U.I.T."),
+        (@"Registration\s+Number", IdentifierType.RegistrationNumber, "Registration Number"),
+        (@"Registration\s+ID", IdentifierType.RegistrationNumber, "Registration ID"),
+        (@"Business\s+Registration\s+(?:Document\s+#|Number)", IdentifierType.RegistrationNumber, "Business Registration Number"),
+        (@"Business\s+Number", IdentifierType.RegistrationNumber, "Business Number"),
+        (@"Commercial\s+Registry\s+Number", IdentifierType.RegistrationNumber, "Commercial Registry Number"),
+        (@"C\.R\.\s+No\.?", IdentifierType.RegistrationNumber, "C.R. No."),
+        (@"Trade\s+License\s+No\.?", IdentifierType.RegistrationNumber, "Trade License No."),
+        (@"Chamber\s+of\s+Commerce\s+Number", IdentifierType.RegistrationNumber, "Chamber of Commerce Number"),
+        (@"Matricula\s+Mercantil\s+No\.?", IdentifierType.RegistrationNumber, "Matricula Mercantil No."),
+        (@"Folio\s+Mercantil\s+No\.?", IdentifierType.RegistrationNumber, "Folio Mercantil No."),
+        (@"Certificate\s+of\s+Incorporation\s+Number", IdentifierType.RegistrationNumber, "Certificate of Incorporation Number"),
+        (@"Company\s+Number", IdentifierType.RegistrationNumber, "Company Number"),
+        (@"Legal\s+Entity\s+Number", IdentifierType.OtherIdNumber, "Legal Entity Number"),
+        (@"D-U-N-S\s+Number", IdentifierType.OtherIdNumber, "D-U-N-S Number"),
+        (@"Aircraft\s+Tail\s+Number", IdentifierType.OtherIdNumber, "Aircraft Tail Number"));
+
+    // The value runs to a bracketed country, or to a note such as "expires ...", "issued ..." or "and ...".
+    // Brackets after a space are places ("22839 (Jalisco) (Mexico)"); the last is the country. A bracket with no
+    // space before it is part of the number ("D489833(9)", a check digit).
+    private static readonly Regex IdValue = new(
+        @"^(?<value>.*?)(?:\s+\((?<country>[^)]*)\))*(?:\s+(?:(?:expires|issued|Issue\s+Date|Expiration\s+Date|and)\b|alt\.).*)?\s*\.?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    public static IReadOnlyList<SanctionsIdentifier> ParseIdNumbers(string? remarks)
+    {
+        if (string.IsNullOrEmpty(remarks))
+        {
+            return Array.Empty<SanctionsIdentifier>();
+        }
+
+        var numbers = new List<SanctionsIdentifier>();
+        foreach (var part in remarks!.Split(';'))
+        {
+            var text = part.Trim();
+            foreach (var (pattern, type, label) in IdLabels)
+            {
+                var m = pattern.Match(text);
+                if (!m.Success)
+                {
+                    continue;
+                }
+
+                var v = IdValue.Match(m.Groups["rest"].Value.Trim());
+                var value = v.Groups["value"].Value.Trim().TrimEnd('.', ',').Trim();
+                var country = v.Groups["country"].Success ? v.Groups["country"].Value.Trim() : null;
+                if (value.Length > 0 && value.Any(char.IsDigit))
+                {
+                    numbers.Add(new SanctionsIdentifier(type, value, label, null, string.IsNullOrEmpty(country) ? null : country));
+                }
+
+                break;
+            }
+        }
+
+        return numbers;
+    }
+
+    private static (Regex, IdentifierType, string)[] BuildIdLabels(params (string Pattern, IdentifierType Type, string Label)[] labels) =>
+        labels.Select(l => (
+            new Regex(@"^(?:alt\.\s+)?" + l.Pattern + @"(?:\s+No\.?)?\s*[:#]?\s+(?<rest>\S.*)$",
+                RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase),
+            l.Type,
+            l.Label)).ToArray();
+
     private static string CanonicalLabel(string label, string? currency) => label.ToUpperInvariant() switch
     {
         "EMAIL ADDRESS" => "Email Address",

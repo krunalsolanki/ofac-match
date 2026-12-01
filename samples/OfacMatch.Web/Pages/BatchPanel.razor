@@ -8,7 +8,7 @@
     <p>
         Upload a CSV file with a column called <strong>Name</strong>. Optional columns: <strong>Year of birth</strong>
         (or a date of birth), <strong>Country</strong>, <strong>Type</strong> (Individual or Entity), and
-        <strong>Email</strong>, <strong>Phone</strong>, <strong>Website</strong> and <strong>Crypto address</strong>,
+        <strong>Email</strong>, <strong>Phone</strong>, <strong>Website</strong>, <strong>Crypto address</strong> and <strong>ID number</strong> (passport, tax ID, registration or IMO number),
         which are checked against the ones OFAC lists, so a party that changed its name is still found.
         Separate <em>First name</em> and <em>Last name</em> columns also work.
         Up to @BatchFile.MaxRows.ToString("N0") rows. Screening runs on your computer, so a long list takes a few
@@ -138,7 +138,7 @@
         <p class="meta">
             Minimum score @_usedMinScore. @(_stopped ? "Stopped early. " : "")Took @_elapsed.TotalSeconds.ToString("0.0") s.
             “Likely a different person” means the name is similar, but the year of birth differs from every listed
-            match and no email, phone, website or crypto address matched. A person must still check these: the list itself can be wrong or incomplete.
+            match and no email, phone, website, crypto address or ID number matched. A person must still check these: the list itself can be wrong or incomplete.
         </p>
 
         <p class="examples">

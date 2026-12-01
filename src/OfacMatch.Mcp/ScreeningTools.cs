@@ -31,7 +31,7 @@ public sealed class ScreeningTools
     }
 
     [McpServerTool(Name = "screen_name", Title = "Screen a name against the OFAC SDN list", ReadOnly = true, Idempotent = true)]
-    [Description("Screens one person, company, vessel or aircraft name against the U.S. Treasury OFAC SDN sanctions list and returns potential matches with scores (0-100, 100 = identical) and an explanation of each. Give year of birth and country when known so conflicts can be flagged. Give the party's email, phone, website or crypto address when known: OFAC lists these for many entries, and they match even when the party has changed its name.")]
+    [Description("Screens one person, company, vessel or aircraft name against the U.S. Treasury OFAC SDN sanctions list and returns potential matches with scores (0-100, 100 = identical) and an explanation of each. Give year of birth and country when known so conflicts can be flagged. Give the party's email, phone, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO or SWIFT/BIC) when known: OFAC lists these for many entries, and they match even when the party has changed its name.")]
     public async Task<ScreeningResult> ScreenName(
         [Description("The name to screen, in any order, e.g. \"John Doe\" or \"DOE, John\".")] string name,
         [Description("Only screen this kind of entry: individual, entity, vessel or aircraft. Omit to screen all.")] string? type = null,
@@ -43,6 +43,7 @@ public sealed class ScreeningTools
         [Description("The party's phone or fax number in any format, ideally with the country code.")] string? phone = null,
         [Description("The party's website, e.g. example.com. Matches a listed website or its domain.")] string? website = null,
         [Description("A crypto address the party uses, e.g. a Bitcoin or Ethereum address.")] string? cryptoAddress = null,
+        [Description("An ID number of the party, of any kind: passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC or LEI. Spaces, dots and dashes are ignored.")] string? idNumber = null,
         CancellationToken cancellationToken = default)
     {
         // Check the input before loading the list, so a bad call fails fast and never triggers a download.
@@ -51,6 +52,7 @@ public sealed class ScreeningTools
         Validated(() => request.Phone = phone, nameof(phone));
         Validated(() => request.Website = website, nameof(website));
         Validated(() => request.CryptoAddress = cryptoAddress, nameof(cryptoAddress));
+        Validated(() => request.IdNumber = idNumber, nameof(idNumber));
         var loaded = await _provider.GetAsync(cancellationToken);
         var matches = loaded.Screener.Screen(request).Select(ToDto).ToList();
         return new ScreeningResult(request.Name, matches.Count, matches, ListInfo(loaded), minScore, Notice);
@@ -91,12 +93,13 @@ public sealed class ScreeningTools
         return new BatchResult(results.Count(r => r.PotentialMatches > 0), results, ListInfo(loaded), minScore, Notice);
     }
 
-    [McpServerTool(Name = "screen_identifier", Title = "Screen an email, phone, website or crypto address", ReadOnly = true, Idempotent = true)]
-    [Description("Checks one email address, phone number, website or crypto address against the ones OFAC lists on SDN entries, without a name. "
-        + "Catches parties that changed their name but kept their contact details. Matching is exact after normalization; an email or website also matches a listed website's domain, and a phone number its last 9 digits.")]
+    [McpServerTool(Name = "screen_identifier", Title = "Screen an email, phone, website, crypto address or ID number", ReadOnly = true, Idempotent = true)]
+    [Description("Checks one email address, phone number, website, crypto address or ID number against the ones OFAC lists on SDN entries, without a name. "
+        + "Catches parties that changed their name but kept their contact details or documents, such as a renamed ship that keeps its IMO number. "
+        + "Matching is exact after normalization; an email or website also matches a listed website's domain, a phone number its last 9 digits, and a SWIFT/BIC code the same bank's other branch codes.")]
     public async Task<IdentifierResult> ScreenIdentifier(
-        [Description("What the value is: email, phone, website or cryptoAddress.")] string type,
-        [Description("The value to check, e.g. sales@example.com, +86 158 0000 0000, example.com or a wallet address.")] string value,
+        [Description("What the value is: email, phone, website, cryptoAddress, or idNumber (any ID number). To check only one kind of number, use passport, nationalId, taxId, registrationNumber, imoNumber, mmsi or swiftBic.")] string type,
+        [Description("The value to check, e.g. sales@example.com, +86 158 0000 0000, example.com, a wallet address, a passport number or IMO 9187629.")] string value,
         CancellationToken cancellationToken = default)
     {
         var parsed = ParseIdentifierType(type);
@@ -214,7 +217,20 @@ public sealed class ScreeningTools
             case "website": return IdentifierType.Website;
             case "cryptoaddress":
             case "crypto": return IdentifierType.CryptoAddress;
-            default: throw new McpException($"Unknown type \"{type}\". Use email, phone, website or cryptoAddress.");
+            case "idnumber":
+            case "id": return IdentifierType.IdNumber;
+            case "passport": return IdentifierType.Passport;
+            case "nationalid": return IdentifierType.NationalId;
+            case "taxid": return IdentifierType.TaxId;
+            case "registrationnumber":
+            case "registration": return IdentifierType.RegistrationNumber;
+            case "imonumber":
+            case "imo": return IdentifierType.ImoNumber;
+            case "mmsi": return IdentifierType.Mmsi;
+            case "swiftbic":
+            case "swift":
+            case "bic": return IdentifierType.SwiftBic;
+            default: throw new McpException($"Unknown type \"{type}\". Use email, phone, website, cryptoAddress or idNumber.");
         }
     }
 
@@ -225,7 +241,8 @@ public sealed class ScreeningTools
             case IdentifierType.Email: request.Email = value; break;
             case IdentifierType.Phone: request.Phone = value; break;
             case IdentifierType.Website: request.Website = value; break;
-            default: request.CryptoAddress = value; break;
+            case IdentifierType.CryptoAddress: request.CryptoAddress = value; break;
+            default: request.IdNumber = value; break;
         }
 
         return request;

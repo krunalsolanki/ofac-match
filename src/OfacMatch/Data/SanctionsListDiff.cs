@@ -90,10 +90,13 @@ public sealed class SanctionsEntryChange
         ProgramsAdded = after.Programs.Where(p => !before.Programs.Contains(p, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
         ProgramsRemoved = before.Programs.Where(p => !after.Programs.Contains(p, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
 
-        var idsBefore = new HashSet<string>(before.Identifiers.Select(IdentifierKey), StringComparer.Ordinal);
-        var idsAfter = new HashSet<string>(after.Identifiers.Select(IdentifierKey), StringComparer.Ordinal);
-        IdentifiersAdded = after.Identifiers.Where(i => !idsBefore.Contains(IdentifierKey(i))).ToList();
-        IdentifiersRemoved = before.Identifiers.Where(i => !idsAfter.Contains(IdentifierKey(i))).ToList();
+        // Contact and payment identifiers and ID numbers together: a new passport number matters as much as a new email.
+        var listedBefore = before.Identifiers.Concat(before.IdNumbers).ToList();
+        var listedAfter = after.Identifiers.Concat(after.IdNumbers).ToList();
+        var idsBefore = new HashSet<string>(listedBefore.Select(IdentifierKey), StringComparer.Ordinal);
+        var idsAfter = new HashSet<string>(listedAfter.Select(IdentifierKey), StringComparer.Ordinal);
+        IdentifiersAdded = listedAfter.Where(i => !idsBefore.Contains(IdentifierKey(i))).ToList();
+        IdentifiersRemoved = listedBefore.Where(i => !idsAfter.Contains(IdentifierKey(i))).ToList();
 
         TypeChanged = before.Type != after.Type;
         AddressesChanged = !new HashSet<string>(before.Addresses.Select(AddressKey), StringComparer.Ordinal)
@@ -120,7 +123,7 @@ public sealed class SanctionsEntryChange
     /// <summary>Sanctions programs the entry was removed from.</summary>
     public IReadOnlyList<string> ProgramsRemoved { get; }
 
-    /// <summary>Email addresses, websites, phone numbers and crypto addresses that are new in this entry.</summary>
+    /// <summary>Email addresses, websites, phone numbers, crypto addresses and ID numbers that are new in this entry.</summary>
     public IReadOnlyList<SanctionsIdentifier> IdentifiersAdded { get; }
 
     /// <summary>Identifiers that the older entry had and the newer one does not.</summary>

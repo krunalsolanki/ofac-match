@@ -36,7 +36,7 @@ for match in result["matches"]:
     print(match["score"], match["listedName"], match["explanation"])
 ```
 
-Add `email=`, `phone=`, `website=` or `crypto_address=` when you have them. OFAC lists these for many entries, and they often stay the same when a party changes its name, so an entry they match is returned first even when the name doesn't match:
+Add `email=`, `phone=`, `website=`, `crypto_address=` or `id_number=` (a passport, tax ID, registration, IMO or SWIFT/BIC number) when you have them. OFAC lists these for many entries, and they often stay the same when a party changes its name, so an entry they match is returned first even when the name doesn't match:
 
 ```python
 result = client.screen("Brand New Precision LLC", email="sales@yolimachine.com")
@@ -93,7 +93,7 @@ ofacmatch csv customers.csv results.csv
 ofacmatch screen "Aymen Zawahri" --yob 1951
 ```
 
-The input needs a header row with a **Name** column (or **First name** and **Last name**). Optional: **ID** or **Reference**, **Year of birth** or **Date of birth**, **Country**, **Type**, **Email**, **Phone**, **Website**, **Crypto address**. The results file has `matched_by` and `identifier_match` columns. `ofacmatch screen` takes `--email`, `--phone`, `--website` and `--crypto`. Use `--url` and `--api-key` (or `OFACMATCH_URL` and `OFACMATCH_API_KEY`) for a server other than `http://localhost:8080`.
+The input needs a header row with a **Name** column (or **First name** and **Last name**). Optional: **ID** or **Reference**, **Year of birth** or **Date of birth**, **Country**, **Type**, **Email**, **Phone**, **Website**, **Crypto address**, **ID number** (or Passport, Tax ID, IMO, SWIFT; a bare **ID** column is read as your reference). The results file has `matched_by` and `identifier_match` columns. `ofacmatch screen` takes `--email`, `--phone`, `--website` and `--crypto`. Use `--url` and `--api-key` (or `OFACMATCH_URL` and `OFACMATCH_API_KEY`) for a server other than `http://localhost:8080`.
 
 ## Links
 

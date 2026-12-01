@@ -61,11 +61,13 @@ class Client:
         phone: Optional[str] = None,
         website: Optional[str] = None,
         crypto_address: Optional[str] = None,
+        id_number: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Screens one name. ``type`` is individual, entity, vessel or aircraft (default: all).
 
-        ``email``, ``phone``, ``website`` and ``crypto_address`` are checked against the ones OFAC
-        lists. An entry they match is returned first, even when its name doesn't match (a party
+        ``email``, ``phone``, ``website``, ``crypto_address`` and ``id_number`` (a passport,
+        national ID, tax ID, company registration, vessel IMO or SWIFT/BIC number) are checked
+        against the ones OFAC lists. An entry they match is returned first, even when its name doesn't match (a party
         that changed its name); its ``matchedBy`` is ``identifier`` and ``identifierMatches`` says
         what matched.
         """
@@ -80,6 +82,7 @@ class Client:
             phone=phone,
             website=website,
             cryptoAddress=crypto_address,
+            idNumber=id_number,
         )
         return self._request("POST", "/v1/screen", body)
 
@@ -94,7 +97,7 @@ class Client:
 
         Each item is a mapping with ``name`` and optionally ``reference`` (your own ID, returned
         unchanged), ``type``, ``year_of_birth`` (or ``yearOfBirth``), ``country``, ``email``,
-        ``phone``, ``website`` and ``crypto_address`` (or ``cryptoAddress``).
+        ``phone``, ``website``, ``crypto_address`` (or ``cryptoAddress``) and ``id_number`` (or ``idNumber``).
 
         Returns one combined response: ``results`` in the same order as ``items`` (each with
         ``index``, ``reference``, ``status`` and ``matches``) and a ``summary`` with the counts.
@@ -198,6 +201,7 @@ def _item(item: Mapping[str, Any]) -> Dict[str, Any]:
         phone=item.get("phone"),
         website=item.get("website"),
         cryptoAddress=item.get("crypto_address", item.get("cryptoAddress")),
+        idNumber=item.get("id_number", item.get("idNumber")),
     )
 
 

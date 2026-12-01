@@ -12,7 +12,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private const string Sdn =
         "100,\"DOE, John Michael\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"DOB 15 Mar 1970; POB Exampletown, Freedonia; Email Address jdoe@example-mail.test.\"\r\n" +
         "101,\"EXAMPLE TRADING CO., LTD.\",-0- ,\"IRAN] [SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"a.k.a. 'ETC'; Website www.example-trading.test.\"\r\n" +
-        "103,\"SEA STAR\",\"vessel\",\"IRAN\",-0- ,\"9ABC1\",\"Crude Oil Tanker\",-0- ,-0- ,\"Freedonia\",-0- ,-0- \r\n" +
+        "103,\"SEA STAR\",\"vessel\",\"IRAN\",-0- ,\"9ABC1\",\"Crude Oil Tanker\",-0- ,-0- ,\"Freedonia\",-0- ,\"Vessel Registration Identification IMO 9000001.\"\r\n" +
         "\u001a";
 
     private const string Alt = "100,1,\"aka\",\"DOE, Johnny\",-0- \r\n\u001a";
@@ -110,6 +110,7 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("{\"name\":\"John Doe\",\"phone\":\"123\"}", "phone")]
     [InlineData("{\"name\":\"John Doe\",\"website\":\"localhost\"}", "website")]
     [InlineData("{\"name\":\"John Doe\",\"cryptoAddress\":\"short\"}", "cryptoAddress")]
+    [InlineData("{\"name\":\"John Doe\",\"idNumber\":\"1234\"}", "idNumber")]
     public async Task Screen_RejectsBadInput(string json, string field)
     {
         var response = await _client.PostAsync("/v1/screen", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
@@ -166,6 +167,22 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("website", id.GetProperty("listedType").GetString());
         Assert.Equal("www.example-trading.test", id.GetProperty("listedValue").GetString());
         Assert.Contains("has the same domain as listed Website", match.GetProperty("explanation").GetString());
+    }
+
+    [Fact]
+    public async Task Screen_FindsRenamedVesselByItsImoNumber()
+    {
+        var response = await _client.PostAsJsonAsync("/v1/screen", new { name = "Ocean Breeze", idNumber = "IMO 9000001" });
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var match = body.GetProperty("matches")[0];
+        Assert.Equal(103, match.GetProperty("entryId").GetInt32());
+        Assert.Equal("identifier", match.GetProperty("matchedBy").GetString());
+        var id = match.GetProperty("identifierMatches")[0];
+        Assert.Equal("idNumber", id.GetProperty("queryType").GetString());
+        Assert.Equal("imoNumber", id.GetProperty("listedType").GetString());
+        Assert.Equal("9000001", id.GetProperty("listedValue").GetString());
     }
 
     [Fact]

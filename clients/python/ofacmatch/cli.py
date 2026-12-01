@@ -35,6 +35,10 @@ _COLUMNS = {
     "phone": ["phone", "phonenumber", "telephone", "tel", "mobile", "fax"],
     "website": ["website", "web", "url", "homepage", "domain"],
     "crypto": ["cryptoaddress", "crypto", "walletaddress", "wallet", "digitalcurrencyaddress"],
+    # Not a bare "id", which is the customer reference above.
+    "id_number": ["idnumber", "idno", "passport", "passportnumber", "nationalid", "taxid", "tin", "ein", "vat",
+                  "vatnumber", "registrationnumber", "companynumber", "imo", "imonumber", "mmsi", "swift", "bic",
+                  "swiftbic", "lei", "documentnumber"],
 }
 
 _OUTPUT = [
@@ -60,6 +64,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     one.add_argument("--phone")
     one.add_argument("--website")
     one.add_argument("--crypto", dest="crypto_address", help="crypto address")
+    one.add_argument("--id-number", dest="id_number", help="passport, national ID, tax ID, registration, IMO or SWIFT/BIC number")
     one.add_argument("--min", type=float, dest="min_score", help="minimum score, 0-100 (default 85)")
 
     many = commands.add_parser("csv", help="screen every row of a CSV file and write a results CSV")
@@ -74,6 +79,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             result = client.screen(
                 args.name, type=args.type, year_of_birth=args.yob, country=args.country, min_score=args.min_score,
                 email=args.email, phone=args.phone, website=args.website, crypto_address=args.crypto_address,
+                id_number=args.id_number,
             )
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
@@ -121,6 +127,7 @@ def _screen_csv(client: Client, input_path: str, output_path: str, min_score: Op
             "phone": cell("phone") or None,
             "website": cell("website") or None,
             "crypto_address": cell("crypto") or None,
+            "id_number": cell("id_number") or None,
         })
 
     if not items:

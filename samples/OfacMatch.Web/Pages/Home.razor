@@ -79,9 +79,9 @@
                 <input type="number" @bind="_minScore" min="0" max="100" step="1" />
             </label>
             <details class="more" open="@_moreOpen">
-                <summary>More details <span class="optional">optional: email, phone, website, crypto address</span></summary>
+                <summary>More details <span class="optional">optional: email, phone, website, crypto address, ID number</span></summary>
                 <p class="meta">
-                    Also checks the email addresses, phone numbers, websites and crypto addresses that OFAC lists.
+                    Also checks the email addresses, phone numbers, websites, crypto addresses and ID numbers (passport, national ID, tax ID, company registration, vessel IMO, SWIFT/BIC) that OFAC lists.
                     A name change doesn't hide these.
                 </p>
                 <div class="more-fields">
@@ -101,6 +101,10 @@
                         Crypto address
                         <input @bind="_crypto" placeholder="e.g. a Bitcoin or Ethereum address" maxlength="@ScreeningRequest.MaxIdentifierLength" />
                     </label>
+                    <label>
+                        ID number
+                        <input @bind="_idNumber" placeholder="e.g. a passport, tax ID or IMO number" maxlength="@ScreeningRequest.MaxIdentifierLength" />
+                    </label>
                 </div>
             </details>
             <button type="submit" disabled="@_busy">@(_busy ? "Screening…" : "Screen")</button>
@@ -112,6 +116,7 @@
             <button type="button" @onclick='() => TryAsync("Aymen Zawahri", 1990)'>same name, born 1990</button>
             <button type="button" @onclick='() => TryAsync("John Smith", null)'>John Smith</button>
             <button type="button" @onclick='() => TryAsync("Brand New Precision LLC", null, "sales@yolimachine.com")'>a renamed company, by its email</button>
+            <button type="button" @onclick='() => TryAsync("Silver Heron", null, idNumber: "IMO 9187629")'>a renamed ship, by its IMO number</button>
         </p>
 
         @if (_error is not null)
@@ -281,6 +286,7 @@
     private string _phone = "";
     private string _website = "";
     private string _crypto = "";
+    private string _idNumber = "";
     private bool _moreOpen;
     private bool _usedIdentifiers;
     private double _minScore = 85;
@@ -320,13 +326,14 @@
         StateHasChanged();
     }
 
-    private async Task TryAsync(string name, int? yearOfBirth, string email = "")
+    private async Task TryAsync(string name, int? yearOfBirth, string email = "", string idNumber = "")
     {
         _name = name;
         _yearOfBirth = yearOfBirth;
         _email = email;
+        _idNumber = idNumber;
         _phone = _website = _crypto = "";
-        _moreOpen = email.Length > 0;
+        _moreOpen = email.Length > 0 || idNumber.Length > 0;
         _country = "";
         _type = "";
         _minScore = 85;
@@ -352,6 +359,7 @@
                 Phone = _phone,
                 Website = _website,
                 CryptoAddress = _crypto,
+                IdNumber = _idNumber,
             };
         }
         catch (ArgumentException ex)

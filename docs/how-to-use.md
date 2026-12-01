@@ -114,6 +114,21 @@ To check one value without a name:
 var hits = screener.ScreenIdentifier(IdentifierType.Email, "sales@example.com");
 ```
 
+## Screen ID numbers
+
+OFAC also lists passport, national ID, tax ID and company registration numbers, vessel IMO and MMSI numbers, and SWIFT/BIC codes (about 21,700 on the December 2026 list). A renamed ship keeps its IMO number, and a person keeps their passport number, so give one when you have it:
+
+```csharp
+var request = new ScreeningRequest("Silver Heron") { IdNumber = "IMO 9187629" };
+var matches = screener.Screen(request); // finds the listed vessel, whatever it is called now
+
+// One number without a name: any kind, or only one kind
+var any = screener.ScreenIdentifier(IdentifierType.IdNumber, "A1234567");
+var passports = screener.ScreenIdentifier(IdentifierType.Passport, "A1234567");
+```
+
+Numbers are compared after removing spaces, dots and dashes, ignoring case, so "78.865.882" matches "78865882". Each match shows OFAC's label and the country it gives, for example "Passport A1234567 (Freedonia)", so a reviewer can check that the issuing country fits. Each entry's numbers are in `entry.IdNumbers`.
+
 The [reference](reference.md#screeningrequest) describes exactly how each kind of identifier is compared, including the rules that stop shared email and web platforms from raising false alerts.
 
 ## Understand a match
