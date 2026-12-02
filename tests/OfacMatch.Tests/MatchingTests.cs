@@ -133,4 +133,43 @@ public class MatchingTests
         Assert.False(score.ScoredFromListedName);
         Assert.True(score.Score < 85, $"score {score.Score}");
     }
+    [Theory]
+    [InlineData("Serhii Petrenko", "Sergey Ivanovich PETRENKO")]
+    [InlineData("Iouri Sokolov", "Yuri SOKOLOV")]
+    [InlineData("Dmytro Kovalenko", "Dmitry KOVALENKO")]
+    [InlineData("Siarhei Kavalenka", "Sergei KAVALENKA")]
+    [InlineData("Oleksii Ivanenko", "Aleksey IVANENKO")]
+    public void Name_equivalents_match_transliterations_of_the_same_given_name(string searched, string listed)
+    {
+        var off = new NameScorer(new ScoringOptions { UseNameEquivalents = false }).Score(searched, listed);
+        var on = new NameScorer().Score(searched, listed);
+
+        Assert.True(on.Score > off.Score, $"on {on.Score}, off {off.Score}");
+        Assert.True(on.Score >= 85, $"score {on.Score}");
+        Assert.Contains(on.Parts, p => p.SameNameInAnotherSpelling && p.Similarity == 0.99);
+    }
+
+    [Fact]
+    public void Name_equivalents_are_on_by_default_and_never_link_different_names()
+    {
+        Assert.True(new ScoringOptions().UseNameEquivalents);
+
+        var on = new NameScorer();
+        var different = on.Score("Andrey Petrov", "Sergey Petrov");
+        Assert.DoesNotContain(different.Parts, p => p.SameNameInAnotherSpelling);
+        Assert.Equal(new NameScorer(new ScoringOptions { UseNameEquivalents = false }).Score("Andrey Petrov", "Sergey Petrov").Score, different.Score);
+
+        // The same spelling is an ordinary exact match, not a transliteration.
+        var same = on.Score("Sergey Petrov", "Sergey Petrov");
+        Assert.DoesNotContain(same.Parts, p => p.SameNameInAnotherSpelling);
+    }
+
+    [Fact]
+    public void Name_equivalents_leave_names_outside_the_table_unchanged()
+    {
+        var off = new NameScorer(new ScoringOptions { UseNameEquivalents = false }).Score("Ayman Zawahiri", "AL ZAWAHIRI, Dr. Ayman");
+        var on = new NameScorer().Score("Ayman Zawahiri", "AL ZAWAHIRI, Dr. Ayman");
+
+        Assert.Equal(off.Score, on.Score);
+    }
 }

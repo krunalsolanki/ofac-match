@@ -49,6 +49,7 @@ The normalized names are joined with spaces and compared with [Jaro-Winkler simi
 
 1. Every searched part is compared with every listed part.
 2. A pair's score is its Jaro-Winkler similarity. If the two parts share an [American Soundex](https://en.wikipedia.org/wiki/Soundex) code, the score is raised halfway toward 1: `score = (similarity + 1) / 2`.
+   **Same given name in another spelling** (since version 2.3). Russian, Ukrainian and Belarusian given names are often written in several systems: SERGEY, SERHII and SIARHEI are one name, and so are YURI and IOURI or DMITRY and DMYTRO. Jaro-Winkler and Soundex cannot connect such spellings, so OfacMatch uses a table of 84 given names in 442 spellings, generated from published transliteration systems (BGN/PCGN, ICAO 9303, the Ukrainian and Belarusian national systems and French usage) by `eval/name-equivalents/generate.py`. Two parts in the same group score 0.99, just below an exact match, and the explanation says "same name in another spelling". To turn it off, set `ScoringOptions.UseNameEquivalents = false`.
 3. Parts are paired greedily from the best pair down, and each listed part is used once.
 4. The composite is the average of the paired scores, **weighted by the length of each searched part**, so "AL" counts less than "ZAWAHIRI". A searched part with no partner scores 0.
 5. A coverage nudge: 95% of the score comes from the composite and 5% scales with how much of the listed name was covered. A full match outranks a partial one, and a partial search still scores high.

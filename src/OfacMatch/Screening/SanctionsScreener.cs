@@ -297,7 +297,7 @@ public sealed class ScreeningMatch
         {
             sb.AppendLine(part.ListedPart is null
                 ? $"  {part.QueryPart} -> (no match)"
-                : $"  {part.QueryPart} -> {part.ListedPart}: similarity {part.Similarity:0.000}{(part.SoundsAlike ? ", sounds alike" : string.Empty)}");
+                : $"  {part.QueryPart} -> {part.ListedPart}: similarity {part.Similarity:0.000}{(part.SameNameInAnotherSpelling ? ", same name in another spelling" : part.SoundsAlike ? ", sounds alike" : string.Empty)}");
         }
 
         if (DateOfBirthConflict)

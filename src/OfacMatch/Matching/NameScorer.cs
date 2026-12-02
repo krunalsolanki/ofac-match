@@ -12,13 +12,14 @@ public enum MatchTechnique
 /// <summary>How one part of the searched name matched a part of the listed name.</summary>
 public sealed class PartMatch
 {
-    internal PartMatch(string queryPart, string? listedPart, double similarity, bool soundsAlike, double score)
+    internal PartMatch(string queryPart, string? listedPart, double similarity, bool soundsAlike, double score, bool sameName = false)
     {
         QueryPart = queryPart;
         ListedPart = listedPart;
         Similarity = similarity;
         SoundsAlike = soundsAlike;
         Score = score;
+        SameNameInAnotherSpelling = sameName;
     }
 
     /// <summary>The part of the searched name.</summary>
@@ -35,6 +36,13 @@ public sealed class PartMatch
 
     /// <summary>The part's score (0-1) after combining similarity and sound.</summary>
     public double Score { get; }
+
+    /// <summary>
+    /// Whether the two parts are the same given name in different transliterations (for example
+    /// SERHII and SERGEY). Such a pair scores 0.99, just below an exact match. See
+    /// <see cref="ScoringOptions.UseNameEquivalents"/>.
+    /// </summary>
+    public bool SameNameInAnotherSpelling { get; }
 }
 
 /// <summary>The result of comparing two names, with the evidence behind the score.</summary>
@@ -169,7 +177,7 @@ public sealed class NameScorer
             if (assigned[q] >= 0)
             {
                 var pair = pairs[assigned[q]];
-                parts[q] = new PartMatch(query.Tokens[q], listed.Tokens[pair.L], pair.Similarity, pair.SoundsAlike, pair.Score);
+                parts[q] = new PartMatch(query.Tokens[q], listed.Tokens[pair.L], pair.Similarity, pair.SoundsAlike, pair.Score, SameName(query, q, listed, pair.L));
             }
             else
             {
@@ -281,7 +289,7 @@ public sealed class NameScorer
             return cached;
         }
 
-        var similarity = JaroWinkler.SimilarityUnchecked(query.Tokens[q], listed.Tokens[l], _options.PrefixBoostThreshold);
+        var similarity = PartSimilarity(query, q, listed, l);
         var score = SoundsAlike(query, q, listed, l) ? Math.Max(similarity, (similarity + 1) / 2) : similarity;
         if (id >= 0)
         {
@@ -300,13 +308,30 @@ public sealed class NameScorer
             return cached;
         }
 
-        var similarity = JaroWinkler.SimilarityUnchecked(query.Tokens[q], listed.Tokens[l], _options.PrefixBoostThreshold);
+        var similarity = PartSimilarity(query, q, listed, l);
         if (id >= 0)
         {
             cache!.Set(row, id, similarity, SoundsAlike(query, q, listed, l) ? Math.Max(similarity, (similarity + 1) / 2) : similarity);
         }
 
         return similarity;
+    }
+
+    // Just below an exact match, so the same spelling still ranks first when both are listed.
+    private const double SameNameSimilarity = 0.99;
+
+    private double PartSimilarity(NameTokens query, int q, NameTokens listed, int l) =>
+        SameName(query, q, listed, l) ? SameNameSimilarity : JaroWinkler.SimilarityUnchecked(query.Tokens[q], listed.Tokens[l], _options.PrefixBoostThreshold);
+
+    private bool SameName(NameTokens query, int q, NameTokens listed, int l)
+    {
+        if (!_options.UseNameEquivalents)
+        {
+            return false;
+        }
+
+        var group = query.Groups[q];
+        return group >= 0 && group == listed.Groups[l] && query.Tokens[q] != listed.Tokens[l];
     }
 
     private static bool SoundsAlike(NameTokens query, int q, NameTokens listed, int l) =>
@@ -492,6 +517,14 @@ public sealed class ScoringOptions
         set => _extraPartPenalty = Guard.InRange(value, 0, 1, nameof(value));
     }
 
+    /// <summary>
+    /// When true, two name parts that are the same given name in different transliterations
+    /// (SERGEY, SERHII and SIARHEI; YURI and IOURI; DMITRY and DMYTRO) score 0.99, just below an exact match.
+    /// The groups come from published transliteration systems for Russian, Ukrainian and
+    /// Belarusian names. Default true since version 2.3.0; set false for the scores of 2.2.0 and earlier.
+    /// </summary>
+    public bool UseNameEquivalents { get; set; } = true;
+
     /// <summary>Minimum part score (0-1) used by <see cref="RequireAllPartsForFullName"/>. Default 0.7.</summary>
     public double MinPartScoreForFullName
     {
@@ -520,6 +553,11 @@ internal sealed class NameTokens
     public int TotalLength { get; }
 
     public int Count => Tokens.Length;
+
+    private int[]? _groups;
+
+    /// <summary>Each part's given-name group in <see cref="NameEquivalents"/>, or -1. Computed on first use.</summary>
+    public int[] Groups => _groups ??= Tokens.Select(NameEquivalents.GroupOf).ToArray();
 
     /// <summary>For a listed name: each part's number in the screener's vocabulary, used by <see cref="TokenSimilarityCache"/>.</summary>
     public int[]? Ids { get; set; }

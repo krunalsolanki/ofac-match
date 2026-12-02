@@ -297,7 +297,7 @@ public sealed class ScreeningTools
             match.Entry.LinkedTo.ToList());
 
     private static PartDto ToDto(PartMatch part) =>
-        new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3));
+        new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3), part.SameNameInAnotherSpelling);
 
     private static EntryDetails ToDetails(SanctionsEntry entry) =>
         new(
@@ -353,7 +353,7 @@ public sealed record AliasDto(string Kind, string Name);
 
 public sealed record CompareResult(double Score, string Technique, double FullNameScore, double NamePartsScore, bool FullNameCounts, IReadOnlyList<PartDto> Parts, bool ScoredFromListedName = false);
 
-public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score);
+public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score, bool SameNameInAnotherSpelling);
 
 /// <summary>The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.</summary>
 public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint);

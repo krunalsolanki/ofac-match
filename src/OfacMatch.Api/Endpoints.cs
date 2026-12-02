@@ -317,7 +317,7 @@ public static class Endpoints
     }
 
     private static PartDto ToDto(PartMatch part) =>
-        new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3));
+        new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3), part.SameNameInAnotherSpelling);
 
     private static EntryDetails ToDetails(SanctionsEntry entry) =>
         new(
@@ -413,7 +413,7 @@ public sealed record IdentifierMatchDto(
     string Description,
     string? ListedCountry = null);
 
-public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score);
+public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score, bool SameNameInAnotherSpelling);
 
 public sealed record CompareResponse(double Score, string Technique, double FullNameScore, double NamePartsScore, bool FullNameCounts, bool ScoredFromListedName, IReadOnlyList<PartDto> Parts);
 

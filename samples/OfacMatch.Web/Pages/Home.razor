@@ -202,7 +202,7 @@
                                     {
                                         <tr>
                                             <td>@part.QueryPart</td>
-                                            <td>@(part.ListedPart ?? "no match")</td>
+                                            <td>@(part.ListedPart ?? "no match")@(part.SameNameInAnotherSpelling ? " (same name in another spelling)" : "")</td>
                                             <td>@part.Similarity.ToString("0.000")</td>
                                             <td>@(part.SoundsAlike ? "yes" : "no")</td>
                                         </tr>

@@ -6,6 +6,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ### Changed
 
+- **Scores change for some Russian, Ukrainian and Belarusian names.** Given-name equivalents are now on: the same given name in a different transliteration counts as a match (SERGEY, SERHII and SIARHEI; YURI and IOURI; DMITRY and DMYTRO). Such a pair scores 0.99, just below an exact match, and the explanation says "same name in another spelling" (`PartMatch.SameNameInAnotherSpelling`; `sameNameInAnotherSpelling` in the REST API and MCP results; shown on the web page). The 84 groups (442 spellings) are generated from published transliteration systems (BGN/PCGN, ICAO 9303, the Ukrainian and Belarusian national systems, French usage) by `eval/name-equivalents/generate.py`. On the development set nothing changes (recall, ranking and ordinary-name alerts are the same). On an outside test set of 2,110 Slavic name searches (Pavlenko and Hnatushenko, 2026) recall at 85 rises from 98.0% to 99.4%, and from 93.5% to 98.7% for official Ukrainian spellings, with one more alert among 894 names not on the list. To keep the scores of version 2.2.0, set `ScoringOptions.UseNameEquivalents = false`.
 - The SDN list changes workflow now checks the list every day instead of every Monday, and commits a summary and research data only on days when OFAC changed the list. It runs on GitHub Actions, so nothing depends on a local computer.
 
 ### Fixed

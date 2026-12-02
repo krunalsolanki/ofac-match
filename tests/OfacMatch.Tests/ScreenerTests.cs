@@ -1,4 +1,5 @@
 using OfacMatch.Data;
+using OfacMatch.Matching;
 using OfacMatch.Screening;
 
 namespace OfacMatch.Tests;
@@ -115,5 +116,23 @@ public class ScreenerTests
         var broad = new SanctionsScreener(TestList.Load(), new ScreeningOptions { MinScore = 50 });
 
         Assert.True(broad.Screen("John Doe").Count >= _screener.Screen("John Doe").Count);
+    }
+
+    [Fact]
+    public void Screening_finds_a_transliterated_given_name_and_explains_it()
+    {
+        const string sdn =
+            "500,\"PETRENKO, Sergey Ivanovich\",\"individual\",\"UKRAINE-EO13660\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a";
+        var list = SanctionsList.Load(new StringReader(sdn));
+        var withoutEquivalents = new SanctionsScreener(list, new ScreeningOptions { Scoring = new ScoringOptions { UseNameEquivalents = false } });
+        var withEquivalents = new SanctionsScreener(list);
+
+        Assert.Empty(withoutEquivalents.Screen("Petrenko Serhii"));
+        var match = Assert.Single(withEquivalents.Screen("Petrenko Serhii"));
+        Assert.Equal(500, match.Entry.Id);
+        Assert.Contains("SERHII -> SERGEY: similarity 0.990, same name in another spelling", match.Explain());
+
+        // A second search reuses the screener's similarity cache.
+        Assert.Single(withEquivalents.Screen("Petrenko Serhii"));
     }
 }
