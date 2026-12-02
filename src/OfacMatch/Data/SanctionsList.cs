@@ -266,14 +266,17 @@ public sealed class SanctionsList
 
         if (saveToDirectory is not null)
         {
+            // No byte-order mark, so each saved file has exactly the bytes behind FileHashes
+            // and a plain SHA-256 of the file can be checked against them or a published manifest.
+            var utf8 = new UTF8Encoding(false);
             Directory.CreateDirectory(saveToDirectory);
-            File.WriteAllText(Path.Combine(saveToDirectory, "SDN.CSV"), sdn, Encoding.UTF8);
-            File.WriteAllText(Path.Combine(saveToDirectory, "ALT.CSV"), alt, Encoding.UTF8);
-            File.WriteAllText(Path.Combine(saveToDirectory, "ADD.CSV"), add, Encoding.UTF8);
+            File.WriteAllText(Path.Combine(saveToDirectory, "SDN.CSV"), sdn, utf8);
+            File.WriteAllText(Path.Combine(saveToDirectory, "ALT.CSV"), alt, utf8);
+            File.WriteAllText(Path.Combine(saveToDirectory, "ADD.CSV"), add, utf8);
             var commentsPath = Path.Combine(saveToDirectory, CommentsFile);
             if (comments is not null)
             {
-                File.WriteAllText(commentsPath, comments, Encoding.UTF8);
+                File.WriteAllText(commentsPath, comments, utf8);
             }
             else if (File.Exists(commentsPath))
             {

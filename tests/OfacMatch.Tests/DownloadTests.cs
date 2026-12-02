@@ -74,6 +74,39 @@ public class DownloadTests
     }
 
     [Fact]
+    public async Task Saved_files_hash_to_the_list_fingerprint_hashes()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ofacmatch-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            SanctionsList list;
+            using (var http = new HttpClient(new FakeOfac()))
+            {
+                list = await SanctionsList.DownloadAsync(http, folder, "https://example.test/exports/");
+            }
+
+            Assert.Equal(4, list.FileHashes.Count);
+            foreach (var file in list.FileHashes)
+            {
+                var bytes = File.ReadAllBytes(Path.Combine(folder, file.Key));
+                Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, file.Key + " starts with a byte-order mark");
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                var hash = string.Concat(sha.ComputeHash(bytes).Select(b => b.ToString("x2")));
+                Assert.Equal(file.Value, hash);
+            }
+
+            Assert.Equal(list.Fingerprint, SanctionsList.LoadFromDirectory(folder).Fingerprint);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Download_keeps_the_callers_own_user_agent()
     {
         var handler = new FakeOfac();
