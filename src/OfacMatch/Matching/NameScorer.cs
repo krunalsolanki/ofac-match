@@ -382,7 +382,6 @@ public sealed class NameScorer
         }
 
         var usedListed = new bool[listed.Count];
-        double listedWeighted = 0;
         for (var i = 0; i < pairs.Length; i++)
         {
             var pair = pairs[i];
@@ -393,13 +392,26 @@ public sealed class NameScorer
 
             assigned[pair.Q] = i;
             usedListed[pair.L] = true;
-            listedWeighted += pair.Score * listed.Tokens[pair.L].Length;
+        }
+
+        // Common-name rule: when every part that matched strongly is a common name part on the
+        // list (KHAN, GARCIA, TRADING), the match is weak evidence on its own. Then a weakly
+        // matching part counts as no partner, and more of the listed name must be covered.
+        var common = CommonOnly(listed, assigned, pairs);
+        double listedWeighted = 0;
+        for (var q = 0; q < query.Count; q++)
+        {
+            if (assigned[q] >= 0)
+            {
+                var pair = pairs[assigned[q]];
+                listedWeighted += Counted(pair.Score, common) * listed.Tokens[pair.L].Length;
+            }
         }
 
         double weighted = 0, totalWeight = 0;
         for (var q = 0; q < query.Count; q++)
         {
-            var partScore = assigned[q] >= 0 ? pairs[assigned[q]].Score : 0;
+            var partScore = assigned[q] >= 0 ? Counted(pairs[assigned[q]].Score, common) : 0;
             double weight = query.Tokens[q].Length;
             weighted += partScore * weight;
             totalWeight += weight;
@@ -419,7 +431,8 @@ public sealed class NameScorer
         }
 
         var coverage = coveredChars / listed.TotalLength;
-        var score = composite * ((1 - _options.CoverageWeight) + (_options.CoverageWeight * coverage));
+        var coverageWeight = common ? Math.Max(_options.CoverageWeight, _options.CommonPartCoverageWeight) : _options.CoverageWeight;
+        var score = composite * ((1 - coverageWeight) + (coverageWeight * coverage));
 
         // A customer often gives a fuller name than the list has ("Ayman James al-Zawahiri").
         // Weighting by the searched parts counts the extra part as a miss, so also score from the
@@ -446,6 +459,50 @@ public sealed class NameScorer
 
         return (score, assigned, false);
     }
+
+    // Part score at or above which a part counts as a strong match for the common-name rule.
+    private const double StrongPartScore = 0.92;
+
+    private bool CommonOnly(NameTokens listed, int[] assigned, Pair[] pairs)
+    {
+        if (_options.CommonPartEntries <= 0 || listed.Common is not { } isCommon)
+        {
+            return false;
+        }
+
+        var strong = 0;
+        foreach (var index in assigned)
+        {
+            if (index < 0)
+            {
+                continue;
+            }
+
+            var pair = pairs[index];
+
+            // A rare listed surname that paired at all ("HORYTSKYI" for GORITSKY, in another
+            // transliteration) is real evidence, even when only the common given name matched strongly.
+            if (listed.Surname is { } surname && surname[pair.L] && !isCommon[pair.L] && pair.Score >= _options.MinPartScoreForFullName)
+            {
+                return false;
+            }
+
+            if (pair.Score >= StrongPartScore)
+            {
+                if (!isCommon[pair.L])
+                {
+                    return false;
+                }
+
+                strong++;
+            }
+        }
+
+        return strong > 0;
+    }
+
+    private double Counted(double pairScore, bool common) =>
+        common && pairScore < _options.CommonPartWeakFloor ? 0 : pairScore;
 
 
     private readonly struct Pair
@@ -479,6 +536,9 @@ public sealed class ScoringOptions
     private double _prefixBoostThreshold = 0.7;
     private double _coverageWeight = 0.05;
     private double _minPartScoreForFullName = 0.7;
+    private int _commonPartEntries = 35;
+    private double _commonPartWeakFloor = 0.85;
+    private double _commonPartCoverageWeight = 0.7;
     private double _extraPartPenalty = 0.1;
 
     /// <summary>
@@ -544,6 +604,34 @@ public sealed class ScoringOptions
     /// </summary>
     public bool PatronymicAware { get; set; } = true;
 
+    /// <summary>
+    /// Common-name rule, used when screening against a list: a listed name part used by at least this
+    /// many listed parties counts as common (KHAN, GARCIA, TRADING). When every part that matched
+    /// strongly is common, a weakly matching part counts as no partner (<see cref="CommonPartWeakFloor"/>)
+    /// and the share of the listed name covered counts more (<see cref="CommonPartCoverageWeight"/>).
+    /// Default 35, chosen on the development set (docs/evaluation-protocol.md); 0 turns the rule off
+    /// and gives the scores of version 2.2.0.
+    /// </summary>
+    public int CommonPartEntries
+    {
+        get => _commonPartEntries;
+        set => _commonPartEntries = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
+    /// <summary>Common-name rule: part score (0-1) below which a part counts as no partner. Default 0.85.</summary>
+    public double CommonPartWeakFloor
+    {
+        get => _commonPartWeakFloor;
+        set => _commonPartWeakFloor = Guard.InRange(value, 0, 1, nameof(value));
+    }
+
+    /// <summary>Common-name rule: share of the name-parts score (0-1) that depends on coverage of the listed name. Default 0.7.</summary>
+    public double CommonPartCoverageWeight
+    {
+        get => _commonPartCoverageWeight;
+        set => _commonPartCoverageWeight = Guard.InRange(value, 0, 1, nameof(value));
+    }
+
     /// <summary>Minimum part score (0-1) used by <see cref="RequireAllPartsForFullName"/>. Default 0.7.</summary>
     public double MinPartScoreForFullName
     {
@@ -577,6 +665,18 @@ internal sealed class NameTokens
 
     /// <summary>Each part's given-name group in <see cref="NameEquivalents"/>, or -1. Computed on first use.</summary>
     public int[] Groups => _groups ??= Tokens.Select(NameEquivalents.GroupOf).ToArray();
+
+    /// <summary>
+    /// For a listed name: whether each part is common on the list (used by many listed parties).
+    /// Set by the screener when <see cref="ScoringOptions.CommonPartEntries"/> is on; null otherwise.
+    /// </summary>
+    public bool[]? Common { get; set; }
+
+    /// <summary>
+    /// For a listed individual's name: whether each part belongs to the surname (the part before
+    /// the comma on the list). Set by the screener with <see cref="Common"/>; null otherwise.
+    /// </summary>
+    public bool[]? Surname { get; set; }
 
     private bool[]? _patronymics;
 

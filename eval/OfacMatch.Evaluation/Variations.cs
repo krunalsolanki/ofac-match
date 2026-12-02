@@ -233,6 +233,35 @@ internal static class Variations
         return names.OrderBy(n => n, StringComparer.Ordinal).ToList();
     }
 
+    // Generic words that ordinary companies everywhere use in their names.
+    private static readonly string[] BusinessWords =
+    {
+        "TRADING", "HOLDINGS", "TECHNOLOGIES", "INTERNATIONAL", "GROUP", "INDUSTRIES", "LOGISTICS",
+        "SHIPPING", "ENERGY", "INVESTMENTS", "SERVICES", "CONSULTING", "ENTERPRISES", "GLOBAL",
+        "SOLUTIONS", "CAPITAL", "CONSTRUCTION", "IMPORT EXPORT", "MARINE", "PETROLEUM",
+    };
+
+    private static readonly string[] LegalForms = { "", "LLC", "LTD", "CO", "INC", "GMBH", "SA" };
+
+    /// <summary>
+    /// Ordinary company names that are not on the list: a family name followed by one or two generic
+    /// business words and sometimes a legal form ("GARCIA SHIPPING LLC", "KHAN TRADING HOLDINGS").
+    /// </summary>
+    public static List<string> CompanyNames(int count, Random random, NameVocabulary vocabulary)
+    {
+        var last = vocabulary.Surnames;
+        var names = new HashSet<string>();
+        while (names.Count < count)
+        {
+            var words = random.Next(3) == 0
+                ? $"{BusinessWords[random.Next(BusinessWords.Length)]} {BusinessWords[random.Next(BusinessWords.Length)]}"
+                : BusinessWords[random.Next(BusinessWords.Length)];
+            names.Add($"{last[random.Next(last.Length)].ToUpperInvariant()} {words} {LegalForms[random.Next(LegalForms.Length)]}".Trim());
+        }
+
+        return names.OrderBy(n => n, StringComparer.Ordinal).ToList();
+    }
+
     /// <summary>
     /// Ordinary names with three parts: half with a middle name ("Maria Wei Lopez"), half with two
     /// surnames as is common in Spanish and Portuguese ("Maria Lopez Silva"). The extra-part rule

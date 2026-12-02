@@ -371,6 +371,31 @@ public sealed class SanctionsScreener
         }
 
         _identifiers = new IdentifierIndex(list.Entries);
+
+        // Common-name rule: count, per listed party (primary name and aliases together), which name
+        // parts it uses, and mark the parts used by many parties.
+        if (_options.Scoring.CommonPartEntries > 0)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var group in _nameList.GroupBy(n => n.Entry.Id))
+            {
+                foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                {
+                    counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
+                }
+            }
+
+            var threshold = _options.Scoring.CommonPartEntries;
+            foreach (var name in _names)
+            {
+                name.Tokens.Common = name.Tokens.Tokens.Select(t => counts[t] >= threshold).ToArray();
+                if (name.Entry.Type == EntryType.Individual && name.Raw.IndexOf(',') > 0)
+                {
+                    var surname = new HashSet<string>(NameNormalizer.Tokenize(name.Raw.Substring(0, name.Raw.IndexOf(','))), StringComparer.Ordinal);
+                    name.Tokens.Surname = name.Tokens.Tokens.Select(surname.Contains).ToArray();
+                }
+            }
+        }
     }
 
     /// <summary>

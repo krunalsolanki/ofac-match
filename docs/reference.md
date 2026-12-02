@@ -95,10 +95,13 @@ An entry whose listed email, phone, website or crypto address matches is returne
 | `PrefixBoostThreshold` | 0.70 | Jaro score above which the Jaro-Winkler prefix bonus applies. 0 = always apply it. |
 | `AllowExtraSearchedParts` | `true` | When the search has more parts than a listed name of at least two parts (an extra middle name), also score from the listed name's side. `false` = the behaviour of version 0.1.2. See [how scoring works](how-scoring-works.md#4-technique-2-name-parts). |
 | `ExtraPartPenalty` | 0.10 | For the rule above: how much each searched letter with no listed partner reduces the score, relative to a letter that failed to match. 0 ignores extra parts; 1 counts them as fully missed. Chosen on the development set ([protocol](evaluation-protocol.md)). |
+| `CommonPartEntries` | 35 | Common-name rule (when screening): a listed name part used by at least this many parties is common. When every strong match is common, weak parts count as no partner and coverage counts more. 0 = off. |
+| `CommonPartWeakFloor` | 0.85 | Common-name rule: a part scoring below this counts as no partner. |
+| `CommonPartCoverageWeight` | 0.70 | Common-name rule: share of the name-parts score that depends on coverage of the listed name. |
 | `PatronymicAware` | `true` | A patronymic (IVANOVICH, PETROVNA) pairs only with another patronymic, so VALENTIN does not match VALENTINOVICH. `false` = the scores of version 2.2.0. |
 | `UseNameEquivalents` | `true` | The same given name in another transliteration (SERGEY, SERHII, SIARHEI) scores 0.99. `false` = the scores of version 2.2.0. |
 
-All five numbers must be between 0 and 1.
+The scores, weights and thresholds must be between 0 and 1; `CommonPartEntries` must be 0 or more.
 
 ### `ScreeningMatch`
 

@@ -1,3 +1,4 @@
+using System.Text;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 using OfacMatch.Screening;
@@ -134,5 +135,65 @@ public class ScreenerTests
 
         // A second search reuses the screener's similarity cache.
         Assert.Single(withEquivalents.Screen("Petrenko Serhii"));
+    }
+    // A list where GUPTA is a common name part (40 fictional parties) and ZAWAHRA a rare one.
+    private static SanctionsList CommonNameList()
+    {
+        var sdn = new StringBuilder();
+        for (var i = 0; i < 40; i++)
+        {
+            sdn.Append($"{700 + i},\"GUPTA, Filler{i:D2}\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n");
+        }
+
+        sdn.Append("600,\"GUPTA, Atul Kumar\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n");
+        sdn.Append("601,\"ZAWAHRA, Atul Kumar\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n");
+        sdn.Append("\u001a");
+        return SanctionsList.Load(new StringReader(sdn.ToString()));
+    }
+
+    [Fact]
+    public void A_weak_given_name_with_a_common_surname_no_longer_alerts()
+    {
+        var list = CommonNameList();
+        var before = new SanctionsScreener(list, new ScreeningOptions { Scoring = new ScoringOptions { CommonPartEntries = 0 } });
+        var now = new SanctionsScreener(list);
+
+        Assert.Contains(before.Screen("Rahul Gupta"), m => m.Entry.Id == 600);
+        Assert.DoesNotContain(now.Screen("Rahul Gupta"), m => m.Entry.Id == 600);
+    }
+
+    [Fact]
+    public void The_common_name_rule_keeps_rare_names_and_full_matches()
+    {
+        var list = CommonNameList();
+        var before = new SanctionsScreener(list, new ScreeningOptions { Scoring = new ScoringOptions { CommonPartEntries = 0 } });
+        var now = new SanctionsScreener(list);
+
+        // A rare surname still carries a weak given name, exactly as before.
+        var rareBefore = Assert.Single(before.Screen("Rahul Zawahra"), m => m.Entry.Id == 601);
+        var rareNow = Assert.Single(now.Screen("Rahul Zawahra"), m => m.Entry.Id == 601);
+        Assert.Equal(rareBefore.Score, rareNow.Score);
+
+        // The full name is still found, even with a common surname.
+        Assert.Contains(now.Screen("Atul Kumar Gupta"), m => m.Entry.Id == 600 && m.Score >= 99);
+    }
+    [Fact]
+    public void A_rare_surname_in_another_transliteration_still_matches_with_a_common_given_name()
+    {
+        // DMITRY is common on this list (40 fictional parties); GORITSKY is rare.
+        var sdn = new StringBuilder();
+        for (var i = 0; i < 40; i++)
+        {
+            sdn.Append($"{800 + i},\"FILLER{i:D2}, Dmitry\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n");
+        }
+
+        sdn.Append("900,\"GORITSKY, Dmitry Yuryevich\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a");
+        var list = SanctionsList.Load(new StringReader(sdn.ToString()));
+        var before = new SanctionsScreener(list, new ScreeningOptions { Scoring = new ScoringOptions { CommonPartEntries = 0 } });
+        var now = new SanctionsScreener(list);
+
+        var expected = Assert.Single(before.Screen("Horytskyi Dmytro"), m => m.Entry.Id == 900);
+        var actual = Assert.Single(now.Screen("Horytskyi Dmytro"), m => m.Entry.Id == 900);
+        Assert.Equal(expected.Score, actual.Score);
     }
 }

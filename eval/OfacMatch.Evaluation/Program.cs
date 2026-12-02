@@ -97,6 +97,7 @@ var hardRandom = new Random(seed + 1);
 var hardCases = Variations.Harder(sampledIndividuals, sampledEntities, list, 200, hardRandom).ToList();
 var nearMisses = Variations.NearMisses(sampledIndividuals, negatives / 2, hardRandom);
 var threePartNames = Variations.ThreePartNames(negatives / 2, hardRandom, Variations.Development);
+var companyNames = Variations.CompanyNames(negatives / 2, new Random(seed + 2), Variations.Development);
 var setLabel = $"development set (seed {seed})";
 
 if (split == "test")
@@ -112,6 +113,7 @@ if (split == "test")
     hardCases = Variations.Harder(testIndividuals, testEntities, list, 200, testRandom, used).ToList();
     nearMisses = Variations.NearMisses(testIndividuals, negatives / 2, testRandom, Variations.HeldOut);
     threePartNames = Variations.ThreePartNames(negatives / 2, testRandom, Variations.HeldOut);
+    companyNames = Variations.CompanyNames(negatives / 2, new Random(seed + 1002), Variations.HeldOut);
     sampledIndividuals = testIndividuals;
     sampledEntities = testEntities;
     setLabel = $"held-out test set (seed {seed + 1000}, entries and ordinary names not used in development)";
@@ -226,7 +228,8 @@ var configurations = new (string Name, ScoringOptions Options)[]
     ("OFAC FAQ style (higher of the two techniques)", new ScoringOptions { RequireAllPartsForFullName = false }),
     ("Version 0.1.2 behaviour (extra searched parts count as misses)", new ScoringOptions { AllowExtraSearchedParts = false }),
     ("Without the patronymic rule", new ScoringOptions { PatronymicAware = false }),
-    ("Version 2.2.0 behaviour (no given-name equivalents, no patronymic rule)", new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false }),
+    ("Without the common-name rule", new ScoringOptions { CommonPartEntries = 0 }),
+    ("Version 2.2.0 behaviour (none of the 2.3 rules)", new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false, CommonPartEntries = 0 }),
 };
 var thresholds = new[] { 80.0, 85.0, 90.0, 95.0 };
 
@@ -266,6 +269,9 @@ foreach (var (configName, scoring) in configurations)
     var threePartScores = threePartNames.AsParallel()
         .Select(n => screener.Screen(new ScreeningRequest(n) { Type = EntryType.Individual }).FirstOrDefault()?.Score ?? 0.0)
         .ToList();
+    var companyScores = companyNames.AsParallel()
+        .Select(n => screener.Screen(new ScreeningRequest(n) { Type = EntryType.Entity }).FirstOrDefault()?.Score ?? 0.0)
+        .ToList();
 
     report.AppendLine($"## {configName}");
     report.AppendLine();
@@ -287,11 +293,11 @@ foreach (var (configName, scoring) in configurations)
 
     report.AppendLine("### Alert rate on ordinary names");
     report.AppendLine();
-    report.AppendLine("| Threshold | Two-part names with an alert | Three-part names with an alert |");
-    report.AppendLine("|---|---:|---:|");
+    report.AppendLine("| Threshold | Two-part names with an alert | Three-part names with an alert | Company names with an alert |");
+    report.AppendLine("|---|---:|---:|---:|");
     foreach (var t in thresholds)
     {
-        report.AppendLine($"| ≥ {t:0} | {Percent(negativeScores.Count(n => n.Score >= t), negativeScores.Count)} | {Percent(threePartScores.Count(s => s >= t), threePartScores.Count)} |");
+        report.AppendLine($"| ≥ {t:0} | {Percent(negativeScores.Count(n => n.Score >= t), negativeScores.Count)} | {Percent(threePartScores.Count(s => s >= t), threePartScores.Count)} | {Percent(companyScores.Count(s => s >= t), companyScores.Count)} |");
     }
 
     report.AppendLine();
