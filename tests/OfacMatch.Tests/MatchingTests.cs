@@ -172,4 +172,31 @@ public class MatchingTests
 
         Assert.Equal(off.Score, on.Score);
     }
+    [Theory]
+    [InlineData("Romanov Valentin", "ROMANOV, Mikhail Valentinovich")]
+    [InlineData("Kazakova Petra", "KAZAKOVA, Olga Petrovna")]
+    [InlineData("Shevchenko Taras", "SHEVCHENKO, Oleh Tarasovych")]
+    public void A_given_name_does_not_match_a_listed_patronymic(string searched, string listed)
+    {
+        var before = new NameScorer(new ScoringOptions { PatronymicAware = false }).Score(searched, listed);
+        var now = new NameScorer().Score(searched, listed);
+
+        Assert.True(before.Score >= 85, $"before {before.Score}");
+        Assert.True(now.Score < 85, $"now {now.Score}");
+    }
+
+    [Theory]
+    [InlineData("Mikhail Valentinovich Romanov", "ROMANOV, Mikhail Valentinovich")]
+    [InlineData("Mikhail Valentinovch Romanov", "ROMANOV, Mikhail Valentinovich")]
+    [InlineData("Roman Abramovic", "ABRAMOVICH, Roman")]
+    [InlineData("Dobrov Vadim Sergueievitch", "DOBROV, Vadim Sergeevich")]
+    [InlineData("Mikhail Romanov", "ROMANOV, Mikhail Valentinovich")]
+    public void Patronymics_and_surnames_still_match_themselves_with_typos(string searched, string listed)
+    {
+        var before = new NameScorer(new ScoringOptions { PatronymicAware = false }).Score(searched, listed);
+        var now = new NameScorer().Score(searched, listed);
+
+        Assert.Equal(before.Score, now.Score);
+        Assert.True(now.Score >= 85, $"score {now.Score}");
+    }
 }

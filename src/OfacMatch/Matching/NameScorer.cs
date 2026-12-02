@@ -321,7 +321,18 @@ public sealed class NameScorer
     private const double SameNameSimilarity = 0.99;
 
     private double PartSimilarity(NameTokens query, int q, NameTokens listed, int l) =>
-        SameName(query, q, listed, l) ? SameNameSimilarity : JaroWinkler.SimilarityUnchecked(query.Tokens[q], listed.Tokens[l], _options.PrefixBoostThreshold);
+        PatronymicMismatch(query, q, listed, l) ? 0
+        : SameName(query, q, listed, l) ? SameNameSimilarity
+        : JaroWinkler.SimilarityUnchecked(query.Tokens[q], listed.Tokens[l], _options.PrefixBoostThreshold);
+
+    // A patronymic (VALENTINOVICH, "son of Valentin") is not a given name: VALENTIN must not pair
+    // with it, although the two share their first eight letters and their Soundex code. Only when
+    // the lengths differ by a patronymic ending or more, so a misspelt patronymic or surname
+    // (IVANOVCH for IVANOVICH, ABRAMOVIC for ABRAMOVICH) still pairs as before.
+    private bool PatronymicMismatch(NameTokens query, int q, NameTokens listed, int l) =>
+        _options.PatronymicAware
+        && query.Patronymics[q] != listed.Patronymics[l]
+        && Math.Abs(query.Tokens[q].Length - listed.Tokens[l].Length) >= 3;
 
     private bool SameName(NameTokens query, int q, NameTokens listed, int l)
     {
@@ -334,8 +345,9 @@ public sealed class NameScorer
         return group >= 0 && group == listed.Groups[l] && query.Tokens[q] != listed.Tokens[l];
     }
 
-    private static bool SoundsAlike(NameTokens query, int q, NameTokens listed, int l) =>
-        query.Tokens[q].Length > 1 && listed.Tokens[l].Length > 1 && query.Codes[q] == listed.Codes[l];
+    private bool SoundsAlike(NameTokens query, int q, NameTokens listed, int l) =>
+        query.Tokens[q].Length > 1 && listed.Tokens[l].Length > 1 && query.Codes[q] == listed.Codes[l]
+        && !PatronymicMismatch(query, q, listed, l);
 
     private Pair[] ScorePairs(NameTokens query, NameTokens listed, TokenSimilarityCache? cache)
     {
@@ -525,6 +537,13 @@ public sealed class ScoringOptions
     /// </summary>
     public bool UseNameEquivalents { get; set; } = true;
 
+    /// <summary>
+    /// When true (default), a Slavic patronymic (IVANOVICH, PETROVNA, YEVHENIVNA) only pairs with
+    /// another patronymic, so a searched given name such as VALENTIN cannot match a listed
+    /// patronymic such as VALENTINOVICH. Set false for the scores of version 2.2.0 and earlier.
+    /// </summary>
+    public bool PatronymicAware { get; set; } = true;
+
     /// <summary>Minimum part score (0-1) used by <see cref="RequireAllPartsForFullName"/>. Default 0.7.</summary>
     public double MinPartScoreForFullName
     {
@@ -558,6 +577,11 @@ internal sealed class NameTokens
 
     /// <summary>Each part's given-name group in <see cref="NameEquivalents"/>, or -1. Computed on first use.</summary>
     public int[] Groups => _groups ??= Tokens.Select(NameEquivalents.GroupOf).ToArray();
+
+    private bool[]? _patronymics;
+
+    /// <summary>Whether each part looks like a Slavic patronymic (IVANOVICH, PETROVNA). Computed on first use.</summary>
+    public bool[] Patronymics => _patronymics ??= Tokens.Select(Patronymic.IsPatronymic).ToArray();
 
     /// <summary>For a listed name: each part's number in the screener's vocabulary, used by <see cref="TokenSimilarityCache"/>.</summary>
     public int[]? Ids { get; set; }

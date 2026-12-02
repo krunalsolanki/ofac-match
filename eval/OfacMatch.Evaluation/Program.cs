@@ -225,7 +225,8 @@ var configurations = new (string Name, ScoringOptions Options)[]
     ("OfacMatch default", new ScoringOptions()),
     ("OFAC FAQ style (higher of the two techniques)", new ScoringOptions { RequireAllPartsForFullName = false }),
     ("Version 0.1.2 behaviour (extra searched parts count as misses)", new ScoringOptions { AllowExtraSearchedParts = false }),
-    ("Version 2.2.0 behaviour (no given-name equivalents)", new ScoringOptions { UseNameEquivalents = false }),
+    ("Without the patronymic rule", new ScoringOptions { PatronymicAware = false }),
+    ("Version 2.2.0 behaviour (no given-name equivalents, no patronymic rule)", new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false }),
 };
 var thresholds = new[] { 80.0, 85.0, 90.0, 95.0 };
 
