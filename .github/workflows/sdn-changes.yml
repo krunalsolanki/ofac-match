@@ -6,7 +6,8 @@ name: SDN list changes
 # The list itself is kept as a workflow artifact (not in the repository) for the next day's comparison.
 on:
   schedule:
-    - cron: "0 7 * * *" # every day, 07:00 UTC
+    # Every day at 07:17 UTC. Not on the hour: GitHub delays or skips many scheduled runs at :00, when it is busiest.
+    - cron: "17 7 * * *"
   workflow_dispatch:
 
 permissions:
