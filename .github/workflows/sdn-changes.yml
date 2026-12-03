@@ -6,8 +6,11 @@ name: SDN list changes
 # The list itself is kept as a workflow artifact (not in the repository) for the next day's comparison.
 on:
   schedule:
-    # Every day at 07:17 UTC. Not on the hour: GitHub delays or skips many scheduled runs at :00, when it is busiest.
-    - cron: "17 7 * * *"
+    # Twice a day, at 07:17 and 19:17 UTC. GitHub sometimes skips a scheduled run, so the second time covers a
+    # missed one, and 19:17 is after OFAC usually publishes. Both runs compare with the list from the day before,
+    # so the second run only adds changes OFAC published in between. Not on the hour: GitHub delays or skips many
+    # scheduled runs at :00, when it is busiest.
+    - cron: "17 7,19 * * *"
   workflow_dispatch:
 
 permissions:
@@ -47,9 +50,13 @@ jobs:
         id: previous
         env:
           GH_TOKEN: ${{ github.token }}
+        # The last list saved on an earlier day, not today: a second run on the same day then rewrites the
+        # day's summary with all of that day's changes, instead of only those since the morning run.
         run: |
+          today=$(date -u +%Y-%m-%d)
           run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sdn-changes.yml --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            --limit 20 --json databaseId,createdAt \
+            --jq "[.[] | select(.createdAt[0:10] < \"$today\")][0].databaseId // empty")
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
           if [ -z "$run_id" ]; then
             echo "::notice::No earlier list was saved. This run saves this week's list; the first summary comes next week."
