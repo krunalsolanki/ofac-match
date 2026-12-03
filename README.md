@@ -196,6 +196,20 @@ OfacMatch was improved on a development set of names, then frozen and tested onc
 
 Three things stand out in these numbers. Screening on a name alone alerts a lot: at 85, more than a third of ordinary two-part names look like *something* on the list. Date of birth and country are what let a reviewer clear those quickly. Moving the threshold from 85 to 90 cut those alerts by about three quarters while still finding every variation and 98.4% of the harder ones, so the threshold deserves a deliberate choice rather than a default. And since 2.0, a listed two-part name inside a longer searched name scores high, so three-part names alert more often at 85 than in 0.1.2 (10.3% against 3.3%).
 
+**Second held-out test, version 2.3.** Version 2.3 added three name rules: the same given name in another transliteration matches (Serhii and Sergey), a given name no longer matches a patronymic, and matches resting only on common name parts need more agreement. Because the method changed after the first held-out test, it was tested once more on a new held-out set: 600 listed parties and 4,000 ordinary names (including 1,000 company names), none used before, against the SDN list of 1 December 2026 ([results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-2.md)).
+
+| At threshold 85 | Version 2.2.0 | Version 2.3 |
+|---|---:|---:|
+| Variations found (4,254) | 100.0% | 100.0% |
+| Harder variations found (2,161) | 99.6% | 99.3% |
+| Two-part ordinary names that alert | 31.6% | 31.1% |
+| Three-part ordinary names that alert | 8.5% | 8.9% |
+| Ordinary company names that alert | 92.5% | **58.8%** |
+
+The clearest gain is for companies: generic words such as TRADING or HOLDINGS no longer carry a match on their own. For people, the rules change little on this set; on an outside test set of 2,110 Slavic name searches by other researchers, they raised recall from 98.0% to 99.4% and lowered alerts on names not on the list from 31.8% to 25.6%. The cost is small but real: at 85, 0.3 points fewer harder variations were found, and one "middle name left out" case was missed, on names made only of common parts (for example "YU PAO" for "PAO, Yu Liang").
+
+**Known limits.** Screening on a name alone still alerts on many ordinary names, most of them because the name really is common on the list (an exact "Mohammed Khan" should alert). Pass a date of birth or country whenever you have them: they clear most of these alerts. All test sets are synthetic or built by researchers; real, anonymized screening data would be the stronger test.
+
 You can re-run it yourself on the development set:
 
 ```bash
@@ -216,7 +230,8 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | [Compare your screening tool](https://github.com/krunalsolanki/ofac-match/blob/main/docs/vendor-comparison.md) | A 25-row test file to run through any tool, with the answer key |
 | [SDN list changes](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes) | Checked every day: what OFAC added, removed and changed, which entries to rescreen customers against, and the same changes as research data |
 | [Evaluation protocol](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-protocol.md) | How the development and held-out sets are kept apart, and how settings were chosen |
-| [Held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout.md) and [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines-heldout.md) | Results on names never used during development, and against eight standard methods |
+| [Held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout.md) and [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines-heldout.md) | Results on names never used during development, and against eight standard methods (version 2.0) |
+| [Second held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-2.md) | Version 2.3, on a new held-out set with ordinary company names |
 | [Development results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation.md), [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines.md) and [tuning](https://github.com/krunalsolanki/ofac-match/blob/main/docs/tuning.md) | The set used while improving the method |
 | [MCP server](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Mcp/README.md) | Using OfacMatch from AI assistants |
 | [REST API](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md) | Running OfacMatch as a self-hosted HTTP service in Docker |

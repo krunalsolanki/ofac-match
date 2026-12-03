@@ -128,6 +128,31 @@ internal static class Variations
             "Pham", "Le", "Pereira", "Oliveira", "Kelly", "Byrne",
         });
 
+    /// <summary>
+    /// A second held-out vocabulary, for the second held-out test after the method changed
+    /// (version 2.3): names used neither in development nor in the first held-out test, from the
+    /// same mix of cultures.
+    /// </summary>
+    public static readonly NameVocabulary HeldOut2 = new(
+        "second held-out",
+        new[]
+        {
+            "George", "Margaret", "Edward", "Dorothy", "Richard", "Helen", "Steven", "Nancy", "Kevin", "Laura",
+            "Rafael", "Elena", "Javier", "Rosa", "Fernando", "Beatriz", "Pablo", "Marta", "Jun", "Mei", "Takeshi",
+            "Aiko", "Jihoon", "Sora", "Sanjay", "Meera", "Aditya", "Pooja", "Alexei", "Irina", "Nikolai", "Svetlana",
+            "Ali", "Mariam", "Tariq", "Noor", "Mehmet", "Zeynep", "Yaw", "Efua", "Tunde", "Adaeze", "Jean", "Sophie",
+            "Jurgen", "Anke", "Paolo", "Chiara", "Nils", "Sigrid", "Piotr", "Agnieszka", "Duc", "Hoa",
+        },
+        new[]
+        {
+            "Baker", "Adams", "Nelson", "Hill", "Campbell", "Mitchell", "Roberts", "Carter", "Phillips", "Evans",
+            "Morales", "Ortiz", "Gutierrez", "Castillo", "Vargas", "Romero", "Costa", "Almeida", "Lin", "Ito",
+            "Watanabe", "Kang", "Yoon", "Zhou", "Xu", "Rao", "Nair", "Banerjee", "Das", "Sokolov", "Lebedeva",
+            "Morozov", "Zielinski", "Horvat", "Yilmaz", "Demir", "Karimi", "Mansour", "Darwish", "Qureshi",
+            "Mwangi", "Okeke", "Asante", "Diallo", "Wagner", "Hoffmann", "Ricci", "Greco", "Girard", "Fontaine",
+            "Jansen", "Larsen", "Nielsen", "Vu", "Dang", "Walsh", "Ryan",
+        });
+
     public static string Describe(Variation variation) => variation switch
     {
         Variation.Exact => "Exact name",

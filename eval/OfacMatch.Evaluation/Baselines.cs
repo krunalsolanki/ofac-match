@@ -73,6 +73,8 @@ internal static partial class Baselines
         var r = new StringBuilder();
         r.AppendLine("# Baselines and ablations");
         r.AppendLine();
+        r.AppendLine("The OfacMatch rows use a copy of the version 2.2 scorer, which makes the ablations possible. The given-name, patronymic and common-name rules added in version 2.3 are not in this copy; their effect is in the evaluation reports.");
+        r.AppendLine();
         r.AppendLine(header);
         r.AppendLine();
         r.AppendLine("Every method below sees the same normalized name parts (accents removed, upper case, list order turned into natural order, legal forms removed for companies), screens against every primary name and alias of the searched type, and keeps the best-scoring name per entry. Only the comparison differs. Scores are on a 0-100 scale, rounded to one decimal. Baselines compare against every listed name; OfacMatch rows use its first-letter pre-filter unless stated.");
@@ -260,7 +262,8 @@ internal static partial class Baselines
     // be turned off. Before running, the copy is checked against the library on real pairs.
     private static void CheckReimplementation(List<NameData> listed, IReadOnlyList<TestCase> cases, Method copy)
     {
-        var scorer = new NameScorer();
+        // The copy implements the version 2.2 scoring, without the name rules added in 2.3.
+        var scorer = new NameScorer(new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false, CommonPartEntries = 0 });
         var random = new Random(7);
         var checkedPairs = 0;
         // Every 16th case, against random listed names and against all names of its own entry,

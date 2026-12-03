@@ -382,6 +382,7 @@ public sealed class NameScorer
         }
 
         var usedListed = new bool[listed.Count];
+        double listedWeighted = 0;
         for (var i = 0; i < pairs.Length; i++)
         {
             var pair = pairs[i];
@@ -392,19 +393,23 @@ public sealed class NameScorer
 
             assigned[pair.Q] = i;
             usedListed[pair.L] = true;
+            listedWeighted += pair.Score * listed.Tokens[pair.L].Length;
         }
 
         // Common-name rule: when every part that matched strongly is a common name part on the
         // list (KHAN, GARCIA, TRADING), the match is weak evidence on its own. Then a weakly
         // matching part counts as no partner, and more of the listed name must be covered.
+        // (Summed again only then, in the same order, so other scores stay bit-for-bit the same.)
         var common = CommonOnly(listed, assigned, pairs);
-        double listedWeighted = 0;
-        for (var q = 0; q < query.Count; q++)
+        if (common)
         {
-            if (assigned[q] >= 0)
+            listedWeighted = 0;
+            for (var i = 0; i < pairs.Length; i++)
             {
-                var pair = pairs[assigned[q]];
-                listedWeighted += Counted(pair.Score, common) * listed.Tokens[pair.L].Length;
+                if (assigned[pairs[i].Q] == i)
+                {
+                    listedWeighted += Counted(pairs[i].Score, true) * listed.Tokens[pairs[i].L].Length;
+                }
             }
         }
 
