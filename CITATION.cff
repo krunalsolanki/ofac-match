@@ -10,7 +10,10 @@ abstract: >-
   real SDN list with a held-out test on names not used during development:
   at a threshold of 85 it finds all 4,235 realistic variations of listed
   names and 99.6% of 2,160 harder ones, and it is compared with eight
-  standard name-matching methods. It is available as a .NET library, an MCP
+  standard name-matching methods. Version 2.3 adds three name rules and was
+  tested once more on a second held-out set: alerts on ordinary company
+  names at 85 fall from 92.5% to 58.8%, and 99.3% of harder variations are
+  found (99.6% before). It is available as a .NET library, an MCP
   server for AI assistants, and a browser-based demonstration.
 type: software
 authors:

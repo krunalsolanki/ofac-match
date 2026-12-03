@@ -282,7 +282,7 @@ To cite the software itself:
 
 > Solanki, K. *OfacMatch: explainable OFAC sanctions name screening* (software). Zenodo. https://doi.org/10.5281/zenodo.23926803
 
-Both DOIs always point to the latest version; each version also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
+Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. Both DOIs always point to the latest version; each version also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
 
 ## Credits
 
