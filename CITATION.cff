@@ -17,9 +17,9 @@ authors:
   - family-names: Solanki
     given-names: Krunal
     orcid: "https://orcid.org/0009-0008-2350-8196"
-version: 2.2.0
+version: 2.3.0
 doi: 10.5281/zenodo.23926803
-date-released: 2026-12-01
+date-released: 2026-12-03
 license: Apache-2.0
 repository-code: "https://github.com/krunalsolanki/ofac-match"
 url: "https://krunalsolanki.github.io/ofac-match/"

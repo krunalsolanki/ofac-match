@@ -62,12 +62,12 @@ T02 Emily Carter, T05 Robert Miller, T08 Maria Gonzalez Ruiz, T10 Daniel Lee, T1
 
 ## OfacMatch's own result
 
-OfacMatch 2.2.0, default threshold 85, same list:
+OfacMatch 2.3.0, default threshold 85 (checked again on the SDN list of 1 December 2026):
 
 - **Found:** 10 of 10.
 - **Found by identifier:** 5 of 5.
-- **False alerts:** 5 of 10.
+- **False alerts:** 4 of 10 (5 of 10 with version 2.2.0).
   - Maria Gonzalez Ruiz, Daniel Lee and Anna Petrova each matched a listed person with a different birth year, so the web page shows them as "likely a different person".
-  - Blue River Holdings LLC (nearest: RG HOLDINGS LTD, 89) and Rosewood Trading LLC (nearest: ROCKSIDE TRADING, 91, an alias of entry 52053) need review. Company names that share common words such as "Holdings" or "Trading" are a known weakness.
+  - Rosewood Trading LLC (nearest: ROCKSIDE TRADING, 88, an alias of entry 52053) needs review. Blue River Holdings LLC no longer alerts: since version 2.3.0, common words such as "Holdings" or "Trading" do not carry a company match on their own. Company names that share such words still alert more often than person names.
 
 Your tool may well do better on false alerts. That's exactly what this test is meant to show, so please send the numbers either way.
