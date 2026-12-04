@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http;
 using OfacMatch.Data;
 using OfacMatch.Matching;
@@ -89,6 +89,8 @@ public class ValidationTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScreeningOptions { YearOfBirthTolerance = -1 });
         Assert.Throws<ArgumentNullException>(() => new ScreeningOptions { Scoring = null! });
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScoringOptions { CoverageWeight = 1.5 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ScoringOptions { OtherExtraWordPenalty = 1.5 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ScoringOptions { RelaxedGivenNameWeight = -0.1 });
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScoringOptions { PrefixBoostThreshold = -0.1 });
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScoringOptions { MinPartScoreForFullName = double.NaN });
     }

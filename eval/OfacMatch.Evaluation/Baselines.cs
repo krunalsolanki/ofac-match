@@ -262,8 +262,8 @@ internal static partial class Baselines
     // be turned off. Before running, the copy is checked against the library on real pairs.
     private static void CheckReimplementation(List<NameData> listed, IReadOnlyList<TestCase> cases, Method copy)
     {
-        // The copy implements the version 2.2 scoring, without the name rules added in 2.3.
-        var scorer = new NameScorer(new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false, CommonPartEntries = 0 });
+        // The copy implements the version 2.2 scoring, without the name rules added in 2.3 and later.
+        var scorer = new NameScorer(new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false, CommonPartEntries = 0, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false });
         var random = new Random(7);
         var checkedPairs = 0;
         // Every 16th case, against random listed names and against all names of its own entry,

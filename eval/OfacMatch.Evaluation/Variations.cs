@@ -1,4 +1,4 @@
-using OfacMatch.Data;
+﻿using OfacMatch.Data;
 using OfacMatch.Matching;
 
 namespace OfacMatch.Evaluation;
@@ -151,6 +151,30 @@ internal static class Variations
             "Morozov", "Zielinski", "Horvat", "Yilmaz", "Demir", "Karimi", "Mansour", "Darwish", "Qureshi",
             "Mwangi", "Okeke", "Asante", "Diallo", "Wagner", "Hoffmann", "Ricci", "Greco", "Girard", "Fontaine",
             "Jansen", "Larsen", "Nielsen", "Vu", "Dang", "Walsh", "Ryan",
+        });
+
+    /// <summary>
+    /// A third held-out vocabulary, for the third held-out test after the extra-word and exact-surname
+    /// rules: names used in none of the vocabularies above, from the same mix of cultures.
+    /// </summary>
+    public static readonly NameVocabulary HeldOut3 = new(
+        "third held-out",
+        new[]
+        {
+            "Frank", "Betty", "Paul", "Sandra", "Mark", "Donna", "Brian", "Carol", "Gary", "Ruth",
+            "Alejandro", "Paula", "Ricardo", "Teresa", "Sergio", "Lorena", "Emilio", "Silvia", "Hao", "Lan", "Daiki",
+            "Emi", "Minho", "Yuna", "Rahul", "Neha", "Kiran", "Sunita", "Andrei", "Ekaterina", "Boris", "Tatiana",
+            "Khalid", "Samira", "Hamza", "Yasmin", "Emre", "Elif", "Kojo", "Akua", "Babajide", "Nneka", "Antoine",
+            "Margaux", "Stefan", "Ursula", "Matteo", "Alessia", "Sven", "Freya", "Jakub", "Katarzyna", "Quang", "Thu",
+        },
+        new[]
+        {
+            "Turner", "Parker", "Collins", "Edwards", "Stewart", "Morris", "Rogers", "Reed", "Cook", "Morgan",
+            "Navarro", "Ruiz", "Jimenez", "Mendez", "Aguilar", "Herrera", "Medina", "Ferreira", "Ma", "Sun",
+            "Hayashi", "Kobayashi", "Seo", "Han", "Guo", "Pillai", "Menon", "Chatterjee", "Bose", "Fedorov",
+            "Pavlova", "Smirnov", "Lewandowski", "Kovac", "Kaya", "Celik", "Hosseini", "Ibrahim", "Abbas",
+            "Siddiqui", "Kamau", "Eze", "Appiah", "Traore", "Schulz", "Koch", "Colombo", "Marino", "Bernard",
+            "Roux", "Bakker", "Hansen", "Andersen", "Hoang", "Bui", "Doyle", "Quinn",
         });
 
     public static string Describe(Variation variation) => variation switch

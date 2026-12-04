@@ -293,6 +293,16 @@ public sealed class ScreeningMatch
         }
 
         sb.AppendLine($"  Full-name score {NameScore.FullNameScore:0.0}{(NameScore.FullNameCounts ? string.Empty : " (not counted: a name part has no close partner)")}; name-parts score {NameScore.NamePartsScore:0.0}{(NameScore.ScoredFromListedName ? " (scored from the listed name: the search has parts not on the list)" : string.Empty)}");
+        if (NameScore.ExtraWordsPenalized)
+        {
+            sb.AppendLine("  Extra searched words that are not a single middle name lower the score");
+        }
+
+        if (NameScore.GivenNameDiscounted)
+        {
+            sb.AppendLine("  Two or more surname parts match exactly, so a weakly matching given name counts for less");
+        }
+
         foreach (var part in NameScore.Parts)
         {
             sb.AppendLine(part.ListedPart is null
@@ -389,6 +399,14 @@ public sealed class SanctionsScreener
             foreach (var name in _names)
             {
                 name.Tokens.Common = name.Tokens.Tokens.Select(t => counts[t] >= threshold).ToArray();
+            }
+        }
+
+        // The common-name and exact-surname rules need to know which listed parts are the surname.
+        if (_options.Scoring.CommonPartEntries > 0 || _options.Scoring.RelaxGivenNameWhenSurnamesExact)
+        {
+            foreach (var name in _names)
+            {
                 if (name.Entry.Type == EntryType.Individual && name.Raw.IndexOf(',') > 0)
                 {
                     var surname = new HashSet<string>(NameNormalizer.Tokenize(name.Raw.Substring(0, name.Raw.IndexOf(','))), StringComparer.Ordinal);

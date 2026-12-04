@@ -1,4 +1,4 @@
-using OfacMatch.Matching;
+﻿using OfacMatch.Matching;
 
 namespace OfacMatch.Tests;
 
@@ -121,6 +121,73 @@ public class MatchingTests
         Assert.True(score.ScoredFromListedName);
         Assert.True(score.Score >= 85, $"score {score.Score}");
         Assert.True(before.Score < 85, $"score without the rule {before.Score}");
+    }
+
+    [Fact]
+    public void Extra_word_rule_keeps_a_single_extra_middle_name_cheap()
+    {
+        var score = new NameScorer().Score("Milan Jennifer Lukic", "Milan Lukic");
+        var before = new NameScorer(new ScoringOptions { MiddleExtraWordOnly = false }).Score("Milan Jennifer Lukic", "Milan Lukic");
+
+        Assert.True(score.ScoredFromListedName);
+        Assert.False(score.ExtraWordsPenalized);
+        Assert.Equal(before.Score, score.Score);
+        Assert.Equal(95.6, score.Score);
+    }
+
+    [Fact]
+    public void Extra_word_rule_example_from_the_documentation()
+    {
+        // docs/how-scoring-works.md: 8 of 18 searched letters have no partner, at 0.5 instead of 0.1.
+        Assert.Equal(77.8, new NameScorer().Score("Milan Lukic Jennifer", "Milan Lukic").Score);
+        Assert.Equal(95.6, new NameScorer(new ScoringOptions { MiddleExtraWordOnly = false }).Score("Milan Lukic Jennifer", "Milan Lukic").Score);
+    }
+
+    [Theory]
+    [InlineData("Milan Lukic Jennifer")]
+    [InlineData("Jennifer Milan Lukic")]
+    [InlineData("Milan Ana Maria Lukic")]
+    public void Extra_word_rule_penalizes_other_extra_words(string searched)
+    {
+        var score = new NameScorer().Score(searched, "Milan Lukic");
+        var before = new NameScorer(new ScoringOptions { MiddleExtraWordOnly = false }).Score(searched, "Milan Lukic");
+
+        Assert.True(score.ScoredFromListedName);
+        Assert.True(score.ExtraWordsPenalized);
+        Assert.False(before.ExtraWordsPenalized);
+        Assert.True(before.Score >= 85, $"score without the rule {before.Score}");
+        Assert.True(score.Score < 85, $"score {score.Score}");
+    }
+
+    [Fact]
+    public void Extra_word_rule_needs_well_matched_parts_around_the_middle_word()
+    {
+        // LUKAS for LUKIC is not a strong match, so JENNIFER is not treated as a middle name.
+        var score = new NameScorer().Score("Milan Jennifer Lukas", "Milan Lukic");
+
+        Assert.True(score.ExtraWordsPenalized);
+    }
+
+    [Fact]
+    public void Extra_word_and_exact_surname_rules_are_on_by_default()
+    {
+        var options = new ScoringOptions();
+
+        Assert.True(options.MiddleExtraWordOnly);
+        Assert.Equal(0.5, options.OtherExtraWordPenalty);
+        Assert.True(options.RelaxGivenNameWhenSurnamesExact);
+        Assert.Equal(0.4, options.RelaxedGivenNameWeight);
+    }
+
+    [Fact]
+    public void Exact_surname_rule_needs_the_list()
+    {
+        // Without a list the scorer does not know which parts are the surname, so nothing changes.
+        var score = new NameScorer().Score("Memo Navarrete Solis", "Guillermo Navarrete Solis");
+        var off = new NameScorer(new ScoringOptions { RelaxGivenNameWhenSurnamesExact = false }).Score("Memo Navarrete Solis", "Guillermo Navarrete Solis");
+
+        Assert.False(score.GivenNameDiscounted);
+        Assert.Equal(off.Score, score.Score);
     }
 
     [Theory]

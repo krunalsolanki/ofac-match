@@ -48,8 +48,11 @@ public sealed class PartMatch
 /// <summary>The result of comparing two names, with the evidence behind the score.</summary>
 public sealed class NameScore
 {
-    internal NameScore(double fullNameScore, double namePartsScore, bool fullNameCounts, IReadOnlyList<PartMatch> parts, bool scoredFromListedName = false)
+    internal NameScore(double fullNameScore, double namePartsScore, bool fullNameCounts, IReadOnlyList<PartMatch> parts, bool scoredFromListedName = false,
+        bool extraWordsPenalized = false, bool givenNameDiscounted = false)
     {
+        ExtraWordsPenalized = extraWordsPenalized;
+        GivenNameDiscounted = givenNameDiscounted;
         FullNameScore = fullNameScore;
         NamePartsScore = namePartsScore;
         FullNameCounts = fullNameCounts;
@@ -63,6 +66,19 @@ public sealed class NameScore
     /// reduced for the extra parts (see <see cref="ScoringOptions.AllowExtraSearchedParts"/>).
     /// </summary>
     public bool ScoredFromListedName { get; }
+
+    /// <summary>
+    /// True when the name-parts score was taken from the listed name's side and the searched name has
+    /// words with no partner that are not a single extra middle name, so they cost
+    /// <see cref="ScoringOptions.OtherExtraWordPenalty"/> (see <see cref="ScoringOptions.MiddleExtraWordOnly"/>).
+    /// </summary>
+    public bool ExtraWordsPenalized { get; }
+
+    /// <summary>
+    /// True when two or more parts of the listed surname matched exactly, so a searched part that matched
+    /// a listed given name only weakly counted for less (see <see cref="ScoringOptions.RelaxGivenNameWhenSurnamesExact"/>).
+    /// </summary>
+    public bool GivenNameDiscounted { get; }
 
     /// <summary>Whole-name Jaro-Winkler similarity on a 0-100 scale.</summary>
     public double FullNameScore { get; }
@@ -140,7 +156,7 @@ public sealed class NameScorer
         }
 
         var pairs = ScorePairs(query, listed, cache);
-        var (partsScore, assigned, fromListed) = ScoreParts(query, listed, pairs);
+        var (partsScore, assigned, fromListed, extraPenalized, givenDiscounted) = ScoreParts(query, listed, pairs);
 
         // A shared first name gives two different people a high whole-name score
         // ("JOHN SMITH" vs "JOHN NUMBI"), so by default the whole-name score only
@@ -185,7 +201,7 @@ public sealed class NameScorer
             }
         }
 
-        return new NameScore(full, roundedParts, fullNameCounts, parts, fromListed);
+        return new NameScore(full, roundedParts, fullNameCounts, parts, fromListed, fromListed && extraPenalized, !fromListed && givenDiscounted);
     }
 
     /// <summary>
@@ -195,7 +211,7 @@ public sealed class NameScorer
     /// </summary>
     private bool CannotReach(NameTokens query, NameTokens listed, double minScore, TokenSimilarityCache? cache)
     {
-        if (!_options.RequireAllPartsForFullName)
+        if (!_options.RequireAllPartsForFullName || ExactSurnamesPossible(query, listed))
         {
             return false;
         }
@@ -371,7 +387,7 @@ public sealed class NameScorer
 
     private static readonly Comparison<Pair> ByScoreDescending = (x, y) => y.Score.CompareTo(x.Score);
 
-    private (double Score, int[] Assigned, bool FromListed) ScoreParts(NameTokens query, NameTokens listed, Pair[] pairs)
+    private (double Score, int[] Assigned, bool FromListed, bool ExtraPenalized, bool GivenDiscounted) ScoreParts(NameTokens query, NameTokens listed, Pair[] pairs)
     {
         // Pair parts greedily from the best pair down, so each listed part is used at most once.
         // assigned[q] is the index in pairs of the pair chosen for searched part q, or -1.
@@ -414,14 +430,25 @@ public sealed class NameScorer
         }
 
         double weighted = 0, totalWeight = 0;
+        var relaxGivenName = !common && ExactSurnames(query, listed, assigned, pairs);
+        var givenDiscounted = false;
         for (var q = 0; q < query.Count; q++)
         {
             var partScore = assigned[q] >= 0 ? Counted(pairs[assigned[q]].Score, common) : 0;
             double weight = query.Tokens[q].Length;
+            if (relaxGivenName && WeakGivenName(listed, assigned[q], pairs))
+            {
+                weight *= _options.RelaxedGivenNameWeight;
+                givenDiscounted = true;
+            }
+
             weighted += partScore * weight;
             totalWeight += weight;
         }
 
+        // totalWeight above may be reduced by the exact-surname rule; the extra-part rule below
+        // measures unpaired letters against all searched letters.
+        double searchedLetters = relaxGivenName ? query.TotalLength : totalWeight;
         var composite = weighted / totalWeight;
 
         // Small nudge toward listed names that are fully covered, so "John Michael Doe"
@@ -447,22 +474,38 @@ public sealed class NameScorer
         if (_options.AllowExtraSearchedParts && listed.Count >= 2 && query.Count > listed.Count)
         {
             double unpaired = 0;
+            var unpairedParts = 0;
+            var lastUnpaired = -1;
             for (var q = 0; q < query.Count; q++)
             {
                 if (assigned[q] < 0)
                 {
                     unpaired += query.Tokens[q].Length;
+                    unpairedParts++;
+                    lastUnpaired = q;
                 }
             }
 
-            var fromListed = (listedWeighted / listed.TotalLength) * (1 - (_options.ExtraPartPenalty * unpaired / totalWeight));
+            double fromListed;
+            var extraPenalized = _options.MiddleExtraWordOnly && !(unpairedParts == 1 && MiddleExtraWord(query, lastUnpaired, assigned, pairs));
+            if (extraPenalized)
+            {
+                // Extra-word rule: only one extra word between a well-matched first part and a
+                // well-matched last part is cheap (an extra middle name). Any other searched word
+                // with no partner, or more than one, costs OtherExtraWordPenalty per letter.
+                fromListed = (listedWeighted / listed.TotalLength) * (1 - (_options.OtherExtraWordPenalty * unpaired / searchedLetters));
+            }
+            else
+            {
+                fromListed = (listedWeighted / listed.TotalLength) * (1 - (_options.ExtraPartPenalty * unpaired / searchedLetters));
+            }
             if (fromListed > score)
             {
-                return (fromListed, assigned, true);
+                return (fromListed, assigned, true, extraPenalized, false);
             }
         }
 
-        return (score, assigned, false);
+        return (score, assigned, false, false, givenDiscounted);
     }
 
     // Part score at or above which a part counts as a strong match for the common-name rule.
@@ -509,6 +552,64 @@ public sealed class NameScorer
     private double Counted(double pairScore, bool common) =>
         common && pairScore < _options.CommonPartWeakFloor ? 0 : pairScore;
 
+    // Extra-word rule: the one unpaired searched part q sits between the first and the last searched
+    // parts, and both of those paired strongly (a given name and a surname that match well).
+    private static bool MiddleExtraWord(NameTokens query, int q, int[] assigned, Pair[] pairs)
+    {
+        var last = query.Count - 1;
+        return q > 0 && q < last
+            && assigned[0] >= 0 && pairs[assigned[0]].Score >= StrongPartScore
+            && assigned[last] >= 0 && pairs[assigned[last]].Score >= StrongPartScore;
+    }
+
+    // Exact-surname rule: two or more parts of the listed surname (the part before the comma on the
+    // list) paired with a searched part spelt exactly the same.
+    private bool ExactSurnames(NameTokens query, NameTokens listed, int[] assigned, Pair[] pairs)
+    {
+        if (!_options.RelaxGivenNameWhenSurnamesExact || listed.Surname is not { } surname)
+        {
+            return false;
+        }
+
+        var exact = 0;
+        for (var q = 0; q < assigned.Length; q++)
+        {
+            if (assigned[q] >= 0 && surname[pairs[assigned[q]].L]
+                && string.Equals(query.Tokens[q], listed.Tokens[pairs[assigned[q]].L], StringComparison.Ordinal))
+            {
+                exact++;
+            }
+        }
+
+        return exact >= 2;
+    }
+
+    // A searched part paired weakly (below MinPartScoreForFullName) with a listed part that is not
+    // part of the surname: a given name given differently, such as a nickname.
+    private bool WeakGivenName(NameTokens listed, int index, Pair[] pairs) =>
+        index >= 0 && !listed.Surname![pairs[index].L] && pairs[index].Score < _options.MinPartScoreForFullName;
+
+    // Cheap check, before pairing, whether the exact-surname rule could apply; if so the quick
+    // upper bound is not used, because the rule can raise the score above it.
+    private bool ExactSurnamesPossible(NameTokens query, NameTokens listed)
+    {
+        if (!_options.RelaxGivenNameWhenSurnamesExact || listed.Surname is not { } surname)
+        {
+            return false;
+        }
+
+        var exact = 0;
+        for (var l = 0; l < listed.Count; l++)
+        {
+            if (surname[l] && Array.IndexOf(query.Tokens, listed.Tokens[l]) >= 0)
+            {
+                exact++;
+            }
+        }
+
+        return exact >= 2;
+    }
+
 
     private readonly struct Pair
     {
@@ -545,6 +646,8 @@ public sealed class ScoringOptions
     private double _commonPartWeakFloor = 0.85;
     private double _commonPartCoverageWeight = 0.7;
     private double _extraPartPenalty = 0.1;
+    private double _otherExtraWordPenalty = 0.5;
+    private double _relaxedGivenNameWeight = 0.4;
 
     /// <summary>
     /// Jaro score (0-1) above which the Jaro-Winkler prefix bonus applies. Winkler's original
@@ -592,6 +695,48 @@ public sealed class ScoringOptions
     {
         get => _extraPartPenalty;
         set => _extraPartPenalty = Guard.InRange(value, 0, 1, nameof(value));
+    }
+
+    /// <summary>
+    /// Extra-word rule. When true, the light <see cref="ExtraPartPenalty"/> applies only to a single extra
+    /// searched word in the middle, between a first and a last searched part that both match a listed
+    /// part well (an extra middle name, such as "MILAN JENNIFER LUKIC" for "LUKIC, Milan"). Any other
+    /// searched word with no partner, and every one when there are two or more, costs
+    /// <see cref="OtherExtraWordPenalty"/> instead. Default true; false gives the scores of version 2.3.0.
+    /// "Well" means a part score of at least 0.92.
+    /// </summary>
+    public bool MiddleExtraWordOnly { get; set; } = true;
+
+    /// <summary>
+    /// Used by <see cref="MiddleExtraWordOnly"/>: how much each letter of a searched word with no partner
+    /// costs, other than a single extra middle name, relative to a letter that failed to match (0-1).
+    /// 1 counts such words as fully missed, as a length-weighted average over the searched words does.
+    /// Default 0.5, chosen on the development set by the rule in docs/evaluation-protocol.md.
+    /// </summary>
+    public double OtherExtraWordPenalty
+    {
+        get => _otherExtraWordPenalty;
+        set => _otherExtraWordPenalty = Guard.InRange(value, 0, 1, nameof(value));
+    }
+
+    /// <summary>
+    /// Exact-surname rule, used when screening against a list. When true, and two or more parts of a
+    /// listed individual's surname (the part before the comma on the list) are matched by searched
+    /// parts spelt exactly the same, a searched part that matches a listed given name only weakly
+    /// (a nickname such as "LALO" for "Eduardo") counts for <see cref="RelaxedGivenNameWeight"/> of
+    /// its letters. Not applied when the common-name rule applies. Default true; false gives the scores
+    /// of version 2.3.0. The rule needs the list, so it applies when screening, not in <see cref="NameScorer"/> on its own.
+    /// </summary>
+    public bool RelaxGivenNameWhenSurnamesExact { get; set; } = true;
+
+    /// <summary>
+    /// Used by <see cref="RelaxGivenNameWhenSurnamesExact"/>: the weight (0-1) of a weakly matched given name,
+    /// relative to its letters. Default 0.4, chosen on the development set by the rule in docs/evaluation-protocol.md.
+    /// </summary>
+    public double RelaxedGivenNameWeight
+    {
+        get => _relaxedGivenNameWeight;
+        set => _relaxedGivenNameWeight = Guard.InRange(value, 0, 1, nameof(value));
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 using OfacMatch.Screening;
@@ -195,5 +195,40 @@ public class ScreenerTests
         var expected = Assert.Single(before.Screen("Horytskyi Dmytro"), m => m.Entry.Id == 900);
         var actual = Assert.Single(now.Screen("Horytskyi Dmytro"), m => m.Entry.Id == 900);
         Assert.Equal(expected.Score, actual.Score);
+    }
+
+    private static SanctionsList SurnameList() =>
+        SanctionsList.Load(new StringReader(
+            "950,\"NAVARRETE SOLIS, Guillermo\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"
+            + "951,\"PRADO, Guillermo\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a"));
+
+    [Fact]
+    public void A_nickname_with_two_exact_surname_parts_is_found()
+    {
+        var list = SurnameList();
+        var before = new SanctionsScreener(list, new ScreeningOptions { Scoring = new ScoringOptions { RelaxGivenNameWhenSurnamesExact = false } });
+        var now = new SanctionsScreener(list);
+
+        Assert.DoesNotContain(before.Screen("Memo Navarrete Solis"), m => m.Entry.Id == 950);
+        var match = Assert.Single(now.Screen("Memo Navarrete Solis"), m => m.Entry.Id == 950);
+        Assert.True(match.NameScore.GivenNameDiscounted);
+        Assert.Contains("surname parts match exactly", match.Explain());
+    }
+
+    [Fact]
+    public void The_exact_surname_rule_needs_two_exact_surname_parts()
+    {
+        var list = SurnameList();
+        var before = new SanctionsScreener(list, new ScreeningOptions { MinScore = 50, Scoring = new ScoringOptions { RelaxGivenNameWhenSurnamesExact = false } });
+        var now = new SanctionsScreener(list, new ScreeningOptions { MinScore = 50 });
+
+        // One exact surname part (PRADO) or a misspelt one (SOLIZ) is not enough: the scores are those of version 2.3.0.
+        foreach (var (name, id) in new[] { ("Memo Prado", 951), ("Memo Navarrete Soliz", 950) })
+        {
+            var expected = Assert.Single(before.Screen(name), m => m.Entry.Id == id);
+            var actual = Assert.Single(now.Screen(name), m => m.Entry.Id == id);
+            Assert.False(actual.NameScore.GivenNameDiscounted);
+            Assert.Equal(expected.Score, actual.Score);
+        }
     }
 }
