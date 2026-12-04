@@ -62,7 +62,7 @@ T02 Emily Carter, T05 Robert Miller, T08 Maria Gonzalez Ruiz, T10 Daniel Lee, T1
 
 ## OfacMatch's own result
 
-OfacMatch 2.3.0, default threshold 85 (checked again on the SDN list of 1 December 2026):
+OfacMatch 2.4.0, default threshold 85 (checked again on the SDN list of 1 December 2026; the result is the same as with 2.3.0):
 
 - **Found:** 10 of 10.
 - **Found by identifier:** 5 of 5.

@@ -1,4 +1,4 @@
-﻿using OfacMatch.Matching;
+using OfacMatch.Matching;
 
 namespace OfacMatch.Tests;
 

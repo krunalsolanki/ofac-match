@@ -22,8 +22,7 @@ OfacMatch is meant for that second group, and for .NET developers who need scree
 |---|---|---|
 | [OFAC Sanctions List Search](https://sanctionssearch.ofac.treas.gov/) | Official and free | One search at a time by hand; OFAC says it isn't meant for automated use; no explanation of scores |
 | Commercial screening platforms and APIs | Many lists, case management, support | Paid per search or seat; customer data goes to a third party; scoring is often not disclosed |
-| [OpenSanctions](https://www.opensanctions.org/) | Broad data across many countries, plus matching | A separate service to run or call; check its licence for business use |
-| [Sanctions.Net](https://github.com/IsraelIyonsi/Sanctions.NET) | .NET library covering OFAC, UN and EU lists | Different focus; I haven't benchmarked it |
+| Open-source screening libraries and services | Free; some cover many lists | Different focus and scoring; test them on your own names |
 | **OfacMatch** | Explained scores, screening by listed email, phone, website and crypto address, published evaluation with a held-out test and comparison with standard methods, follows OFAC's described method, runs in-process on old and new .NET, also as a browser page, REST API, Python client and MCP server | OFAC's SDN list only for now; no case management; see [what it doesn't cover](compliance-notes.md#what-ofacmatch-does-not-cover) |
 
 OfacMatch is a component, not a compliance platform. It fits best when you want OFAC name screening you can see into and test, inside your own .NET application.

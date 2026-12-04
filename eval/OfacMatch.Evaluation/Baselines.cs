@@ -210,8 +210,8 @@ internal static partial class Baselines
             new("Exact match", "100 if the normalized names are identical, otherwise 0.", (q, l) => q.Joined == l.Joined ? 100 : 0),
             new("Levenshtein", "1 minus edit distance divided by the longer length, whole name.", (q, l) => Levenshtein(q.Joined, l.Joined)),
             new("Jaro-Winkler", "Jaro-Winkler similarity of the whole names (OFAC's Technique 1 alone).", (q, l) => JaroWinkler.Similarity(q.Joined, l.Joined)),
-            new("Token sort ratio", "Indel similarity after sorting the name parts alphabetically, as in RapidFuzz's token_sort_ratio.", (q, l) => Indel(q.Sorted, l.Sorted)),
-            new("Token set ratio", "RapidFuzz's token_set_ratio: 100 when one name's parts are a subset of the other's, otherwise the best Indel similarity of the shared and differing parts.", TokenSet),
+            new("Token sort ratio", "Indel similarity after sorting the name parts alphabetically.", (q, l) => Indel(q.Sorted, l.Sorted)),
+            new("Token set ratio", "100 when one name's parts are a subset of the other's, otherwise the best Indel similarity of the shared and differing parts.", TokenSet),
             new("Soundex parts", "Share of searched parts that pair one-to-one with a listed part of the same Soundex code.", SoundexParts),
             new("Monge-Elkan (Jaro-Winkler)", "Mean, over searched parts, of the best Jaro-Winkler similarity with any listed part.", MongeElkan),
             new("Trigram TF-IDF cosine", "Cosine similarity of character-trigram TF-IDF vectors, with IDF from all listed names.", (q, l) => Cosine(q.Vector!.Value, l.Vector!.Value)),
@@ -410,7 +410,7 @@ internal static partial class Baselines
         return 1 - (double)prev[b.Length] / Math.Max(a.Length, b.Length);
     }
 
-    // Normalized Indel similarity (insertions and deletions only), as RapidFuzz's ratio.
+    // Normalized Indel similarity (insertions and deletions only).
     private static double Indel(string a, string b)
     {
         if (a.Length + b.Length == 0)

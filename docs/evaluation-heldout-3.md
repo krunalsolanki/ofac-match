@@ -1,11 +1,11 @@
 # Third held-out test: the extra-word and exact-surname rules
 
-This page reports one run of a new, third held-out test set, made after two scoring rules were added and their settings were chosen on the development set. The rules come from the [comparison with Moov Watchman](watchman-comparison.md). Both held-out sets used before had already been used, so neither could test these rules fairly. The rules of the [evaluation protocol](evaluation-protocol.md) were followed: the candidates and the way to choose between them were written down before any candidate was run, the settings were chosen on the development set only ([tuning](tuning-extra-word-and-surname.md)), and the third set was run once, after the method was frozen.
+This page reports one run of a new, third held-out test set, made after two scoring rules were added and their settings were chosen on the development set. Both held-out sets used before had already been used, so neither could test these rules fairly. The rules of the [evaluation protocol](evaluation-protocol.md) were followed: the candidates and the way to choose between them were written down before any candidate was run, the settings were chosen on the development set only ([tuning](tuning-extra-word-and-surname.md)), and the third set was run once, after the method was frozen.
 
 ## The two rules
 
 - **Extra-word rule** (`ScoringOptions.MiddleExtraWordOnly`, `OtherExtraWordPenalty` 0.5). Since version 2.0, a searched word with no partner on the listed name has cost very little (0.1 per letter), so that an extra middle name is still found. That also made ordinary three-part names alert often. Now only one extra word between a first and a last searched word that both match well keeps the light penalty. Any other extra word, and every extra word when there are two or more, costs 0.5 per letter.
-- **Exact-surname rule** (`ScoringOptions.RelaxGivenNameWhenSurnamesExact`, `RelaxedGivenNameWeight` 0.4). When two or more parts of a listed person's surname are matched by searched parts spelt exactly the same, a searched part that matches a listed given name only weakly counts for 0.4 of its letters. This is how Watchman finds "LALO MENDOZA ROBLES" for "MENDOZA ROBLES, Eduardo" without a nickname dictionary. It applies only when screening against a list, and not when the common-name rule applies.
+- **Exact-surname rule** (`ScoringOptions.RelaxGivenNameWhenSurnamesExact`, `RelaxedGivenNameWeight` 0.4). When two or more parts of a listed person's surname are matched by searched parts spelt exactly the same, a searched part that matches a listed given name only weakly counts for 0.4 of its letters. This finds cases such as "LALO MENDOZA ROBLES" for "MENDOZA ROBLES, Eduardo" without a nickname dictionary. It applies only when screening against a list, and not when the common-name rule applies.
 
 ## The third held-out set
 
@@ -13,7 +13,7 @@ This page reports one run of a new, third held-out test set, made after two scor
 - 400 individuals and 200 entities used in none of the earlier sets (development, first and second held-out sets, including their nickname cases). From them, 4,233 variations and 2,169 harder variations.
 - A fourth vocabulary of 54 first names and 57 surnames, used in none of the earlier sets, from the same mix of cultures. From it, 2,000 two-part and 1,000 three-part ordinary names, 1,000 near-miss names (listed first names with surnames from this vocabulary) and 1,000 ordinary company names.
 - The method was frozen before the run. Nothing was committed, as the changes are not yet released; the frozen state is commit `a10d40d` plus the working-tree changes, with `src/OfacMatch/Matching/NameScorer.cs` at SHA-256 `1b0e949716cd0c31ad4ddbdc67f8d3f558e3ed3ca9914bd1f08bc3048544c92f` and `src/OfacMatch/Screening/SanctionsScreener.cs` at `7bdd4b6fc58afa5eb31643ccf1de7689a2e0617e5938c1345485f38a63596f34`.
-- Runs were made on 3 Dec 2026. Watchman was not run on this set, because it has to be started by hand.
+- Runs were made on 3 Dec 2026.
 
 ## Summary
 
@@ -26,10 +26,9 @@ This page reports one run of a new, third held-out test set, made after two scor
 
 ## What these results do not show
 
-- **They do not show that OfacMatch now matches Watchman on three-part names.** On the second held-out set, at the alert rate OfacMatch had at 85, Watchman alerted on 0.9% of three-part names. Watchman was not run on the third set, so the two cannot be compared directly.
 - **Some three-part names still alert by design.** An ordinary name such as a listed two-part name with a middle name added in between has the same shape as a real extra middle name, and the rule keeps those cheap on purpose.
 - **The exact-surname rule has a risk that this test barely measures.** Near-miss names here have one surname, so the rule cannot apply to them. The real risk is an ordinary person who shares two surnames with a listed person but has a different given name, which is common in Spanish and Portuguese names. On this set, three-part alerts did not rise, but the test has few such names. The common-name rule stops the exact-surname rule when the surnames are common on the list.
-- **The test data comes from OfacMatch's author**, as for the earlier sets. The variations and the nickname cases follow the same generator, so the limits listed in [the protocol](evaluation-protocol.md#limits) and in [the Watchman comparison](watchman-comparison.md#limits-of-this-test) still apply.
+- **The test data comes from OfacMatch's author**, as for the earlier sets. The variations and the nickname cases follow the same generator, so the limits listed in [the protocol](evaluation-protocol.md#limits) still apply.
 
 ## Results: the rules on and off
 

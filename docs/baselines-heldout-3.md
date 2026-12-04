@@ -11,8 +11,8 @@ Methods:
 - **Exact match:** 100 if the normalized names are identical, otherwise 0.
 - **Levenshtein:** 1 minus edit distance divided by the longer length, whole name.
 - **Jaro-Winkler:** Jaro-Winkler similarity of the whole names (OFAC's Technique 1 alone).
-- **Token sort ratio:** Indel similarity after sorting the name parts alphabetically, as in RapidFuzz's token_sort_ratio.
-- **Token set ratio:** RapidFuzz's token_set_ratio: 100 when one name's parts are a subset of the other's, otherwise the best Indel similarity of the shared and differing parts.
+- **Token sort ratio:** Indel similarity after sorting the name parts alphabetically.
+- **Token set ratio:** 100 when one name's parts are a subset of the other's, otherwise the best Indel similarity of the shared and differing parts.
 - **Soundex parts:** Share of searched parts that pair one-to-one with a listed part of the same Soundex code.
 - **Monge-Elkan (Jaro-Winkler):** Mean, over searched parts, of the best Jaro-Winkler similarity with any listed part.
 - **Trigram TF-IDF cosine:** Cosine similarity of character-trigram TF-IDF vectors, with IDF from all listed names.

@@ -2,9 +2,9 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.4.0] - 2026-12-03
 
-**Scores change.** Two name rules, taken from a comparison with Moov Watchman ([docs/watchman-comparison.md](docs/watchman-comparison.md)), are on by default. Each has a setting that gives the 2.3.0 scores back. The settings were chosen on the development set ([tuning](docs/tuning-extra-word-and-surname.md)), and the rules were then measured once on a new, third held-out test set (600 listed parties and 5,000 ordinary names never used before, SDN list of 1 Dec 2026; [results](docs/evaluation-heldout-3.md)). At threshold 85, compared with 2.3.0 on the same set: ordinary three-part names alerting **2.6% (9.9%)**, ordinary company names alerting **45.7% (61.1%)**, two-part names 35.3% (35.3%), near-miss names 42.3% (42.3%), variations found 99.9% (100.0%), harder variations found 99.6% (99.7%), nicknames found 98.5% (98.0%).
+**Scores change.** Two new name rules are on by default. Each has a setting that gives the 2.3.0 scores back. The settings were chosen on the development set ([tuning](docs/tuning-extra-word-and-surname.md)), and the rules were then measured once on a new, third held-out test set (600 listed parties and 5,000 ordinary names never used before, SDN list of 1 Dec 2026; [results](docs/evaluation-heldout-3.md)). At threshold 85, compared with 2.3.0 on the same set: ordinary three-part names alerting **2.6% (9.9%)**, ordinary company names alerting **45.7% (61.1%)**, two-part names 35.3% (35.3%), near-miss names 42.3% (42.3%), variations found 99.9% (100.0%), harder variations found 99.6% (99.7%), nicknames found 98.5% (98.0%).
 
 ### Changed
 

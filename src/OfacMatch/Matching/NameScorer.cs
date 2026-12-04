@@ -651,7 +651,7 @@ public sealed class ScoringOptions
 
     /// <summary>
     /// Jaro score (0-1) above which the Jaro-Winkler prefix bonus applies. Winkler's original
-    /// definition uses 0.7 (the default). OpenSanctions reported that OFAC's scores are
+    /// definition uses 0.7 (the default). Others have reported that OFAC's scores are
     /// reproduced more closely when the bonus is always applied; set 0 to try that.
     /// </summary>
     public double PrefixBoostThreshold

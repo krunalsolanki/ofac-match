@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 using OfacMatch.Screening;

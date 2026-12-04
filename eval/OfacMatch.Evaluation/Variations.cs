@@ -1,4 +1,4 @@
-﻿using OfacMatch.Data;
+using OfacMatch.Data;
 using OfacMatch.Matching;
 
 namespace OfacMatch.Evaluation;
