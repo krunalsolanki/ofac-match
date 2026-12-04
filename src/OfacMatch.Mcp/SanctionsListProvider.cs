@@ -18,6 +18,12 @@ public sealed class ListSettings
     /// <summary>OFACMATCH_REFRESH_HOURS: how old the cached list may get before it is downloaded again. Default 24.</summary>
     public double RefreshHours { get; init; } = 24;
 
+    /// <summary>OFACMATCH_NON_SDN_LISTS: "true" to also load OFAC's non-SDN Consolidated Sanctions List. Default false.</summary>
+    public bool IncludeNonSdnLists { get; init; }
+
+    /// <summary>OFACMATCH_WEAK_ALIASES: "true" to screen the aliases OFAC marks as weak. Default false.</summary>
+    public bool ScreenWeakAliases { get; init; }
+
     private const double MaxRefreshHours = 24 * 365;
 
     public static ListSettings FromEnvironment()
@@ -29,8 +35,14 @@ public sealed class ListSettings
             CacheDirectory = NullIfEmpty(Environment.GetEnvironmentVariable("OFACMATCH_CACHE_DIR")) ?? DefaultCacheDirectory(),
             // Capped at a year so a huge value can't overflow TimeSpan.FromHours.
             RefreshHours = double.TryParse(refresh, NumberStyles.Float, CultureInfo.InvariantCulture, out var hours) && hours > 0 && hours <= MaxRefreshHours ? hours : 24,
+            IncludeNonSdnLists = IsTrue(Environment.GetEnvironmentVariable("OFACMATCH_NON_SDN_LISTS")),
+            ScreenWeakAliases = IsTrue(Environment.GetEnvironmentVariable("OFACMATCH_WEAK_ALIASES")),
         };
     }
+
+    // An unfilled client placeholder such as "${user_config.weak_aliases}" counts as not set.
+    private static bool IsTrue(string? value) =>
+        NullIfEmpty(value) is string text && (text.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) || text.Trim() == "1");
 
     private static string DefaultCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OfacMatch", "sdn");
@@ -103,27 +115,36 @@ public sealed class SanctionsListProvider : IDisposable
         if (_settings.DataDirectory is string folder)
         {
             _logger.LogInformation("Loading the SDN list from {Folder}", folder);
-            return Index(SanctionsList.LoadFromDirectory(folder), FileDate(folder), $"local folder {folder}");
+            return Index(SanctionsList.LoadFromDirectory(folder, _settings.IncludeNonSdnLists), FileDate(folder), $"local folder {folder}");
         }
 
         var cache = _settings.CacheDirectory;
-        if (File.Exists(Path.Combine(cache, "SDN.CSV")) && DateTime.UtcNow - FileDate(cache) < TimeSpan.FromHours(_settings.RefreshHours))
+        if (File.Exists(Path.Combine(cache, "SDN.CSV"))
+            && (!_settings.IncludeNonSdnLists || File.Exists(Path.Combine(cache, "CONS_PRIM.CSV")))
+            && DateTime.UtcNow - FileDate(cache) < TimeSpan.FromHours(_settings.RefreshHours))
         {
             _logger.LogInformation("Loading the cached SDN list from {Folder}", cache);
-            return Index(SanctionsList.LoadFromDirectory(cache), FileDate(cache), "OFAC Sanctions List Service (cached)");
+            return Index(SanctionsList.LoadFromDirectory(cache, _settings.IncludeNonSdnLists), FileDate(cache), "OFAC Sanctions List Service (cached)");
         }
 
         _logger.LogInformation("Downloading the SDN list from OFAC into {Folder}", cache);
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        var list = await SanctionsList.DownloadAsync(http, cache, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var list = await SanctionsList.DownloadAsync(http, _settings.IncludeNonSdnLists, cache, cancellationToken: cancellationToken).ConfigureAwait(false);
         return Index(list, DateTime.UtcNow, "OFAC Sanctions List Service");
     }
 
-    private static Loaded Index(SanctionsList list, DateTime filesDate, string source) =>
-        new(list, new SanctionsScreener(list, new ScreeningOptions()), filesDate, source);
+    private Loaded Index(SanctionsList list, DateTime filesDate, string source) =>
+        new(list, new SanctionsScreener(list, new ScreeningOptions { ScreenWeakAliases = _settings.ScreenWeakAliases }), filesDate, source)
+        {
+            ScreensWeakAliases = _settings.ScreenWeakAliases,
+        };
 
     private static DateTime FileDate(string folder) => File.GetLastWriteTimeUtc(Path.Combine(folder, "SDN.CSV"));
 
     /// <summary>A loaded list with its screener; each tool call sets its own threshold.</summary>
-    public sealed record Loaded(SanctionsList List, SanctionsScreener Screener, DateTime FilesDate, string Source);
+    public sealed record Loaded(SanctionsList List, SanctionsScreener Screener, DateTime FilesDate, string Source)
+    {
+        /// <summary>Whether weak aliases are screened.</summary>
+        public bool ScreensWeakAliases { get; init; }
+    }
 }

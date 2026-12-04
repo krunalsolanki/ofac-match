@@ -4,8 +4,9 @@ using System.Text;
 namespace OfacMatch.Data;
 
 /// <summary>
-/// The OFAC SDN list loaded into memory. Load it from OFAC's legacy flat files
-/// (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV) on disk, from streams, or straight from OFAC's
+/// The OFAC SDN list loaded into memory, optionally with OFAC's non-SDN Consolidated Sanctions List. Load it from
+/// OFAC's legacy flat files (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV, and for the non-SDN lists CONS_PRIM.CSV,
+/// CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV) on disk, from streams, or straight from OFAC's
 /// Sanctions List Service.
 /// </summary>
 public sealed class SanctionsList
@@ -15,19 +16,29 @@ public sealed class SanctionsList
 
     private const string CommentsFile = "SDN_COMMENTS.CSV";
 
+    // OFAC's non-SDN Consolidated Sanctions List, in the same layout as the SDN files.
+    private static readonly string[] ConsolidatedFiles = { "CONS_PRIM.CSV", "CONS_ALT.CSV", "CONS_ADD.CSV", "CONS_COMMENTS.CSV" };
+
     /// <summary>User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own.</summary>
     public const string UserAgent = "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)";
 
-    private SanctionsList(IReadOnlyList<SanctionsEntry> entries, DateTimeOffset loadedAt, IReadOnlyDictionary<string, string> fileHashes)
+    private SanctionsList(IReadOnlyList<SanctionsEntry> entries, DateTimeOffset loadedAt, IReadOnlyDictionary<string, string> fileHashes, bool includesNonSdnLists)
     {
         Entries = entries;
+        IncludesNonSdnLists = includesNonSdnLists;
         LoadedAt = loadedAt;
         FileHashes = fileHashes;
         Fingerprint = Sha256(string.Join("\n", fileHashes.Select(h => h.Key + "=" + h.Value)));
     }
 
-    /// <summary>All entries on the list.</summary>
+    /// <summary>
+    /// All entries on the list. With the non-SDN lists loaded, an entry that is on both the SDN list and a non-SDN list
+    /// appears once, with both in <see cref="SanctionsEntry.Lists"/>.
+    /// </summary>
     public IReadOnlyList<SanctionsEntry> Entries { get; }
+
+    /// <summary>Whether OFAC's non-SDN Consolidated Sanctions List was loaded as well as the SDN list.</summary>
+    public bool IncludesNonSdnLists { get; }
 
     /// <summary>When this copy of the list was loaded. Screen against a current copy: OFAC updates the list often.</summary>
     public DateTimeOffset LoadedAt { get; }
@@ -104,7 +115,8 @@ public sealed class SanctionsList
 
     /// <summary>
     /// SHA-256 (lower-case hex) of each file this copy was loaded from, keyed SDN.CSV, ALT.CSV, ADD.CSV and
-    /// SDN_COMMENTS.CSV (only the files given). Each hash is of the file's text in UTF-8 without a byte-order mark,
+    /// SDN_COMMENTS.CSV, and CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when the non-SDN lists
+    /// were loaded (only the files given). Each hash is of the file's text in UTF-8 without a byte-order mark,
     /// which for OFAC's files is the hash of the file as downloaded.
     /// </summary>
     public IReadOnlyDictionary<string, string> FileHashes { get; }
@@ -126,7 +138,25 @@ public sealed class SanctionsList
     /// addresses and websites. Aliases, addresses and comments are optional.
     /// </summary>
     /// <exception cref="InvalidDataException">The SDN data has no entries, so it is not an SDN file.</exception>
-    public static SanctionsList Load(TextReader sdn, TextReader? alt, TextReader? add, TextReader? comments)
+    public static SanctionsList Load(TextReader sdn, TextReader? alt, TextReader? add, TextReader? comments) =>
+        Load(sdn, alt, add, comments, consPrim: null);
+
+    /// <summary>
+    /// Loads the SDN list and OFAC's non-SDN Consolidated Sanctions List (the SSI, FSE, NS-PLC, CAPTA, NS-MBS and NS-CMIC
+    /// lists) from the legacy flat files. Each entry records the lists it is on in <see cref="SanctionsEntry.Lists"/>.
+    /// An entry on both the SDN list and a non-SDN list is kept once, as loaded from the SDN files. When
+    /// <paramref name="consPrim"/> is null, only the SDN list is loaded and the other CONS files are ignored.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The SDN data or the CONS_PRIM data has no entries.</exception>
+    public static SanctionsList Load(
+        TextReader sdn,
+        TextReader? alt,
+        TextReader? add,
+        TextReader? comments,
+        TextReader? consPrim,
+        TextReader? consAlt = null,
+        TextReader? consAdd = null,
+        TextReader? consComments = null)
     {
         Guard.NotNull(sdn, nameof(sdn));
 
@@ -136,16 +166,67 @@ public sealed class SanctionsList
         var altText = ReadAndHash(alt, "ALT.CSV", hashes);
         var addText = ReadAndHash(add, "ADD.CSV", hashes);
         var commentsText = ReadAndHash(comments, CommentsFile, hashes);
-        sdn = new StringReader(sdnText);
-        alt = altText is null ? null : new StringReader(altText);
-        add = addText is null ? null : new StringReader(addText);
-        comments = commentsText is null ? null : new StringReader(commentsText);
 
-        var overflow = ReadComments(comments);
+        var entries = ReadEntries(sdnText, altText, addText, commentsText, consolidated: false, sdnIds: null);
+
+        // An empty list would clear every name, so treat it as bad data rather than a clean result.
+        // This catches an empty file, a truncated download or an HTML error page saved as SDN.CSV.
+        if (entries.Count == 0)
+        {
+            throw new InvalidDataException("The SDN data contains no entries. Check that it is OFAC's SDN.CSV file.");
+        }
+
+        if (consPrim is not null)
+        {
+            var primText = ReadAndHash(consPrim, ConsolidatedFiles[0], hashes)!;
+            var consAltText = ReadAndHash(consAlt, ConsolidatedFiles[1], hashes);
+            var consAddText = ReadAndHash(consAdd, ConsolidatedFiles[2], hashes);
+            var consCommentsText = ReadAndHash(consComments, ConsolidatedFiles[3], hashes);
+
+            var bySdnId = new Dictionary<int, SanctionsEntry>();
+            foreach (var entry in entries)
+            {
+                bySdnId[entry.Id] = entry;
+            }
+
+            var consolidated = ReadEntries(primText, consAltText, consAddText, consCommentsText, consolidated: true, sdnIds: bySdnId.Keys);
+            if (consolidated.Count == 0)
+            {
+                throw new InvalidDataException("The CONS_PRIM data contains no entries. Check that it is OFAC's CONS_PRIM.CSV file.");
+            }
+
+            // OFAC uses one entry number across its lists, so an entry on both lists is the same party: keep the SDN
+            // record and add the non-SDN lists to it.
+            foreach (var entry in consolidated)
+            {
+                if (bySdnId.TryGetValue(entry.Id, out var sdnEntry))
+                {
+                    sdnEntry.Lists = SanctionsListNames.Sorted(sdnEntry.Lists.Concat(entry.Lists));
+                }
+                else
+                {
+                    entries.Add(entry);
+                }
+            }
+        }
+
+        return new SanctionsList(entries, DateTimeOffset.UtcNow, hashes, consPrim is not null);
+    }
+
+    // Parses one set of flat files: the SDN files, or the consolidated (non-SDN) files in the same layout.
+    private static List<SanctionsEntry> ReadEntries(
+        string primaryText,
+        string? altText,
+        string? addText,
+        string? commentsText,
+        bool consolidated,
+        ICollection<int>? sdnIds)
+    {
+        var overflow = ReadComments(commentsText is null ? null : new StringReader(commentsText));
         var entries = new List<SanctionsEntry>();
         var byId = new Dictionary<int, SanctionsEntry>();
 
-        foreach (var row in CsvReader.Read(sdn))
+        foreach (var row in CsvReader.Read(new StringReader(primaryText)))
         {
             if (!TryParseId(row, out var id) || Field(row, 1) is not string name)
             {
@@ -159,20 +240,18 @@ public sealed class SanctionsList
                 SplitPrograms(Field(row, 3)),
                 Field(row, 4),
                 overflow.TryGetValue(id, out var rest) ? Field(row, 11) + rest : Field(row, 11));
+            if (consolidated)
+            {
+                entry.Lists = SanctionsListNames.FromConsolidatedPrograms(entry.Programs, sdnIds!.Contains(id));
+            }
+
             entries.Add(entry);
             byId[id] = entry;
         }
 
-        // An empty list would clear every name, so treat it as bad data rather than a clean result.
-        // This catches an empty file, a truncated download or an HTML error page saved as SDN.CSV.
-        if (entries.Count == 0)
+        if (altText is not null)
         {
-            throw new InvalidDataException("The SDN data contains no entries. Check that it is OFAC's SDN.CSV file.");
-        }
-
-        if (alt is not null)
-        {
-            foreach (var row in CsvReader.Read(alt))
+            foreach (var row in CsvReader.Read(new StringReader(altText)))
             {
                 if (TryParseId(row, out var id)
                     && byId.TryGetValue(id, out var entry)
@@ -183,9 +262,9 @@ public sealed class SanctionsList
             }
         }
 
-        if (add is not null)
+        if (addText is not null)
         {
-            foreach (var row in CsvReader.Read(add))
+            foreach (var row in CsvReader.Read(new StringReader(addText)))
             {
                 if (TryParseId(row, out var id) && byId.TryGetValue(id, out var entry))
                 {
@@ -194,14 +273,24 @@ public sealed class SanctionsList
             }
         }
 
-        return new SanctionsList(entries, DateTimeOffset.UtcNow, hashes);
+        return entries;
     }
 
     /// <summary>Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder.</summary>
     /// <exception cref="ArgumentException"><paramref name="directory"/> is empty.</exception>
     /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
     /// <exception cref="FileNotFoundException">The folder has no SDN.CSV.</exception>
-    public static SanctionsList LoadFromDirectory(string directory)
+    public static SanctionsList LoadFromDirectory(string directory) => LoadFromDirectory(directory, includeNonSdnLists: false);
+
+    /// <summary>
+    /// Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder. With
+    /// <paramref name="includeNonSdnLists"/>, also loads OFAC's non-SDN Consolidated Sanctions List from CONS_PRIM.CSV,
+    /// and CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when present.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="directory"/> is empty.</exception>
+    /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
+    /// <exception cref="FileNotFoundException">The folder has no SDN.CSV, or no CONS_PRIM.CSV when the non-SDN lists are wanted.</exception>
+    public static SanctionsList LoadFromDirectory(string directory, bool includeNonSdnLists)
     {
         Guard.NotNull(directory, nameof(directory));
         if (string.IsNullOrWhiteSpace(directory))
@@ -219,7 +308,17 @@ public sealed class SanctionsList
         using var alt = OpenText(Path.Combine(directory, "ALT.CSV"));
         using var add = OpenText(Path.Combine(directory, "ADD.CSV"));
         using var comments = OpenText(Path.Combine(directory, CommentsFile));
-        return Load(sdn, alt, add, comments);
+        if (!includeNonSdnLists)
+        {
+            return Load(sdn, alt, add, comments);
+        }
+
+        var primPath = Path.Combine(directory, ConsolidatedFiles[0]);
+        using var prim = OpenText(primPath) ?? throw new FileNotFoundException("CONS_PRIM.CSV not found.", primPath);
+        using var consAlt = OpenText(Path.Combine(directory, ConsolidatedFiles[1]));
+        using var consAdd = OpenText(Path.Combine(directory, ConsolidatedFiles[2]));
+        using var consComments = OpenText(Path.Combine(directory, ConsolidatedFiles[3]));
+        return Load(sdn, alt, add, comments, prim, consAlt, consAdd, consComments);
     }
 
     /// <summary>
@@ -229,8 +328,25 @@ public sealed class SanctionsList
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="baseUrl"/> is not an absolute http or https address.</exception>
     /// <exception cref="InvalidDataException">The downloaded SDN file has no entries.</exception>
+    public static Task<SanctionsList> DownloadAsync(
+        HttpClient httpClient,
+        string? saveToDirectory = null,
+        string baseUrl = DefaultBaseUrl,
+        CancellationToken cancellationToken = default) =>
+        DownloadAsync(httpClient, includeNonSdnLists: false, saveToDirectory, baseUrl, cancellationToken);
+
+    /// <summary>
+    /// Downloads the SDN files from OFAC's Sanctions List Service and, with <paramref name="includeNonSdnLists"/>, the
+    /// non-SDN Consolidated Sanctions List files (CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV), and
+    /// loads them. When <paramref name="saveToDirectory"/> is given, the files are also saved there, but only after they
+    /// load successfully. Saving without the non-SDN lists removes older CONS files from that folder, so they are never
+    /// paired with a newer SDN list.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="baseUrl"/> is not an absolute http or https address.</exception>
+    /// <exception cref="InvalidDataException">The downloaded SDN or CONS_PRIM file has no entries.</exception>
     public static async Task<SanctionsList> DownloadAsync(
         HttpClient httpClient,
+        bool includeNonSdnLists,
         string? saveToDirectory = null,
         string baseUrl = DefaultBaseUrl,
         CancellationToken cancellationToken = default)
@@ -258,11 +374,27 @@ public sealed class SanctionsList
         var add = await DownloadTextAsync(httpClient, baseUrl + "ADD.CSV", cancellationToken).ConfigureAwait(false);
         var comments = await DownloadOptionalTextAsync(httpClient, baseUrl + CommentsFile, cancellationToken).ConfigureAwait(false);
 
+        // CONS_PRIM.CSV is required when the non-SDN lists are wanted; the other CONS files only add detail.
+        var cons = new string?[ConsolidatedFiles.Length];
+        if (includeNonSdnLists)
+        {
+            cons[0] = await DownloadTextAsync(httpClient, baseUrl + ConsolidatedFiles[0], cancellationToken).ConfigureAwait(false);
+            for (var i = 1; i < ConsolidatedFiles.Length; i++)
+            {
+                cons[i] = await DownloadOptionalTextAsync(httpClient, baseUrl + ConsolidatedFiles[i], cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        StringReader? Reader(string? text) => text is null ? null : new StringReader(text);
         var list = Load(
             new StringReader(sdn),
             new StringReader(alt),
             new StringReader(add),
-            comments is null ? null : new StringReader(comments));
+            Reader(comments),
+            Reader(cons[0]),
+            Reader(cons[1]),
+            Reader(cons[2]),
+            Reader(cons[3]));
 
         if (saveToDirectory is not null)
         {
@@ -282,6 +414,19 @@ public sealed class SanctionsList
             {
                 // Don't pair an old comments file with a new SDN.CSV.
                 File.Delete(commentsPath);
+            }
+
+            for (var i = 0; i < ConsolidatedFiles.Length; i++)
+            {
+                var path = Path.Combine(saveToDirectory, ConsolidatedFiles[i]);
+                if (cons[i] is string text)
+                {
+                    File.WriteAllText(path, text, utf8);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
             }
         }
 

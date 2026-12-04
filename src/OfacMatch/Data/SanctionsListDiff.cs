@@ -1,9 +1,10 @@
 namespace OfacMatch.Data;
 
 /// <summary>
-/// What changed between two versions of the SDN list: entries added, removed and changed.
-/// Compare lists loaded the same way (for example both with SDN_COMMENTS.CSV), or remarks
-/// will differ only because one copy has the cut-off text and the other does not.
+/// What changed between two versions of the SDN list (and of the non-SDN lists, when loaded): entries added, removed
+/// and changed. Compare lists loaded the same way (for example both with SDN_COMMENTS.CSV, and both with or both without
+/// the non-SDN lists), or remarks will differ only because one copy has the cut-off text and the other does not, and
+/// every non-SDN entry will look added or removed.
 /// </summary>
 public sealed class SanctionsListDiff
 {
@@ -32,7 +33,10 @@ public sealed class SanctionsListDiff
 
     /// <summary>
     /// The entries to rescreen existing customers against: every added entry, plus changed entries
-    /// that gained a name, alias or identifier or changed type. Removed names need no rescreening.
+    /// that gained a name, alias or identifier, changed type or were added to a list (for example moved from a non-SDN
+    /// list to the SDN list). Removed names need no rescreening. A new weak alias alone does not count, because weak
+    /// aliases are not screened by default: if you screen them, also rescreen entries with
+    /// <see cref="SanctionsEntryChange.WeakAliasesAdded"/>.
     /// </summary>
     public IReadOnlyList<SanctionsEntry> EntriesToRescreen { get; }
 
@@ -74,7 +78,7 @@ public sealed class SanctionsListDiff
     }
 }
 
-/// <summary>How one SDN entry changed between two versions of the list.</summary>
+/// <summary>How one entry changed between two versions of the list.</summary>
 public sealed class SanctionsEntryChange
 {
     private SanctionsEntryChange(SanctionsEntry before, SanctionsEntry after)
@@ -98,6 +102,14 @@ public sealed class SanctionsEntryChange
         IdentifiersAdded = listedAfter.Where(i => !idsBefore.Contains(IdentifierKey(i))).ToList();
         IdentifiersRemoved = listedBefore.Where(i => !idsAfter.Contains(IdentifierKey(i))).ToList();
 
+        ListsAdded = after.Lists.Where(l => !before.Lists.Contains(l)).ToList();
+        ListsRemoved = before.Lists.Where(l => !after.Lists.Contains(l)).ToList();
+
+        var weakBefore = new HashSet<string>(before.WeakAliases.Select(a => a.Name), StringComparer.Ordinal);
+        var weakAfter = new HashSet<string>(after.WeakAliases.Select(a => a.Name), StringComparer.Ordinal);
+        WeakAliasesAdded = after.WeakAliases.Select(a => a.Name).Where(n => !weakBefore.Contains(n)).ToList();
+        WeakAliasesRemoved = before.WeakAliases.Select(a => a.Name).Where(n => !weakAfter.Contains(n)).ToList();
+
         TypeChanged = before.Type != after.Type;
         AddressesChanged = !new HashSet<string>(before.Addresses.Select(AddressKey), StringComparer.Ordinal)
             .SetEquals(after.Addresses.Select(AddressKey));
@@ -111,7 +123,19 @@ public sealed class SanctionsEntryChange
     /// <summary>The entry in the newer list.</summary>
     public SanctionsEntry After { get; }
 
-    /// <summary>Primary names and aliases that the newer entry has and the older one did not.</summary>
+    /// <summary>Lists the entry was added to, for example "SDN" when a non-SDN entry is designated.</summary>
+    public IReadOnlyList<string> ListsAdded { get; }
+
+    /// <summary>Lists the entry was removed from.</summary>
+    public IReadOnlyList<string> ListsRemoved { get; }
+
+    /// <summary>Weak aliases (from the remarks) that the newer entry has and the older one did not.</summary>
+    public IReadOnlyList<string> WeakAliasesAdded { get; }
+
+    /// <summary>Weak aliases that the older entry had and the newer one does not.</summary>
+    public IReadOnlyList<string> WeakAliasesRemoved { get; }
+
+    /// <summary>Primary names and aliases (not weak aliases) that the newer entry has and the older one did not.</summary>
     public IReadOnlyList<string> NamesAdded { get; }
 
     /// <summary>Primary names and aliases that the older entry had and the newer one does not.</summary>
@@ -140,9 +164,9 @@ public sealed class SanctionsEntryChange
 
     /// <summary>
     /// Whether customers should be rescreened against this entry: it gained a name, alias or identifier,
-    /// or changed type (which changes which customers it is compared with).
+    /// changed type (which changes which customers it is compared with), or was added to a list.
     /// </summary>
-    public bool AffectsScreening => NamesAdded.Count > 0 || IdentifiersAdded.Count > 0 || TypeChanged;
+    public bool AffectsScreening => NamesAdded.Count > 0 || IdentifiersAdded.Count > 0 || TypeChanged || ListsAdded.Count > 0;
 
     /// <summary>The changes in plain English, one line each, for example "New alias: DOE, Johnny".</summary>
     public IReadOnlyList<string> Describe()
@@ -150,6 +174,18 @@ public sealed class SanctionsEntryChange
         var lines = new List<string>();
         lines.AddRange(NamesAdded.Select(n => $"New name or alias: {n}"));
         lines.AddRange(NamesRemoved.Select(n => $"Name or alias removed: {n}"));
+        lines.AddRange(WeakAliasesAdded.Select(n => $"New weak alias: {n}"));
+        lines.AddRange(WeakAliasesRemoved.Select(n => $"Weak alias removed: {n}"));
+        if (ListsAdded.Count > 0)
+        {
+            lines.Add($"Added to list: {string.Join(", ", ListsAdded)}");
+        }
+
+        if (ListsRemoved.Count > 0)
+        {
+            lines.Add($"Removed from list: {string.Join(", ", ListsRemoved)}");
+        }
+
         if (TypeChanged)
         {
             lines.Add($"Type changed from {Before.Type} to {After.Type}");
@@ -172,8 +208,9 @@ public sealed class SanctionsEntryChange
             lines.Add("Addresses changed");
         }
 
-        // Identifier changes already come from the remarks, so only mention the remarks when nothing above explains them.
-        if (OtherDetailsChanged && IdentifiersAdded.Count == 0 && IdentifiersRemoved.Count == 0)
+        // Identifier and weak alias changes already come from the remarks, so only mention the remarks when nothing above explains them.
+        if (OtherDetailsChanged && IdentifiersAdded.Count == 0 && IdentifiersRemoved.Count == 0
+            && WeakAliasesAdded.Count == 0 && WeakAliasesRemoved.Count == 0)
         {
             lines.Add("Other details changed (title or remarks)");
         }
@@ -188,6 +225,7 @@ public sealed class SanctionsEntryChange
         var changed = change.NamesAdded.Count > 0 || change.NamesRemoved.Count > 0
             || change.ProgramsAdded.Count > 0 || change.ProgramsRemoved.Count > 0
             || change.IdentifiersAdded.Count > 0 || change.IdentifiersRemoved.Count > 0
+            || change.ListsAdded.Count > 0 || change.ListsRemoved.Count > 0
             || change.TypeChanged || change.AddressesChanged || change.OtherDetailsChanged;
         return changed ? change : null;
     }

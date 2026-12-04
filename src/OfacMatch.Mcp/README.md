@@ -83,6 +83,8 @@ The first call downloads the list from OFAC (about 8 MB) and takes a few seconds
 | `OFACMATCH_DATA_DIR` | none | Folder with SDN.CSV, ALT.CSV and ADD.CSV (and optionally SDN_COMMENTS.CSV) to use offline. When set, nothing is downloaded. |
 | `OFACMATCH_CACHE_DIR` | `%LOCALAPPDATA%/OfacMatch/sdn` | Where downloaded files are cached. |
 | `OFACMATCH_REFRESH_HOURS` | 24 | How old the cached list may get before it is downloaded again. |
+| `OFACMATCH_NON_SDN_LISTS` | false | `true` to also load OFAC's non-SDN Consolidated Sanctions List. Each match then lists the OFAC lists its entry is on (`lists`). An entry on a non-SDN list only generally does not require blocking. |
+| `OFACMATCH_WEAK_ALIASES` | false | `true` to also screen the aliases OFAC marks as weak. A match on one has `weakAlias: true`. OFAC does not generally expect weak aliases to be screened (FAQ 124). |
 
 ## Example prompts
 

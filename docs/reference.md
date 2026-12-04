@@ -7,18 +7,28 @@ All public types live in two namespaces: `OfacMatch.Data` (the list) and `OfacMa
 | Member | Description |
 |---|---|
 | `DownloadAsync(HttpClient, saveToDirectory?, baseUrl?, cancellationToken?)` | Downloads SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV from OFAC's Sanctions List Service. Optionally saves them for offline use. |
+| `DownloadAsync(HttpClient, includeNonSdnLists, saveToDirectory?, baseUrl?, cancellationToken?)` | The same, and with `includeNonSdnLists: true` also OFAC's non-SDN Consolidated Sanctions List: CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV. Saving without the non-SDN lists removes older CONS files from the folder, so they are never paired with a newer SDN list. |
 | `LoadFromDirectory(string)` | Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder. |
+| `LoadFromDirectory(string, includeNonSdnLists)` | The same, and with `true` also CONS_PRIM.CSV (required) and CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when present. |
 | `Load(TextReader sdn, TextReader? alt, TextReader? add)` | Loads from any readers, e.g. files from your own storage. Throws `InvalidDataException` if the SDN data has no entries. |
-| `Entries` | All entries (`SanctionsEntry`). |
+| `Load(sdn, alt, add, comments, consPrim, consAlt?, consAdd?, consComments?)` | Loads the SDN list and the non-SDN lists from readers. Throws `InvalidDataException` if the CONS_PRIM data has no entries. |
+| `Entries` | All entries (`SanctionsEntry`). An entry on both the SDN list and a non-SDN list appears once, as loaded from the SDN files, with both lists in `Lists`. |
+| `IncludesNonSdnLists` | Whether the non-SDN lists were loaded. |
 | `LoadedAt` | When this copy was loaded. |
 | `FindLinked(entry)` | The listed entries whose primary name is one of `entry.LinkedTo`. |
 | `LinkedFrom(entry)` | The entries that name `entry` under "Linked To", for example the companies linked to a sanctioned person. |
-| `FileHashes` | SHA-256 (hex) of each file loaded, keyed `SDN.CSV`, `ALT.CSV`, `ADD.CSV`, `SDN_COMMENTS.CSV`. For OFAC's files these equal the hashes of the files as downloaded. |
+| `FileHashes` | SHA-256 (hex) of each file loaded, keyed `SDN.CSV`, `ALT.CSV`, `ADD.CSV`, `SDN_COMMENTS.CSV`, and `CONS_PRIM.CSV`, `CONS_ALT.CSV`, `CONS_ADD.CSV`, `CONS_COMMENTS.CSV` when the non-SDN lists are loaded. For OFAC's files these equal the hashes of the files as downloaded. |
 | `Fingerprint` | One SHA-256 for this copy of the list, built from `FileHashes`. Record it with your results to show which list was used. |
 | `DefaultBaseUrl` | `https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/` |
 | `UserAgent` | Sent with downloads when your `HttpClient` has no User-Agent of its own. OFAC's service rejects requests without one (HTTP 403). |
 
 Loading never returns an empty list. An empty file, a truncated download or an HTML error page saved as SDN.CSV throws `InvalidDataException`, because screening against an empty list would clear every name. `DownloadAsync` saves files only after they load, so a bad download never replaces a good copy. It also checks that `baseUrl` is an absolute http or https address.
+
+### The non-SDN lists
+
+OFAC's non-SDN Consolidated Sanctions List holds six lists: the Sectoral Sanctions Identifications list (SSI), the Foreign Sanctions Evaders list (FSE), the Non-SDN Palestinian Legislative Council list (NS-PLC), the list of foreign financial institutions under correspondent or payable-through account sanctions (CAPTA), the Non-SDN Menu-Based Sanctions list (NS-MBS) and the Non-SDN Chinese Military-Industrial Complex Companies list (NS-CMIC). Whether to screen them is each institution's risk-based decision, so they are not loaded by default. Being on a non-SDN list generally does not mean that property must be blocked (OFAC [FAQ 10](https://ofac.treasury.gov/faqs/10) and [FAQ 56](https://ofac.treasury.gov/faqs/56)), but each list carries its own restrictions, so a match says which list it is on.
+
+The CONS CSV files have no column for the list, so OfacMatch works it out from the program tags: `UKRAINE-EO13662` is SSI, `NS-PLC` is NS-PLC, `CMIC-EO13959` is NS-CMIC, `561-Related` is CAPTA, `FSE-…` is FSE, and any other tag is NS-MBS (unless the entry is also on the SDN list, where that tag is the SDN program). On the list of 1 December 2026 this matched OFAC's own list names, from its enhanced XML file, for all 486 consolidated entries. If OFAC adds a new list, check this rule.
 
 A loaded list and a `SanctionsScreener` built on it are read-only and safe to share across threads. Build them once and reuse them; reload when OFAC publishes an update.
 
@@ -34,7 +44,10 @@ A loaded list and a `SanctionsScreener` built on it are read-only and safe to sh
 | `DatesOfBirth` | `PartialDate` values parsed from remarks ("DOB 15 Mar 1970", "DOB 1965", "DOB circa 1950"). |
 | `Identifiers` | `SanctionsIdentifier` values parsed from remarks: email addresses, websites, phone and fax numbers, and digital currency addresses. Each has a `Type` (`Email`, `Website`, `Phone`, `CryptoAddress`), the `Value` as published, OFAC's `Label` (e.g. `Fax`) and, for crypto, the `Currency` (e.g. `XBT`). |
 | `IdNumbers` | ID numbers parsed from remarks, as `SanctionsIdentifier` values with a `Type` of `Passport`, `NationalId`, `TaxId`, `RegistrationNumber`, `ImoNumber`, `Mmsi`, `SwiftBic` or `OtherIdNumber` (LEI, D-U-N-S, aircraft tail number), OFAC's `Label` (e.g. `Vessel Registration Identification IMO`) and the `Country` OFAC gives in brackets, if any. |
-| `Aliases` | `SanctionsAlias` (aka, fka, nka). |
+| `Aliases` | `SanctionsAlias` (aka, fka, nka) from ALT.CSV. |
+| `WeakAliases` | Weak aliases: broad or generic names that OFAC marks as weak, as `SanctionsAlias` values with `IsWeak` set. OFAC's CSV files leave them out of ALT.CSV and list them in the remarks in single quotes ("a.k.a. 'BNC'"), so they are parsed from there. |
+| `Lists` | The OFAC lists the entry is on: `SDN` first when it is on the SDN list, then `SSI`, `FSE`, `NS-PLC`, `CAPTA`, `NS-MBS` or `NS-CMIC`. Codes and full names are in `SanctionsListNames`. |
+| `IsOnSdnList` | Whether `Lists` contains `SDN`. |
 | `Addresses`, `Countries` | From ADD.CSV. |
 | `LinkedTo` | Names of the parties OFAC links the entry to in its remarks ("Linked To: HIZBALLAH."). |
 
@@ -83,6 +96,7 @@ An entry whose listed email, phone, website or crypto address matches is returne
 | `MinScore` | 85 | Lowest score returned, 0–100. OFAC recommends no threshold; choose one from your risk assessment and the [evaluation](evaluation.md). |
 | `MaxResults` | 25 | Cap on matches returned, at least 1. |
 | `YearOfBirthTolerance` | 1 | Years of difference (0–100) allowed before a date of birth is a conflict. |
+| `ScreenWeakAliases` | `false` | Also screen weak aliases (`SanctionsEntry.WeakAliases`). OFAC does not generally expect weak aliases to be screened ([FAQ 124](https://ofac.treasury.gov/faqs/124)), and earlier versions never screened them, so they are off by default. A weak alias match is marked (`MatchedWeakAlias`). Turning this on does not change the scores of other names. |
 | `Scoring` | see below | Name scoring settings. Cannot be null. |
 
 ### `ScoringOptions`
@@ -116,9 +130,47 @@ The scores, weights and thresholds must be between 0 and 1; `CommonPartEntries` 
 | `IdentifierMatches` | Each `IdentifierMatch`: `QueryType`, `Query` (as given), `Listed` (the `SanctionsIdentifier`), `Level` (`Exact`, `SameDomain`, `SameNumberEnding`, `SameBank`) and `Describe()`. Empty when only the name matched. |
 | `Entry` | The listed entry. |
 | `MatchedName`, `NameKind` | The name or alias that matched, and whether it is primary, aka, fka or nka. |
+| `MatchedWeakAlias` | Whether the matched name is a weak alias. Such a match alone is weak evidence: confirm it with other details ([FAQ 122](https://ofac.treasury.gov/faqs/122)). |
+| `Lists`, `IsOnSdnList` | The lists the entry is on, and whether one of them is the SDN list. |
 | `NameScore` | Evidence: `FullNameScore`, `NamePartsScore`, `FullNameCounts`, `ScoredFromListedName` (true when extra searched parts were allowed for), `ExtraWordsPenalized` (true when the extra-word rule charged the higher penalty), `GivenNameDiscounted` (true when the exact-surname rule applied), `Technique`, and `Parts` (each `PartMatch` with `QueryPart`, `ListedPart`, `Similarity`, `SoundsAlike`, `Score`, `SameNameInAnotherSpelling`). |
 | `DateOfBirthConflict`, `CountryConflict` | Flags described above. |
-| `Explain()` | Plain-text explanation for an analyst or the audit file. |
+| `Fingerprint` | A stable SHA-256 of this match (see below). |
+| `Request` | The request that was screened. |
+| `Explain()` | Plain-text explanation for an analyst or the audit file. It says "(weak alias)" after a weak alias, and adds a line for an entry on a non-SDN list ("Non-SDN list: SSI (Sectoral Sanctions Identifications List). The entry is not on the SDN list, so blocking is generally not required, but the list's own restrictions apply") or on several lists ("Lists: SDN, NS-PLC (…)"). An entry on the SDN list only adds no line. |
+
+## A record for audit: `ScreeningRecord`
+
+```csharp
+ScreeningRecord record = screener.ScreenWithRecord(request);   // or screener.CreateRecord(request, matches)
+record.ListDate = downloadedAt;                                 // optional: OFAC's CSV files carry no date
+string json = record.ToJson();                                  // store it with the customer file
+```
+
+A small record of one screening to keep as evidence. It never changes scores: `ScreenWithRecord` returns the same matches as `Screen`.
+
+| Member | Description |
+|---|---|
+| `ScreenedAtUtc`, `OfacMatchVersion` | When it ran, and the library version. |
+| `ListFingerprint`, `ListFileHashes`, `ListLoadedAtUtc`, `IncludesNonSdnLists` | Which copy of the list was used. |
+| `ListDate` | The list's date as your application knows it (download or publication date). Set it yourself; empty by default. |
+| `Options` | Every screening and scoring setting, by name (`MinScore`, `MaxResults`, `ScreenWeakAliases`, `Scoring.ExtraPartPenalty` …), as invariant text. `MinScore` and `MaxResults` include a request override. |
+| `Query` | What was searched: name, type, year of birth, country, email, phone, website, crypto address, ID number. |
+| `Matches` | Each `ScreeningRecordMatch`: entry number, listed name, type, lists, `IsOnSdnList`, programs, score (three decimals), `MatchedBy`, matched name, `NameKind`, `MatchedWeakAlias`, the conflict flags, identifier matches, the explanation and the fingerprint. |
+| `Decision`, `Reviewer`, `ReviewedAtUtc`, `Note` | Empty. The library decides nothing; your application fills these in. |
+| `Matches[i].ClearingReason` | Empty. The reviewer's reason for clearing that match, for example "date of birth differs", filled in by your application. |
+| `ToJson(indented = true)` | The record as JSON, with camelCase names and UTC times in ISO 8601. |
+
+The record contains the searched data, so store it as you store the customer data itself.
+
+## Keeping reviewed matches quiet: `ScreeningMatch.Fingerprint`
+
+`ScreeningMatch.Fingerprint` (also `MatchFingerprint.Compute(entry, request)`) is a SHA-256 of a match. It is built from the listed entry's screening-relevant details (entry number, type, lists, primary name, aliases with their kind and weak flag, weak aliases, identifiers and ID numbers, dates of birth and address countries) and from what was searched (name, type, year of birth, country, email, phone, website, crypto address and ID number). It does not use the remarks text, programs, title, street addresses, the score, the options or the OfacMatch version, so an unrelated change to the list, a new release or a new threshold leaves it the same. Searched text is compared ignoring ASCII case and extra spaces. No culture rules are used, so the value is the same on .NET 10, .NET Framework and every operating system.
+
+The library stores no decisions. To keep reviewed matches quiet:
+
+1. When a reviewer clears a match, save its fingerprint with the decision (for example, customer 123 cleared entry 100 with fingerprint `eac7…`).
+2. On the next screening, show a match only if no decision is saved for its fingerprint. If the listed entry gains an alias, identifier or list, or the customer's data changes, the fingerprint changes and the match comes back for review.
+3. When OFAC publishes a new list, use `SanctionsListDiff.Compare(older, newer).EntriesToRescreen` to find the entries that gained a name, identifier or list, and rescreen your customers against the new list. A match on an unchanged entry for an unchanged customer keeps its fingerprint and stays quiet; a match on a changed entry gets a new fingerprint and is reviewed again.
 
 ## Comparing two versions of the list: `SanctionsListDiff`
 
@@ -130,10 +182,10 @@ var diff = SanctionsListDiff.Compare(olderList, newerList);
 |---|---|
 | `Added`, `Removed` | Entries only in the newer list, and entries only in the older list, ordered by entry number. |
 | `Changed` | `SanctionsEntryChange` for each entry in both lists whose details changed. |
-| `EntriesToRescreen` | The entries to rescreen existing customers against: every added entry, plus changed entries that gained a name, alias or identifier or changed type. |
+| `EntriesToRescreen` | The entries to rescreen existing customers against: every added entry, plus changed entries that gained a name, alias or identifier, changed type or were added to a list (for example a non-SDN entry that is now on the SDN list). A new weak alias alone does not count; if you screen weak aliases, also rescreen entries with `WeakAliasesAdded`. |
 | `HasChanges` | Whether anything was added, removed or changed. |
 
-Each `SanctionsEntryChange` has `Before` and `After` (the two versions of the entry), `NamesAdded`, `NamesRemoved`, `ProgramsAdded`, `ProgramsRemoved`, `IdentifiersAdded`, `IdentifiersRemoved`, `TypeChanged`, `AddressesChanged`, `OtherDetailsChanged` (title or remarks), `AffectsScreening`, and `Describe()` (the changes in plain English). Compare lists loaded the same way, for example both with SDN_COMMENTS.CSV, or remarks differ only because one copy has the cut-off text.
+Each `SanctionsEntryChange` has `Before` and `After` (the two versions of the entry), `NamesAdded`, `NamesRemoved`, `ProgramsAdded`, `ProgramsRemoved`, `IdentifiersAdded`, `IdentifiersRemoved`, `ListsAdded`, `ListsRemoved`, `WeakAliasesAdded`, `WeakAliasesRemoved`, `TypeChanged`, `AddressesChanged`, `OtherDetailsChanged` (title or remarks), `AffectsScreening`, and `Describe()` (the changes in plain English). Compare lists loaded the same way, for example both with SDN_COMMENTS.CSV and both with or both without the non-SDN lists, or remarks differ only because one copy has the cut-off text, and every non-SDN entry looks added or removed.
 
 ## Building blocks: `OfacMatch.Matching`
 

@@ -30,13 +30,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         File.WriteAllText(Path.Combine(_folder, "SDN.CSV"), Sdn);
         File.WriteAllText(Path.Combine(_folder, "ALT.CSV"), Alt);
         File.WriteAllText(Path.Combine(_folder, "ADD.CSV"), Add);
+
+        // Read only when the non-SDN lists are turned on.
+        File.WriteAllText(Path.Combine(_folder, "CONS_PRIM.CSV"), ConsPrim);
     }
 
+    // A fictional entry on the Sectoral Sanctions Identifications (SSI) list.
+    private const string ConsPrim =
+        "200,\"NORTHWIND ENERGY PJSC\",-0- ,\"UKRAINE-EO13662\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a";
+
     public string? ApiKey { get; init; }
+
+    /// <summary>Turns on OFACMATCH_NON_SDN_LISTS and OFACMATCH_WEAK_ALIASES.</summary>
+    public bool NonSdnListsAndWeakAliases { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("OFACMATCH_DATA_DIR", _folder);
+        if (NonSdnListsAndWeakAliases)
+        {
+            builder.UseSetting("OFACMATCH_NON_SDN_LISTS", "true");
+            builder.UseSetting("OFACMATCH_WEAK_ALIASES", "true");
+        }
+
         if (ApiKey is not null)
         {
             builder.UseSetting("OFACMATCH_API_KEY", ApiKey);
@@ -269,6 +285,28 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 }
 
+public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task ScreenReturnsFingerprintsAndARecordWhenAsked()
+    {
+        var plain = await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1970 })).Content.ReadFromJsonAsync<JsonElement>();
+        var fingerprint = plain.GetProperty("matches")[0].GetProperty("fingerprint").GetString();
+        Assert.Equal(64, fingerprint!.Length);
+        Assert.Equal(JsonValueKind.Null, plain.GetProperty("record").ValueKind);
+
+        var body = await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1970, record = true })).Content.ReadFromJsonAsync<JsonElement>();
+        var record = body.GetProperty("record");
+        Assert.Equal("1", record.GetProperty("schemaVersion").GetString());
+        Assert.Equal(body.GetProperty("list").GetProperty("fingerprint").GetString(), record.GetProperty("list").GetProperty("fingerprint").GetString());
+        Assert.Equal("John Doe", record.GetProperty("query").GetProperty("name").GetString());
+        Assert.Equal(fingerprint, record.GetProperty("matches")[0].GetProperty("fingerprint").GetString());
+        Assert.Equal(JsonValueKind.Null, record.GetProperty("review").GetProperty("decision").ValueKind);
+    }
+}
+
 public sealed class ApiKeyTests : IDisposable
 {
     private readonly ApiFactory _factory = new() { ApiKey = "test-key" };
@@ -288,6 +326,43 @@ public sealed class ApiKeyTests : IDisposable
 
         // Health stays open for load balancers and container checks.
         Assert.Equal(HttpStatusCode.OK, (await _factory.CreateClient().GetAsync("/health")).StatusCode);
+    }
+
+    public void Dispose() => _factory.Dispose();
+}
+
+public sealed class NonSdnAndWeakAliasApiTests : IDisposable
+{
+    private readonly ApiFactory _factory = new() { NonSdnListsAndWeakAliases = true };
+
+    [Fact]
+    public async Task NonSdnMatchShowsItsListAndTheNoticeSaysSo()
+    {
+        var client = _factory.CreateClient();
+        var body = await (await client.PostAsJsonAsync("/v1/screen", new { name = "Northwind Energy PJSC" })).Content.ReadFromJsonAsync<JsonElement>();
+
+        var match = body.GetProperty("matches")[0];
+        Assert.Equal(200, match.GetProperty("entryId").GetInt32());
+        Assert.Equal("SSI", match.GetProperty("lists")[0].GetString());
+        Assert.Contains("Non-SDN list: SSI", match.GetProperty("explanation").GetString());
+        Assert.Contains("non-SDN Consolidated Sanctions List", body.GetProperty("notice").GetString());
+        Assert.True(body.GetProperty("list").GetProperty("nonSdnLists").GetBoolean());
+        Assert.True(body.GetProperty("list").GetProperty("weakAliases").GetBoolean());
+    }
+
+    [Fact]
+    public async Task WeakAliasMatchIsMarked()
+    {
+        var client = _factory.CreateClient();
+        var body = await (await client.PostAsJsonAsync("/v1/screen", new { name = "ETC" })).Content.ReadFromJsonAsync<JsonElement>();
+
+        var match = body.GetProperty("matches").EnumerateArray().Single(m => m.GetProperty("entryId").GetInt32() == 101);
+        Assert.True(match.GetProperty("weakAlias").GetBoolean());
+
+        var entry = await client.GetFromJsonAsync<JsonElement>("/v1/entries/101");
+        var weak = entry.GetProperty("weakAliases")[0];
+        Assert.Equal("ETC", weak.GetProperty("name").GetString());
+        Assert.True(weak.GetProperty("weak").GetBoolean());
     }
 
     public void Dispose() => _factory.Dispose();

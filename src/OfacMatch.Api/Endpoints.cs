@@ -1,3 +1,4 @@
+using System.Text.Json;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 using OfacMatch.Screening;
@@ -12,6 +13,14 @@ public static class Endpoints
         "An identifier match means an email, phone number, website, crypto address or ID number you gave is listed for that entry, even under another name. " +
         "A person must review each match against the full record before any decision. Checks the OFAC SDN list only." +
         " Companies owned 50% or more by listed parties are blocked too, even when not listed; check ownership separately. Not legal advice.";
+
+    private const string SdnOnlySentence = "Checks the OFAC SDN list only.";
+
+    /// <summary>The notice for the list in use: it says whether the non-SDN lists are checked too.</summary>
+    internal static string NoticeFor(ListProvider.Loaded loaded) =>
+        loaded.List.IncludesNonSdnLists
+            ? Notice.Replace(SdnOnlySentence, "Checks the OFAC SDN list and the non-SDN Consolidated Sanctions List; an entry on a non-SDN list only (see lists) generally does not require blocking, but that list's restrictions apply.")
+            : Notice;
 
     public const int MaxBatch = 1000;
     public const int MaxResultsLimit = 50;
@@ -49,8 +58,20 @@ public static class Endpoints
 
         return await WithListAsync(provider, ct, loaded =>
         {
-            var matches = loaded.Screener.Screen(request!).Select(ToDto).ToList();
-            return Results.Ok(new ScreenResponse(request!.Name, matches.Count, matches, request.MinScore ?? 85, ListInfo(loaded), Notice));
+            var found = loaded.Screener.Screen(request!);
+            var matches = found.Select(ToDto).ToList();
+
+            // The screening record for audit, only when asked for. ListDate is when this copy of the list was downloaded.
+            JsonElement? record = null;
+            if (body.Record == true)
+            {
+                var screening = loaded.Screener.CreateRecord(request!, found);
+                screening.ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc));
+                using var document = JsonDocument.Parse(screening.ToJson(indented: false));
+                record = document.RootElement.Clone();
+            }
+
+            return Results.Ok(new ScreenResponse(request!.Name, matches.Count, matches, request.MinScore ?? 85, ListInfo(loaded), NoticeFor(loaded), record));
         });
     }
 
@@ -121,7 +142,7 @@ public static class Endpoints
                 results.Count(r => r.Status == "likely_different_person"),
                 results.Count(r => r.Status == "no_match"),
                 results.Count(r => r.Status == "error"));
-            return Results.Ok(new BatchResponse(summary, results, body.MinScore ?? 85, ListInfo(loaded), Notice));
+            return Results.Ok(new BatchResponse(summary, results, body.MinScore ?? 85, ListInfo(loaded), NoticeFor(loaded)));
         });
     }
 
@@ -157,7 +178,8 @@ public static class Endpoints
                 : Results.Problem($"No SDN entry {id} in the list in use.", statusCode: StatusCodes.Status404NotFound));
 
     internal static ListDetails ListInfo(ListProvider.Loaded loaded) =>
-        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint);
+        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint,
+            loaded.List.IncludesNonSdnLists, loaded.ScreensWeakAliases);
 
     private static async Task<IResult> WithListAsync(ListProvider provider, CancellationToken ct, Func<ListProvider.Loaded, IResult> handle)
     {
@@ -294,7 +316,10 @@ public static class Endpoints
             match.Explain().Replace("\r\n", "\n").TrimEnd(),
             ToCamel(match.MatchedBy),
             match.IdentifierMatches.Select(ToDto).ToList(),
-            match.Entry.LinkedTo.ToList());
+            match.Entry.LinkedTo.ToList(),
+            match.Lists.ToList(),
+            match.MatchedWeakAlias,
+            match.Fingerprint);
 
     private static IdentifierMatchDto ToDto(IdentifierMatch match) =>
         new(
@@ -330,7 +355,9 @@ public static class Endpoints
             entry.DatesOfBirth.Select(d => d.ToString()).ToList(),
             entry.Addresses.Select(a => string.Join(", ", new[] { a.Street, a.CityStateZip, a.Country }.Where(s => !string.IsNullOrWhiteSpace(s)))).ToList(),
             entry.Remarks,
-            entry.Identifiers.Concat(entry.IdNumbers).Select(i => i.ToString()).ToList());
+            entry.Identifiers.Concat(entry.IdNumbers).Select(i => i.ToString()).ToList(),
+            entry.Lists.ToList(),
+            entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList());
 }
 
 /// <summary>One name to screen, optionally with an email, phone number, website, crypto address and ID number.</summary>
@@ -345,7 +372,8 @@ public sealed record ScreenRequest(
     string? Phone = null,
     string? Website = null,
     string? CryptoAddress = null,
-    string? IdNumber = null);
+    string? IdNumber = null,
+    bool? Record = null);
 
 /// <summary>Up to 1,000 names to screen, with shared settings.</summary>
 public sealed record BatchRequest(IReadOnlyList<BatchItem?>? Items, double? MinScore = null, int? MaxResults = null);
@@ -369,7 +397,8 @@ public sealed record BatchItem(
 
 public sealed record CompareRequest(string? Name, string? OtherName, bool? Companies = null);
 
-public sealed record ScreenResponse(string Name, int PotentialMatches, IReadOnlyList<MatchDto> Matches, double MinScore, ListDetails List, string Notice);
+/// <summary>Record is the screening record for audit (see ScreeningRecord in the library), returned when the request has "record": true.</summary>
+public sealed record ScreenResponse(string Name, int PotentialMatches, IReadOnlyList<MatchDto> Matches, double MinScore, ListDetails List, string Notice, JsonElement? Record = null);
 
 public sealed record BatchResponse(BatchSummary Summary, IReadOnlyList<BatchItemResult> Results, double MinScore, ListDetails List, string Notice);
 
@@ -394,7 +423,10 @@ public sealed record MatchDto(
     string Explanation,
     string MatchedBy,
     IReadOnlyList<IdentifierMatchDto> IdentifierMatches,
-    IReadOnlyList<string>? LinkedTo = null);
+    IReadOnlyList<string>? LinkedTo = null,
+    IReadOnlyList<string>? Lists = null,
+    bool WeakAlias = false,
+    string? Fingerprint = null);
 
 /// <summary>
 /// A screened identifier that matches one listed for the entry. Level is exact, sameDomain, sameNumberEnding or sameBank.
@@ -427,9 +459,15 @@ public sealed record EntryDetails(
     IReadOnlyList<string> DatesOfBirth,
     IReadOnlyList<string> Addresses,
     string? Remarks,
-    IReadOnlyList<string>? Identifiers = null);
+    IReadOnlyList<string>? Identifiers = null,
+    IReadOnlyList<string>? Lists = null,
+    IReadOnlyList<AliasDto>? WeakAliases = null);
 
-public sealed record AliasDto(string Kind, string Name);
+/// <summary>An alias. Weak is true for an alias OFAC marks as weak (broad or generic).</summary>
+public sealed record AliasDto(string Kind, string Name, bool Weak = false);
 
-/// <summary>The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.</summary>
-public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint);
+/// <summary>
+/// The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.
+/// NonSdnLists is true when the non-SDN Consolidated Sanctions List is loaded too; WeakAliases is true when weak aliases are screened.
+/// </summary>
+public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint, bool NonSdnLists = false, bool WeakAliases = false);

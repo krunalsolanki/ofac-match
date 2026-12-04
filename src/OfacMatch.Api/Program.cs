@@ -9,6 +9,8 @@ using OfacMatch.Api;
 //   OFACMATCH_DATA_DIR       folder with SDN.CSV, ALT.CSV, ADD.CSV (+ optional SDN_COMMENTS.CSV) to use offline (never downloads)
 //   OFACMATCH_CACHE_DIR      where the downloaded list is kept
 //   OFACMATCH_REFRESH_HOURS  how old the list may get before it is downloaded again (default 24)
+//   OFACMATCH_NON_SDN_LISTS  "true" to also load OFAC's non-SDN Consolidated Sanctions List (CONS_*.CSV)
+//   OFACMATCH_WEAK_ALIASES   "true" to also screen the aliases OFAC marks as weak
 //   OFACMATCH_API_KEY        if set, every /v1 request needs the header "X-Api-Key: <key>"
 var builder = WebApplication.CreateBuilder(args);
 

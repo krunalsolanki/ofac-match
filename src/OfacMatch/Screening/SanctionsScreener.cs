@@ -218,6 +218,14 @@ public sealed class ScreeningOptions
         set => _yearOfBirthTolerance = Guard.InRange(value, 0, 100, nameof(value));
     }
 
+    /// <summary>
+    /// Whether to screen weak aliases (<see cref="SanctionsEntry.WeakAliases"/>): broad or generic names, such as short
+    /// nicknames, that OFAC marks as weak. OFAC does not generally expect them to be screened (OFAC FAQ 124), and earlier
+    /// versions never screened them, so the default is false. A match on a weak alias is marked
+    /// (<see cref="ScreeningMatch.MatchedWeakAlias"/>).
+    /// </summary>
+    public bool ScreenWeakAliases { get; set; }
+
     /// <summary>Name scoring settings.</summary>
     public ScoringOptions Scoring
     {
@@ -233,15 +241,19 @@ public sealed class ScreeningMatch
         SanctionsEntry entry,
         string matchedName,
         NameKind nameKind,
+        bool weakAlias,
         NameScore nameScore,
         bool dobConflict,
         bool countryConflict,
         IReadOnlyList<IdentifierMatch> identifierMatches,
-        MatchBasis matchedBy)
+        MatchBasis matchedBy,
+        ScreeningRequest request)
     {
+        _request = request;
         Entry = entry;
         MatchedName = matchedName;
         NameKind = nameKind;
+        MatchedWeakAlias = weakAlias;
         NameScore = nameScore;
         DateOfBirthConflict = dobConflict;
         CountryConflict = countryConflict;
@@ -249,8 +261,21 @@ public sealed class ScreeningMatch
         MatchedBy = matchedBy;
     }
 
+    private readonly ScreeningRequest _request;
+    private string? _fingerprint;
+
     /// <summary>The listed entry.</summary>
     public SanctionsEntry Entry { get; }
+
+    /// <summary>The request that was screened.</summary>
+    public ScreeningRequest Request => _request;
+
+    /// <summary>
+    /// A stable fingerprint of this match (SHA-256, hex): the entry's screening-relevant data and the searched data
+    /// (see <see cref="MatchFingerprint"/>). Save it with a reviewer's decision and show the match again only when it
+    /// changes. It does not depend on the score, the options or the OfacMatch version.
+    /// </summary>
+    public string Fingerprint => _fingerprint ??= MatchFingerprint.Compute(Entry, _request);
 
     /// <summary>
     /// Name score on OFAC's 0-100 scale (100 = exact). For a match found by an identifier
@@ -270,6 +295,25 @@ public sealed class ScreeningMatch
     /// <summary>Whether the matched name is the primary name or an alias.</summary>
     public NameKind NameKind { get; }
 
+    /// <summary>
+    /// Whether the matched name is a weak alias, which OFAC marks as broad or generic. Only possible when
+    /// <see cref="ScreeningOptions.ScreenWeakAliases"/> is on. A match on a weak alias alone is weak evidence:
+    /// check it against other details (OFAC FAQ 122 and 124).
+    /// </summary>
+    public bool MatchedWeakAlias { get; }
+
+    /// <summary>
+    /// The OFAC lists the entry is on, for example "SDN", or "SSI" for an entry on the Sectoral Sanctions
+    /// Identifications List only. See <see cref="SanctionsEntry.Lists"/>.
+    /// </summary>
+    public IReadOnlyList<string> Lists => Entry.Lists;
+
+    /// <summary>
+    /// Whether the entry is on the SDN list. When false, it is on non-SDN lists only, which generally do not require
+    /// blocking but carry other restrictions.
+    /// </summary>
+    public bool IsOnSdnList => Entry.IsOnSdnList;
+
     /// <summary>The scoring evidence.</summary>
     public NameScore NameScore { get; }
 
@@ -283,10 +327,26 @@ public sealed class ScreeningMatch
     public string Explain()
     {
         var sb = new StringBuilder();
+        var weak = MatchedWeakAlias ? " (weak alias)" : string.Empty;
         sb.AppendLine(MatchedBy == MatchBasis.Identifier
-            ? $"Identifier match; name score {Score:0.0} via {NameScore.Technique} against {NameKind} name \"{MatchedName}\""
-            : $"Score {Score:0.0} via {NameScore.Technique} against {NameKind} name \"{MatchedName}\"");
+            ? $"Identifier match; name score {Score:0.0} via {NameScore.Technique} against {NameKind} name \"{MatchedName}\"{weak}"
+            : $"Score {Score:0.0} via {NameScore.Technique} against {NameKind} name \"{MatchedName}\"{weak}");
         sb.AppendLine($"  Entry {Entry.Id}: {Entry.Name} ({Entry.Type}; programs: {string.Join(", ", Entry.Programs)})");
+
+        // An SDN-only entry adds no line, so explanations read as before when only the SDN list is loaded.
+        if (!IsOnSdnList)
+        {
+            sb.AppendLine($"  Non-SDN list: {DescribeLists(Entry.Lists)}. The entry is not on the SDN list, so blocking is generally not required, but the list's own restrictions apply");
+        }
+        else if (Entry.Lists.Count > 1)
+        {
+            sb.AppendLine($"  Lists: {DescribeLists(Entry.Lists)}");
+        }
+
+        if (MatchedWeakAlias)
+        {
+            sb.AppendLine("  The matched name is a weak alias: OFAC marks it as broad or generic. Confirm the match with other details such as date of birth, address or ID numbers");
+        }
         foreach (var identifier in IdentifierMatches)
         {
             sb.AppendLine($"  {identifier.Describe()}");
@@ -327,11 +387,15 @@ public sealed class ScreeningMatch
 
         return sb.ToString();
     }
+
+    private static string DescribeLists(IEnumerable<string> lists) =>
+        string.Join(", ", lists.Select(l => l == SanctionsListNames.Sdn ? "SDN" : $"{l} ({SanctionsListNames.FullName(l)})"));
 }
 
 /// <summary>Screens names against a loaded <see cref="SanctionsList"/>.</summary>
 public sealed class SanctionsScreener
 {
+    private readonly SanctionsList _list;
     private readonly ScreeningOptions _options;
     private readonly NameScorer _scorer;
     private readonly List<IndexedName> _nameList = new();
@@ -353,6 +417,7 @@ public sealed class SanctionsScreener
             throw new ArgumentNullException(nameof(list));
         }
 
+        _list = list;
         _options = options ?? new ScreeningOptions();
         _scorer = new NameScorer(_options.Scoring);
 
@@ -362,6 +427,14 @@ public sealed class SanctionsScreener
             foreach (var alias in entry.Aliases)
             {
                 Index(entry, alias.Name, alias.Kind);
+            }
+
+            if (_options.ScreenWeakAliases)
+            {
+                foreach (var alias in entry.WeakAliases)
+                {
+                    Index(entry, alias.Name, alias.Kind, weak: true);
+                }
             }
         }
 
@@ -387,7 +460,8 @@ public sealed class SanctionsScreener
         if (_options.Scoring.CommonPartEntries > 0)
         {
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var group in _nameList.GroupBy(n => n.Entry.Id))
+            // Weak aliases are left out of the count, so screening them does not change the scores of other names.
+            foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
             {
                 foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
                 {
@@ -398,7 +472,7 @@ public sealed class SanctionsScreener
             var threshold = _options.Scoring.CommonPartEntries;
             foreach (var name in _names)
             {
-                name.Tokens.Common = name.Tokens.Tokens.Select(t => counts[t] >= threshold).ToArray();
+                name.Tokens.Common = name.Tokens.Tokens.Select(t => counts.TryGetValue(t, out var n) && n >= threshold).ToArray();
             }
         }
 
@@ -447,6 +521,24 @@ public sealed class SanctionsScreener
         }
 
         return _identifiers.Find(type, value);
+    }
+
+    /// <summary>
+    /// Screens a request and returns a <see cref="ScreeningRecord"/> to store as evidence: the matches, the list
+    /// fingerprint, the settings, the time and the query. The matches are the same as from <see cref="Screen(ScreeningRequest)"/>.
+    /// </summary>
+    public ScreeningRecord ScreenWithRecord(ScreeningRequest request) => CreateRecord(request, Screen(request));
+
+    /// <summary>
+    /// Builds a <see cref="ScreeningRecord"/> for matches this screener returned for <paramref name="request"/>.
+    /// <paramref name="screenedAt"/> defaults to now.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public ScreeningRecord CreateRecord(ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset? screenedAt = null)
+    {
+        Guard.NotNull(request, nameof(request));
+        Guard.NotNull(matches, nameof(matches));
+        return new ScreeningRecord(_list, _options, request, matches, screenedAt ?? DateTimeOffset.UtcNow);
     }
 
     /// <summary>Screens a name. Throws <see cref="ArgumentException"/> for a name <see cref="ScreeningRequest"/> rejects.</summary>
@@ -552,13 +644,15 @@ public sealed class SanctionsScreener
                 m.Name.Entry,
                 m.Name.Raw,
                 m.Name.Kind,
+                m.Name.IsWeak,
                 m.Score,
                 HasDobConflict(m.Name.Entry, request),
                 HasCountryConflict(m.Name.Entry, request),
                 (IReadOnlyList<IdentifierMatch>?)m.Identifiers ?? Array.Empty<IdentifierMatch>(),
                 m.Identifiers is null ? MatchBasis.Name
                     : m.Score.Score >= minScore ? MatchBasis.NameAndIdentifier
-                    : MatchBasis.Identifier))
+                    : MatchBasis.Identifier,
+                request))
             .ToList();
     }
 
@@ -590,7 +684,7 @@ public sealed class SanctionsScreener
         }
     }
 
-    private void Index(SanctionsEntry entry, string raw, NameKind kind)
+    private void Index(SanctionsEntry entry, string raw, NameKind kind, bool weak = false)
     {
         var natural = entry.Type == EntryType.Individual ? NameNormalizer.ToNaturalOrder(raw) : raw;
         var tokens = NameNormalizer.Tokenize(natural, removeLegalSuffixes: entry.Type != EntryType.Individual);
@@ -606,7 +700,7 @@ public sealed class SanctionsScreener
                 }
             }
 
-            _nameList.Add(new IndexedName(entry, raw, kind, new NameTokens(tokens) { Ids = ids }, Initials(tokens)));
+            _nameList.Add(new IndexedName(entry, raw, kind, new NameTokens(tokens) { Ids = ids }, Initials(tokens), weak));
         }
     }
 
@@ -642,8 +736,9 @@ public sealed class SanctionsScreener
 
     private sealed class IndexedName
     {
-        public IndexedName(SanctionsEntry entry, string raw, NameKind kind, NameTokens tokens, long initials)
+        public IndexedName(SanctionsEntry entry, string raw, NameKind kind, NameTokens tokens, long initials, bool isWeak)
         {
+            IsWeak = isWeak;
             Entry = entry;
             Raw = raw;
             Kind = kind;
@@ -660,5 +755,7 @@ public sealed class SanctionsScreener
         public NameTokens Tokens { get; }
 
         public long Initials { get; }
+
+        public bool IsWeak { get; }
     }
 }

@@ -26,6 +26,8 @@ dotnet run --project src/OfacMatch.Api -c Release
 | `OFACMATCH_DATA_DIR` | Folder with your own `SDN.CSV`, `ALT.CSV` and `ADD.CSV` (and `SDN_COMMENTS.CSV`, optional). Nothing is downloaded when set. | not set |
 | `OFACMATCH_CACHE_DIR` | Where the downloaded list is kept. Mount a volume here to keep it between restarts. | `/home/app/ofacmatch` in Docker |
 | `OFACMATCH_REFRESH_HOURS` | How old the downloaded list may get before it is downloaded again. | `24` |
+| `OFACMATCH_NON_SDN_LISTS` | `true` to also load OFAC's non-SDN Consolidated Sanctions List (`CONS_PRIM.CSV` and the other `CONS_*.CSV` files). Each match then says which lists its entry is on (`lists`), and `list.nonSdnLists` is `true`. An entry on a non-SDN list only generally does not require blocking. | `false` |
+| `OFACMATCH_WEAK_ALIASES` | `true` to also screen the aliases OFAC marks as weak. A match on one has `weakAlias: true`. OFAC does not generally expect weak aliases to be screened (FAQ 124). | `false` |
 | `ASPNETCORE_HTTP_PORTS` | Port to listen on. | `8080` in Docker |
 
 Offline, with your own copy of the list:
@@ -108,6 +110,8 @@ curl -X POST http://localhost:8080/v1/screen -H "Content-Type: application/json"
 ```
 
 (Shortened; the real response has the full explanation and notice.)
+
+**Fingerprint and record.** Each match also has `lists` (for example `["SDN"]`), `weakAlias` and `fingerprint`: a SHA-256 of the listed entry's screening-relevant details and of what you searched. Save the fingerprint with your reviewer's decision, and show the match again only when it changes. Add `"record": true` to the request to get `record`, a screening record to store as evidence: the list fingerprint and file hashes, the OfacMatch version and settings, the time, the query, every match with its explanation and fingerprint, and empty `review` fields (`decision`, `reviewer`, `reviewedAtUtc`, `note`) and a `clearingReason` on each match for your own system to fill in.
 
 ### Screen a list
 

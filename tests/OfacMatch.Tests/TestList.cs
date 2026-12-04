@@ -30,6 +30,38 @@ internal static class TestList
         "104,\"" + CommentsTail + "\"\r\n" +
         "\u001a";
 
+    /// <summary>
+    /// A small fictional non-SDN Consolidated Sanctions List (CONS_PRIM.CSV). Entry 100 is also on the SDN list;
+    /// entry 202 has a weak alias in its remarks, as OFAC publishes them.
+    /// </summary>
+    public const string ConsPrim =
+        "100,\"DOE, John Michael\",\"individual\",\"SDGT] [NS-PLC\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"DOB 15 Mar 1970.\"\r\n" +
+        "200,\"NORTHWIND ENERGY PJSC\",-0- ,\"UKRAINE-EO13662] [RUSSIA-EO14024\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"Executive Order 13662 Directive Determination - Subject to Directive 4.\"\r\n" +
+        "201,\"LAKESIDE MILITARY ELECTRONICS CO\",-0- ,\"CMIC-EO13959\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n" +
+        "202,\"ROE, Richard\",\"individual\",\"NS-PLC\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"DOB 1960; a.k.a. 'RICKY'.\"\r\n" +
+        "203,\"EXAMPLE OFFSHORE BANK\",-0- ,\"561-Related\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n" +
+        "204,\"EVADER HOLDINGS LTD\",-0- ,\"FSE-SY\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n" +
+        "205,\"HARBOR TRUST COMPANY\",-0- ,\"HKAA\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n" +
+        "\u001a";
+
+    public const string ConsAlt =
+        "200,10,\"aka\",\"NORTHWIND PJSC\",-0- \r\n" +
+        "\u001a";
+
+    public const string ConsAdd =
+        "201,11,-0- ,\"Lakeside\",\"Sylvania\",-0- \r\n" +
+        "\u001a";
+
+    public const string ConsComments =
+        "205,\" Website www.harbor-trust.test.\"\r\n" +
+        "\u001a";
+
+    /// <summary>The SDN list and the fictional non-SDN list together.</summary>
+    public static SanctionsList LoadWithNonSdn() =>
+        SanctionsList.Load(
+            new StringReader(Sdn), new StringReader(Alt), new StringReader(Add), new StringReader(Comments),
+            new StringReader(ConsPrim), new StringReader(ConsAlt), new StringReader(ConsAdd), new StringReader(ConsComments));
+
     public static SanctionsList Load() =>
         SanctionsList.Load(new StringReader(Sdn), new StringReader(Alt), new StringReader(Add));
 }

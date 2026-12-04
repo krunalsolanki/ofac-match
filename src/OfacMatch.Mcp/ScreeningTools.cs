@@ -278,7 +278,8 @@ public sealed class ScreeningTools
     }
 
     private static ListDetails ListInfo(SanctionsListProvider.Loaded loaded) =>
-        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint);
+        new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint,
+            loaded.List.IncludesNonSdnLists, loaded.ScreensWeakAliases);
 
     private static MatchDto ToDto(ScreeningMatch match) =>
         new(
@@ -294,7 +295,10 @@ public sealed class ScreeningTools
             match.Explain().TrimEnd(),
             match.MatchedBy.ToString(),
             match.IdentifierMatches.Select(m => m.Describe()).ToList(),
-            match.Entry.LinkedTo.ToList());
+            match.Entry.LinkedTo.ToList(),
+            match.Lists.ToList(),
+            match.MatchedWeakAlias,
+            match.Fingerprint);
 
     private static PartDto ToDto(PartMatch part) =>
         new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3), part.SameNameInAnotherSpelling);
@@ -309,7 +313,9 @@ public sealed class ScreeningTools
             entry.Aliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name)).ToList(),
             entry.DatesOfBirth.Select(d => d.ToString()).ToList(),
             entry.Addresses.Select(a => string.Join(", ", new[] { a.Street, a.CityStateZip, a.Country }.Where(s => !string.IsNullOrWhiteSpace(s)))).ToList(),
-            entry.Remarks);
+            entry.Remarks,
+            entry.Lists.ToList(),
+            entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList());
 }
 
 public sealed record ScreeningResult(string Name, int PotentialMatches, IReadOnlyList<MatchDto> Matches, ListDetails List, double MinScore, string Notice);
@@ -327,7 +333,10 @@ public sealed record MatchDto(
     string Explanation,
     string MatchedBy,
     IReadOnlyList<string> IdentifierMatches,
-    IReadOnlyList<string>? LinkedTo = null);
+    IReadOnlyList<string>? LinkedTo = null,
+    IReadOnlyList<string>? Lists = null,
+    bool WeakAlias = false,
+    string? Fingerprint = null);
 
 public sealed record IdentifierResult(string Value, int PotentialMatches, IReadOnlyList<IdentifierHit> Matches, ListDetails List, string Notice);
 
@@ -347,13 +356,19 @@ public sealed record EntryDetails(
     IReadOnlyList<AliasDto> Aliases,
     IReadOnlyList<string> DatesOfBirth,
     IReadOnlyList<string> Addresses,
-    string? Remarks);
+    string? Remarks,
+    IReadOnlyList<string>? Lists = null,
+    IReadOnlyList<AliasDto>? WeakAliases = null);
 
-public sealed record AliasDto(string Kind, string Name);
+/// <summary>An alias. Weak is true for an alias OFAC marks as weak (broad or generic).</summary>
+public sealed record AliasDto(string Kind, string Name, bool Weak = false);
 
 public sealed record CompareResult(double Score, string Technique, double FullNameScore, double NamePartsScore, bool FullNameCounts, IReadOnlyList<PartDto> Parts, bool ScoredFromListedName = false);
 
 public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score, bool SameNameInAnotherSpelling);
 
-/// <summary>The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.</summary>
-public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint);
+/// <summary>
+/// The copy of the SDN list used. Fingerprint is a SHA-256 of OFAC's files: record it with results to show which list was used.
+/// NonSdnLists is true when the non-SDN Consolidated Sanctions List is loaded too; WeakAliases is true when weak aliases are screened.
+/// </summary>
+public sealed record ListDetails(int Entries, int Aliases, string Source, string DownloadedUtc, string Fingerprint, bool NonSdnLists = false, bool WeakAliases = false);

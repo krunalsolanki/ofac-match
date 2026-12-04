@@ -118,6 +118,57 @@ public class DownloadTests
         Assert.All(handler.UserAgents, ua => Assert.Equal("MyBank/2.0", ua));
     }
 
+    [Fact]
+    public async Task Download_with_non_sdn_lists_fetches_saves_and_hashes_the_cons_files()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ofacmatch-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var handler = new FakeOfac();
+            SanctionsList list;
+            using (var http = new HttpClient(handler))
+            {
+                list = await SanctionsList.DownloadAsync(http, includeNonSdnLists: true, folder, "https://example.test/exports/");
+            }
+
+            Assert.True(list.IncludesNonSdnLists);
+            Assert.Equal(
+                new[] { "SDN.CSV", "ALT.CSV", "ADD.CSV", "SDN_COMMENTS.CSV", "CONS_PRIM.CSV", "CONS_ALT.CSV", "CONS_ADD.CSV", "CONS_COMMENTS.CSV" },
+                handler.Requested);
+            Assert.Equal(8, list.FileHashes.Count);
+            Assert.True(File.Exists(Path.Combine(folder, "CONS_PRIM.CSV")));
+            Assert.Equal(list.Fingerprint, SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true).Fingerprint);
+
+            // A later download of the SDN list alone removes the old CONS files, so they are never paired with a newer SDN list.
+            using (var http = new HttpClient(new FakeOfac()))
+            {
+                await SanctionsList.DownloadAsync(http, folder, "https://example.test/exports/");
+            }
+
+            Assert.False(File.Exists(Path.Combine(folder, "CONS_PRIM.CSV")));
+            Assert.Throws<FileNotFoundException>(() => SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Download_without_non_sdn_lists_requests_no_cons_files()
+    {
+        var handler = new FakeOfac();
+        using var http = new HttpClient(handler);
+
+        var list = await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, baseUrl: "https://example.test/exports/");
+
+        Assert.False(list.IncludesNonSdnLists);
+        Assert.DoesNotContain(handler.Requested, f => f.StartsWith("CONS_", StringComparison.Ordinal));
+    }
+
     /// <summary>Behaves like OFAC's service: 403 without a User-Agent, otherwise the file.</summary>
     private sealed class FakeOfac : HttpMessageHandler
     {
@@ -150,6 +201,10 @@ public class DownloadTests
                 "ALT.CSV" => TestList.Alt,
                 "ADD.CSV" => TestList.Add,
                 "SDN_COMMENTS.CSV" => TestList.Comments,
+                "CONS_PRIM.CSV" => TestList.ConsPrim,
+                "CONS_ALT.CSV" => TestList.ConsAlt,
+                "CONS_ADD.CSV" => TestList.ConsAdd,
+                "CONS_COMMENTS.CSV" => TestList.ConsComments,
                 _ => null,
             };
 

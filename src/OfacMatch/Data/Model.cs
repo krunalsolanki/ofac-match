@@ -71,16 +71,34 @@ public sealed class PartialDate
         : $"{Year:0000}";
 }
 
-/// <summary>An alternate name (aka, fka or nka) from ALT.CSV.</summary>
+/// <summary>
+/// An alternate name (aka, fka or nka): from ALT.CSV, or a weak alias from the entry's remarks
+/// (<see cref="IsWeak"/>).
+/// </summary>
 public sealed class SanctionsAlias
 {
     /// <summary>Creates an alias.</summary>
     public SanctionsAlias(NameKind kind, string name, string? remarks = null)
+        : this(kind, name, remarks, isWeak: false)
+    {
+    }
+
+    /// <summary>Creates an alias that OFAC may mark as weak.</summary>
+    public SanctionsAlias(NameKind kind, string name, string? remarks, bool isWeak)
     {
         Kind = kind;
         Name = Guard.NotNull(name, nameof(name));
         Remarks = remarks;
+        IsWeak = isWeak;
     }
+
+    /// <summary>
+    /// Whether OFAC marks this alias as weak: a broad or generic name, such as a short nickname, that would cause
+    /// many false alerts. OFAC does not generally expect weak aliases to be screened (OFAC FAQ 124), but they help
+    /// to confirm a match found on other details. OFAC's CSV files list weak aliases only in the remarks, in single
+    /// quotes, so they are in <see cref="SanctionsEntry.WeakAliases"/> and not in <see cref="SanctionsEntry.Aliases"/>.
+    /// </summary>
+    public bool IsWeak { get; }
 
     /// <summary>Whether this is an aka, fka or nka.</summary>
     public NameKind Kind { get; }
@@ -186,7 +204,7 @@ public sealed class SanctionsAddress
     public string? Country { get; }
 }
 
-/// <summary>One entry on the OFAC Specially Designated Nationals (SDN) list.</summary>
+/// <summary>One entry on the OFAC Specially Designated Nationals (SDN) list, or on one of OFAC's non-SDN lists (see <see cref="Lists"/>).</summary>
 public sealed class SanctionsEntry
 {
     /// <summary>Creates an entry.</summary>
@@ -208,7 +226,10 @@ public sealed class SanctionsEntry
         Identifiers = RemarksParser.ParseIdentifiers(remarks);
         IdNumbers = RemarksParser.ParseIdNumbers(remarks);
         LinkedTo = RemarksParser.ParseLinkedTo(remarks);
+        WeakAliases = RemarksParser.ParseWeakAliases(remarks);
     }
+
+    private IReadOnlyList<string> _lists = SanctionsListNames.SdnOnly;
 
     /// <summary>OFAC's unique entry number (ent_num).</summary>
     public int Id { get; }
@@ -240,8 +261,32 @@ public sealed class SanctionsEntry
     /// </summary>
     public IReadOnlyList<SanctionsIdentifier> IdNumbers { get; }
 
-    /// <summary>Alternate names.</summary>
+    /// <summary>Alternate names from ALT.CSV. Weak aliases are in <see cref="WeakAliases"/>.</summary>
     public IList<SanctionsAlias> Aliases { get; } = new List<SanctionsAlias>();
+
+    /// <summary>
+    /// Weak aliases parsed from <see cref="Remarks"/>, where OFAC's CSV files list them ("a.k.a. 'BNC'").
+    /// Each has <see cref="SanctionsAlias.IsWeak"/> set. They are screened only when
+    /// <see cref="Screening.ScreeningOptions.ScreenWeakAliases"/> is on.
+    /// </summary>
+    public IReadOnlyList<SanctionsAlias> WeakAliases { get; }
+
+    /// <summary>
+    /// The OFAC lists this entry is on, as short codes from <see cref="SanctionsListNames"/>: "SDN" first when it is on
+    /// the SDN list, then any non-SDN lists ("SSI", "FSE", "NS-PLC", "CAPTA", "NS-MBS", "NS-CMIC"). An entry loaded
+    /// from SDN.CSV only is on the SDN list.
+    /// </summary>
+    public IReadOnlyList<string> Lists
+    {
+        get => _lists;
+        internal set => _lists = value;
+    }
+
+    /// <summary>
+    /// Whether the entry is on the SDN list. An entry only on non-SDN lists is generally not blocked: those lists carry
+    /// other, non-blocking restrictions (OFAC FAQ 10 and 56).
+    /// </summary>
+    public bool IsOnSdnList => _lists.Contains(SanctionsListNames.Sdn);
 
     /// <summary>Known addresses.</summary>
     public IList<SanctionsAddress> Addresses { get; } = new List<SanctionsAddress>();

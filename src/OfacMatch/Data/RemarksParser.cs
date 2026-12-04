@@ -164,6 +164,41 @@ internal static class RemarksParser
         return names;
     }
 
+    // OFAC's flat files leave weak aliases out of ALT.CSV and list them in the remarks in single quotes:
+    // "a.k.a. 'BNC'; f.k.a. 'ABU-'UMAR'." (OFAC FAQ 123). The name ends at a quote followed by ";", "." or the end,
+    // so a name with an apostrophe inside it ("ABU-'UMAR") is kept whole.
+    private static readonly Regex WeakAliasPattern = new(
+        @"\b(?<kind>[afn])\.k\.a\.\s+'(?<name>.+?)'(?=\s*[;.)]|\s*$)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    public static IReadOnlyList<SanctionsAlias> ParseWeakAliases(string? remarks)
+    {
+        if (string.IsNullOrEmpty(remarks))
+        {
+            return Array.Empty<SanctionsAlias>();
+        }
+
+        var aliases = new List<SanctionsAlias>();
+        foreach (Match m in WeakAliasPattern.Matches(remarks))
+        {
+            var name = m.Groups["name"].Value.Trim();
+            if (name.Length == 0 || aliases.Any(a => string.Equals(a.Name, name, StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            var kind = m.Groups["kind"].Value switch
+            {
+                "f" => NameKind.Fka,
+                "n" => NameKind.Nka,
+                _ => NameKind.Aka,
+            };
+            aliases.Add(new SanctionsAlias(kind, name, remarks: null, isWeak: true));
+        }
+
+        return aliases;
+    }
+
     public static IReadOnlyList<SanctionsIdentifier> ParseIdNumbers(string? remarks)
     {
         if (string.IsNullOrEmpty(remarks))
