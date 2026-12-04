@@ -60,6 +60,8 @@ I measured it on the real list rather than guessing, on names it was never tuned
 Version 2.4 raises fewer alerts on ordinary three-part and company names and finds more nicknames. Version 2.3 added rules for Slavic given names, patronymics and common name parts. Version 2.2 added screening by ID number (passport, national ID, vessel IMO and others) and a fingerprint of the list with every result. Version 2.1 added screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
 
 > OfacMatch helps you screen; it doesn't make compliance decisions and isn't legal advice. A score says how alike two names are written, not whether two records are the same person. Pick your threshold from your own risk assessment and have someone review every potential match. More in [Using OfacMatch responsibly](https://github.com/krunalsolanki/ofac-match/blob/main/docs/compliance-notes.md).
+>
+> OFAC does not require any particular screening software ([FAQ 124](https://ofac.treasury.gov/faqs/124)), and it leaves how often to download the lists to each institution ([FAQ 88](https://ofac.treasury.gov/faqs/88)). Its [Framework for OFAC Compliance Commitments](https://ofac.treasury.gov/media/16331/download?inline) does expect screening technology to be tuned to an institution's risk and tested regularly, and it names screening software that missed list updates or alternative spellings among the causes of past violations. That is why OfacMatch publishes its test results and shows the list fingerprint with every result.
 
 ## Quick start
 
