@@ -33,9 +33,14 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # The runner also has a newer .NET SDK, which dotnet would otherwise pick. Its wasm-tools only
+      # builds for that newer .NET, so the publish below would fail. Pin the .NET 10 SDK for this job.
+      - name: Use the .NET 10 SDK
+        run: echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
+
       # Needed to compile the page ahead of time to WebAssembly (see Publish).
       - name: Install the WebAssembly build tools
-        run: dotnet workload install wasm-tools
+        run: dotnet --version && dotnet workload install wasm-tools
 
       - name: Download the SDN and non-SDN lists from OFAC
         run: |
