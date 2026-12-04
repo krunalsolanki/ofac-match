@@ -61,7 +61,10 @@ public sealed class IdentifierMatch
     public IdentifierMatchLevel Level { get; }
 
     /// <summary>One line for an analyst, e.g. "Email sales@example.test has the same domain as listed Website www.example.test".</summary>
-    public string Describe()
+    public string Describe() => Describe(hideQuery: false);
+
+    // hideQuery leaves out the screened value, for a record that must not hold personal data.
+    internal string Describe(bool hideQuery)
     {
         var how = Level switch
         {
@@ -71,7 +74,9 @@ public sealed class IdentifierMatch
             _ => "has the same last 9 digits as",
         };
 
-        return $"{IdentifierNames.Of(QueryType)} {Query} {how} listed {Listed}";
+        return hideQuery
+            ? $"{IdentifierNames.Of(QueryType)} (searched value not shown) {how} listed {Listed}"
+            : $"{IdentifierNames.Of(QueryType)} {Query} {how} listed {Listed}";
     }
 
     /// <inheritdoc />

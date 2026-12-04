@@ -83,7 +83,7 @@ try
     }
     else
     {
-        Console.WriteLine($"Downloading the SDN list from OFAC into {folder} ...");
+        Console.WriteLine($"Downloading the SDN and non-SDN lists from OFAC into {folder} ...");
         using var http = new HttpClient();
         list = await SanctionsList.DownloadAsync(http, folder);
     }
@@ -165,8 +165,9 @@ static int RunDiff(string[] args)
     SanctionsList older, newer;
     try
     {
-        older = SanctionsList.LoadFromDirectory(olderFolder);
-        newer = SanctionsList.LoadFromDirectory(newerFolder);
+        // The SDN list only, so the published change history keeps the same scope whatever files the folders hold.
+        older = SanctionsList.LoadFromDirectory(olderFolder, includeNonSdnLists: false);
+        newer = SanctionsList.LoadFromDirectory(newerFolder, includeNonSdnLists: false);
     }
     catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
     {

@@ -340,7 +340,7 @@ public static class BatchFile
     /// Writes one line per match (and one per row without matches) for review and record keeping.
     /// Reviewer columns are left empty for the analyst to fill in.
     /// </summary>
-    public static string WriteAuditFile(IReadOnlyList<BatchResult> results, double minScore, SanctionsData data, DateTimeOffset screenedUtc)
+    public static string WriteAuditFile(IReadOnlyList<BatchResult> results, double minScore, ListUsed data, DateTimeOffset screenedUtc)
     {
         var version = typeof(SanctionsScreener).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "";
         var list = data.DownloadedUtc is { } at ? at.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture) : "unknown";
@@ -349,10 +349,10 @@ public static class BatchFile
         Line(sb,
             "row", "input_name", "input_year_of_birth", "input_country", "input_type",
             "input_email", "input_phone", "input_website", "input_crypto_address", "input_id_number", "result",
-            "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "programs",
+            "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "lists", "programs",
             "date_of_birth_conflict", "country_conflict", "matched_by", "identifier_match", "explanation", "note",
             "reviewer_decision", "reviewer_name", "reviewer_notes",
-            "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "sdn_list_sha256", "screened_at", "ofacmatch_version");
+            "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "sdn_list_sha256", "non_sdn_lists_screened", "screened_at", "ofacmatch_version");
 
         var tail = new[]
         {
@@ -360,6 +360,7 @@ public static class BatchFile
             list,
             data.Entries.ToString(CultureInfo.InvariantCulture),
             data.Fingerprint,
+            data.IncludesNonSdnLists ? "yes" : "no",
             screenedUtc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture),
             version,
         };
@@ -383,7 +384,7 @@ public static class BatchFile
 
             if (r.Matches.Count == 0)
             {
-                Line(sb, head.Concat(Enumerable.Repeat("", 13)).Concat(new[] { r.Error ?? r.Note ?? "", "", "", "" }).Concat(tail).ToArray());
+                Line(sb, head.Concat(Enumerable.Repeat("", 14)).Concat(new[] { r.Error ?? r.Note ?? "", "", "", "" }).Concat(tail).ToArray());
                 continue;
             }
 
@@ -399,6 +400,7 @@ public static class BatchFile
                     m.NameKind.ToString(),
                     m.Entry.Id.ToString(CultureInfo.InvariantCulture),
                     m.Entry.Type.ToString(),
+                    string.Join("; ", m.Lists),
                     string.Join("; ", m.Entry.Programs),
                     m.DateOfBirthConflict ? "yes" : "no",
                     m.CountryConflict ? "yes" : "no",

@@ -178,6 +178,98 @@ public class RecordAndFingerprintTests
         Assert.Equal(0, Balance(json));
     }
 
+    private static readonly byte[] Key = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
+
+    [Fact]
+    public void Query_hash_is_the_same_on_every_framework_and_follows_the_screener_normalization()
+    {
+        var hashing = new QueryHashing();
+
+        // The same value is expected on .NET 10 and .NET Framework 4.8, which both run this test.
+        Assert.Equal("f808bf428cd142b9a05fa49fd163c412771ca95bc8702edcabbb8c0680871d99", hashing.Hash("name", "JOHN DOE"));
+        Assert.Equal(hashing.Hash("name", "JOHN DOE"), ScreeningRecordQuery.Create(new ScreeningRequest("DOE, John"), hashing).Name);
+        Assert.Equal(hashing.Hash("name", "JOHN DOE"), ScreeningRecordQuery.Create(new ScreeningRequest("  john   doe "), hashing).Name);
+        Assert.Equal(
+            ScreeningRecordQuery.Create(new ScreeningRequest("x") { Email = "JDoe@Example-Mail.test" }, hashing).Email,
+            ScreeningRecordQuery.Create(new ScreeningRequest("x") { Email = "jdoe@example-mail.test" }, hashing).Email);
+        Assert.Equal(
+            ScreeningRecordQuery.Create(new ScreeningRequest("x") { Phone = "+44 20 7946 0958" }, hashing).Phone,
+            ScreeningRecordQuery.Create(new ScreeningRequest("x") { Phone = "+44-20-7946-0958" }, hashing).Phone);
+    }
+
+    [Fact]
+    public void A_key_changes_the_hash()
+    {
+        var plain = new QueryHashing().Hash("name", "JOHN DOE");
+        var keyed = new QueryHashing(Key).Hash("name", "JOHN DOE");
+        var otherKey = new QueryHashing(Key.Reverse().ToArray()).Hash("name", "JOHN DOE");
+
+        Assert.Equal("d3879971fd2ddab0d001b9176026056dc966bb0283368c8194d5fa23b077f2f0", keyed);
+        Assert.NotEqual(plain, keyed);
+        Assert.NotEqual(keyed, otherKey);
+        Assert.Equal("HMAC-SHA256", new QueryHashing(Key).Method);
+        Assert.Throws<ArgumentException>(() => new QueryHashing(new byte[8]));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_hashed_record_holds_no_searched_text(bool keyed)
+    {
+        var hashing = keyed ? new QueryHashing(Key) : new QueryHashing();
+        var screener = new SanctionsScreener(TestList.LoadWithNonSdn(), new ScreeningOptions { MinScore = 70 });
+        var request = new ScreeningRequest("Harbour Trust Co")
+        {
+            Email = "shamus@mail-example.test",
+            Website = "https://www.harbor-trust.test/",
+            Phone = "+44 20 7946 0958",
+            YearOfBirth = 1979,
+            Country = "Ruritania",
+            IdNumber = "ZX9988776",
+        };
+
+        var plainRecord = screener.ScreenWithRecord(request);
+        var record = screener.ScreenWithRecord(request, hashing);
+        var json = record.ToJson();
+
+        // The search did find the listed party, by name and by its website.
+        var match = record.Matches.Single(m => m.EntryId == 205);
+        Assert.Equal("NameAndIdentifier", match.MatchedBy);
+        Assert.Contains("HARBOUR", plainRecord.ToJson());
+
+        foreach (var text in new[] { "Harbour", "HARBOUR", "shamus@", "https://www.harbor-trust.test/", "7946 0958", "79460958", "Ruritania", "RURITANIA", "ZX9988776", "\"yearOfBirth\": 1979" })
+        {
+            Assert.DoesNotContain(text, json);
+        }
+
+        Assert.Contains("searched part 1 -> ", match.Explanation);
+        Assert.Contains("Website (searched value not shown) matches listed Website www.harbor-trust.test", match.Explanation);
+        Assert.Equal(hashing.Method, record.Query.HashMethod);
+        Assert.Equal(ScreeningRecordQuery.Create(request, hashing).Name, record.Query.Name);
+        Assert.Equal(64, record.Query.YearOfBirthHash!.Length);
+        Assert.Null(record.Query.YearOfBirth);
+
+        // The listed side stays as published.
+        Assert.Equal("HARBOR TRUST COMPANY", match.ListedName);
+        Assert.Equal(plainRecord.Matches.Single(m => m.EntryId == 205).Score, match.Score);
+
+        // With a key, the record keeps the keyed fingerprint, so it can't be guessed from the public entry.
+        var live = screener.Screen(request).Single(m => m.Entry.Id == 205).Fingerprint;
+        Assert.Equal(keyed ? hashing.ProtectFingerprint(live) : live, match.Fingerprint);
+        Assert.Equal(keyed, match.Fingerprint != live);
+    }
+
+    [Fact]
+    public void Records_are_not_hashed_by_default()
+    {
+        var record = new SanctionsScreener(TestList.Load()).ScreenWithRecord(new ScreeningRequest("John Doe") { YearOfBirth = 1970 });
+
+        Assert.Null(record.Query.HashMethod);
+        Assert.Equal("John Doe", record.Query.Name);
+        Assert.Equal(1970, record.Query.YearOfBirth);
+        Assert.Contains("JOHN -> JOHN", record.Matches[0].Explanation);
+    }
+
     private static SanctionsEntry Entry(SanctionsList list, int id) => list.Entries.Single(e => e.Id == id);
 
     // Brackets outside strings must balance.

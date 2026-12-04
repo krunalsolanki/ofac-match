@@ -7,14 +7,15 @@ using OfacMatch.Screening;
 
 namespace OfacMatch.Mcp;
 
-/// <summary>MCP tools for screening names against the OFAC SDN list.</summary>
+/// <summary>MCP tools for screening names against the OFAC SDN list and, by default, the non-SDN Consolidated Sanctions List.</summary>
 [McpServerToolType]
 public sealed class ScreeningTools
 {
     private const string Notice =
         "Potential matches only. A score measures how similar two names are written, not whether they are the same party. " +
         "A person must review each match against the full record (date of birth, nationality, address, IDs) before any decision." +
-        " Companies owned 50% or more by listed parties are blocked too, even when not listed; check ownership separately. Not legal advice.";
+        " Companies owned 50% or more by listed parties are blocked too, even when not listed; check ownership separately." +
+        " An entry on a non-SDN list only (see lists) generally does not require blocking, but that list's restrictions apply. Not legal advice.";
 
     private const string IdentifierNotice =
         "Potential matches only. An identifier match means this value is listed for the entry, or shares its domain or last digits. "
@@ -31,8 +32,8 @@ public sealed class ScreeningTools
         _provider = provider;
     }
 
-    [McpServerTool(Name = "screen_name", Title = "Screen a name against the OFAC SDN list", ReadOnly = true, Idempotent = true)]
-    [Description("Screens one person, company, vessel or aircraft name against the U.S. Treasury OFAC SDN sanctions list and returns potential matches with scores (0-100, 100 = identical) and an explanation of each. Give year of birth and country when known so conflicts can be flagged. Give the party's email, phone, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO or SWIFT/BIC) when known: OFAC lists these for many entries, and they match even when the party has changed its name.")]
+    [McpServerTool(Name = "screen_name", Title = "Screen a name against the OFAC sanctions lists", ReadOnly = true, Idempotent = true)]
+    [Description("Screens one person, company, vessel or aircraft name against the U.S. Treasury OFAC sanctions lists (the SDN list and, unless the server turns it off, the non-SDN Consolidated Sanctions List) and returns potential matches with scores (0-100, 100 = identical) and an explanation of each. Give year of birth and country when known so conflicts can be flagged. Give the party's email, phone, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO or SWIFT/BIC) when known: OFAC lists these for many entries, and they match even when the party has changed its name.")]
     public async Task<ScreeningResult> ScreenName(
         [Description("The name to screen, in any order, e.g. \"John Doe\" or \"DOE, John\".")] string name,
         [Description("Only screen this kind of entry: individual, entity, vessel or aircraft. Omit to screen all.")] string? type = null,
@@ -60,7 +61,7 @@ public sealed class ScreeningTools
     }
 
     [McpServerTool(Name = "screen_names", Title = "Screen several names", ReadOnly = true, Idempotent = true)]
-    [Description("Screens up to 100 names against the OFAC SDN list and returns, for each, the number of potential matches and the best one. Use screen_name for full details on any name that has matches.")]
+    [Description("Screens up to 100 names against the OFAC sanctions lists and returns, for each, the number of potential matches and the best one. Use screen_name for full details on any name that has matches.")]
     public async Task<BatchResult> ScreenNames(
         [Description("The names to screen (at most 100).")] string[] names,
         [Description("Lowest score to count as a potential match, 0-100. Default 85.")] double minScore = 85,
@@ -95,7 +96,7 @@ public sealed class ScreeningTools
     }
 
     [McpServerTool(Name = "screen_identifier", Title = "Screen an email, phone, website, crypto address or ID number", ReadOnly = true, Idempotent = true)]
-    [Description("Checks one email address, phone number, website, crypto address or ID number against the ones OFAC lists on SDN entries, without a name. "
+    [Description("Checks one email address, phone number, website, crypto address or ID number against the ones OFAC lists on its entries, without a name. "
         + "Catches parties that changed their name but kept their contact details or documents, such as a renamed ship that keeps its IMO number. "
         + "Matching is exact after normalization; an email or website also matches a listed website's domain, a phone number its last 9 digits, and a SWIFT/BIC code the same bank's other branch codes.")]
     public async Task<IdentifierResult> ScreenIdentifier(
@@ -127,15 +128,15 @@ public sealed class ScreeningTools
         return new IdentifierResult(value, matches.Count, matches, ListInfo(loaded), IdentifierNotice);
     }
 
-    [McpServerTool(Name = "get_sanctions_entry", Title = "Look up an SDN entry", ReadOnly = true, Idempotent = true)]
-    [Description("Returns the full published record of one OFAC SDN entry by its entry number: names, aliases, type, programs, dates of birth, addresses and remarks. Use it to review a potential match.")]
+    [McpServerTool(Name = "get_sanctions_entry", Title = "Look up a sanctions list entry", ReadOnly = true, Idempotent = true)]
+    [Description("Returns the full published record of one OFAC entry by its entry number: names, aliases, lists, type, programs, dates of birth, addresses and remarks. Use it to review a potential match.")]
     public async Task<EntryDetails?> GetSanctionsEntry(
-        [Description("The SDN entry number (ent_num) shown in screening results.")] int entryId,
+        [Description("The entry number (ent_num) shown in screening results.")] int entryId,
         CancellationToken cancellationToken = default)
     {
         if (entryId <= 0)
         {
-            throw new McpException($"entryId must be a positive SDN entry number; got {entryId}.");
+            throw new McpException($"entryId must be a positive entry number; got {entryId}.");
         }
 
         var loaded = await _provider.GetAsync(cancellationToken);
@@ -168,8 +169,8 @@ public sealed class ScreeningTools
             score.ScoredFromListedName);
     }
 
-    [McpServerTool(Name = "get_list_info", Title = "SDN list status", ReadOnly = true, Idempotent = true)]
-    [Description("Reports which copy of the OFAC SDN list the server is using: number of entries, where it came from and when it was downloaded.")]
+    [McpServerTool(Name = "get_list_info", Title = "Sanctions list status", ReadOnly = true, Idempotent = true)]
+    [Description("Reports which copy of the OFAC sanctions lists the server is using: number of entries, whether the non-SDN lists are included, where it came from and when it was downloaded.")]
     public async Task<ListDetails> GetListInfo(CancellationToken cancellationToken = default) =>
         ListInfo(await _provider.GetAsync(cancellationToken));
 

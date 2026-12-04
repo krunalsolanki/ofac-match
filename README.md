@@ -51,7 +51,7 @@ It handles the messy parts of real names: accents, `LAST, First` ordering, apost
 
 It also checks the email addresses, phone numbers, websites and crypto addresses that OFAC lists for many entries. These often stay the same when a party changes its name: in OFAC's 2026 settlement with Pegasus Worldwide Logistics, a supplier traded under a new name but kept the email address and phone number on its SDN entry. Give an email, phone, website or crypto address with the name, and an entry that lists it is returned even when the names look nothing alike. The same works for the ID numbers OFAC lists: passport, national ID, tax ID and company registration numbers, vessel IMO and MMSI numbers, and SWIFT/BIC codes, so a renamed ship is still found by its IMO number.
 
-You can also screen OFAC's non-SDN Consolidated Sanctions List (the SSI, FSE, NS-PLC, CAPTA, NS-MBS and NS-CMIC lists) as well as the SDN list. It is off by default, because whether to screen these lists is each institution's risk-based decision. Every match says which list its entry is on, because an entry on a non-SDN list only is generally not blocked but has other restrictions. Aliases that OFAC marks as weak (broad or generic names such as short nicknames) are marked too; as OFAC allows, they are not screened unless you turn them on. Each screening can return a record to keep as evidence (list fingerprint, version, settings, query, matches and explanations), and each match has a fingerprint, so a match a reviewer has cleared stays quiet until the listed entry or the customer's data changes.
+It also screens OFAC's non-SDN Consolidated Sanctions List (the SSI, FSE, NS-PLC, CAPTA, NS-MBS and NS-CMIC lists) as well as the SDN list, unless you turn it off. Every match says which list its entry is on, because an entry on a non-SDN list only is generally not blocked but has other restrictions. Aliases that OFAC marks as weak (broad or generic names such as short nicknames) are marked too; as OFAC allows, they are not screened unless you turn them on. Each screening can return a record to keep as evidence (list fingerprint, version, settings, query, matches and explanations), and each match has a fingerprint, so a match a reviewer has cleared stays quiet until the listed entry or the customer's data changes.
 
 It has no dependencies, runs inside your own process (names never leave your systems), and works on modern .NET as well as .NET Framework 4.7.2+.
 
@@ -264,7 +264,8 @@ Things I'd like to work on, roughly in order:
 - [ ] Nicknames and equivalent names (Sasha, Aleksandr), from an independent source so they can be tested fairly
 - [ ] Give rare words more weight ("CUBA" should count more than "BANK"), to cut alerts on common names
 - [ ] Catch typos at the start of company endings ("LTMITED"): [issue #2](https://github.com/krunalsolanki/ofac-match/issues/2)
-- [ ] Support OFAC's Consolidated (non-SDN) list and the Advanced XML format
+- [x] OFAC's Consolidated (non-SDN) list, screened by default (2.5)
+- [ ] Support the Advanced XML format
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)
 - [x] Passport, national ID, tax ID, registration, vessel IMO and SWIFT/BIC numbers
@@ -308,7 +309,7 @@ Built by [Krunal Solanki](https://github.com/krunalsolanki). The idea and the co
 
 ## Privacy Policy
 
-OfacMatch never collects the names you screen. They are processed on your own computer, in your browser for the web page, or on the GitHub runner for the GitHub Action, and are never sent anywhere else. The library and MCP server make one network request, the download of the public SDN list from OFAC, which is cached locally. The web page also counts visits (no cookies, no screening data). Full details: [PRIVACY.md](https://github.com/krunalsolanki/ofac-match/blob/main/PRIVACY.md).
+OfacMatch never collects the names you screen. They are processed on your own computer, in your browser for the web page, or on the GitHub runner for the GitHub Action, and are never sent anywhere else. If you keep screening records, you can store hashes of the searched details instead of the details themselves. The library and MCP server make one kind of network request, the download of the public sanctions lists from OFAC, which are cached locally. The web page also counts visits (no cookies, no screening data). Full details: [PRIVACY.md](https://github.com/krunalsolanki/ofac-match/blob/main/PRIVACY.md).
 
 ## Data
 

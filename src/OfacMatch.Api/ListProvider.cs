@@ -17,13 +17,20 @@ public sealed class ListSettings
     public double RefreshHours { get; init; } = 24;
 
     /// <summary>
-    /// OFACMATCH_NON_SDN_LISTS: "true" to load OFAC's non-SDN Consolidated Sanctions List (CONS_*.CSV) as well as the
-    /// SDN list. Default false.
+    /// OFACMATCH_NON_SDN_LISTS: whether to load OFAC's non-SDN Consolidated Sanctions List (CONS_*.CSV) as well as the
+    /// SDN list. Default true; "false" for the SDN list alone. A local folder (OFACMATCH_DATA_DIR) without CONS_PRIM.CSV
+    /// is loaded as the SDN list alone, with a warning in the log.
     /// </summary>
-    public bool IncludeNonSdnLists { get; init; }
+    public bool IncludeNonSdnLists { get; init; } = true;
 
     /// <summary>OFACMATCH_WEAK_ALIASES: "true" to screen the aliases OFAC marks as weak. Default false.</summary>
     public bool ScreenWeakAliases { get; init; }
+
+    /// <summary>
+    /// OFACMATCH_RECORD_KEY: a secret key (base64, at least 16 bytes) for hashing the searched details in screening
+    /// records ("hashQuery": true) with HMAC-SHA256. Without it, such records use plain SHA-256.
+    /// </summary>
+    public byte[]? RecordKey { get; init; }
 
     public static ListSettings From(IConfiguration configuration)
     {
@@ -34,13 +41,38 @@ public sealed class ListSettings
             CacheDirectory = NullIfEmpty(configuration["OFACMATCH_CACHE_DIR"]) ?? DefaultCacheDirectory(),
             // Capped at a year so a huge value can't overflow TimeSpan.FromHours.
             RefreshHours = double.TryParse(refresh, NumberStyles.Float, CultureInfo.InvariantCulture, out var hours) && hours > 0 && hours <= 24 * 365 ? hours : 24,
-            IncludeNonSdnLists = IsTrue(configuration["OFACMATCH_NON_SDN_LISTS"]),
+            IncludeNonSdnLists = !IsFalse(configuration["OFACMATCH_NON_SDN_LISTS"]),
             ScreenWeakAliases = IsTrue(configuration["OFACMATCH_WEAK_ALIASES"]),
+            RecordKey = RecordKeyFrom(configuration["OFACMATCH_RECORD_KEY"]),
         };
+    }
+
+    // A wrong key must stop the service at start-up, not fall back quietly to unkeyed hashes.
+    private static byte[]? RecordKeyFrom(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        byte[] key;
+        try
+        {
+            key = Convert.FromBase64String(value.Trim());
+        }
+        catch (FormatException ex)
+        {
+            throw new InvalidOperationException("OFACMATCH_RECORD_KEY must be base64.", ex);
+        }
+
+        return key.Length >= 16 ? key : throw new InvalidOperationException("OFACMATCH_RECORD_KEY must be at least 16 bytes.");
     }
 
     private static bool IsTrue(string? value) =>
         value is not null && (value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) || value.Trim() == "1");
+
+    private static bool IsFalse(string? value) =>
+        value is not null && (value.Trim().Equals("false", StringComparison.OrdinalIgnoreCase) || value.Trim() == "0");
 
     private static string DefaultCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OfacMatch", "sdn");
@@ -114,7 +146,13 @@ public sealed class ListProvider(ListSettings settings, ILogger<ListProvider> lo
         if (settings.DataDirectory is string folder)
         {
             logger.LogInformation("Loading the SDN list from {Folder}", folder);
-            return Index(SanctionsList.LoadFromDirectory(folder, settings.IncludeNonSdnLists), FileDate(folder), "local folder");
+            var nonSdn = settings.IncludeNonSdnLists && File.Exists(Path.Combine(folder, "CONS_PRIM.CSV"));
+            if (settings.IncludeNonSdnLists && !nonSdn)
+            {
+                logger.LogWarning("{Folder} has no CONS_PRIM.CSV, so only the SDN list is loaded. Add the CONS files, or set OFACMATCH_NON_SDN_LISTS=false", folder);
+            }
+
+            return Index(SanctionsList.LoadFromDirectory(folder, nonSdn), FileDate(folder), "local folder");
         }
 
         var cache = settings.CacheDirectory;

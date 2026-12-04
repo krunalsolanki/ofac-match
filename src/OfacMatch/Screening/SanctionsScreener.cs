@@ -324,7 +324,10 @@ public sealed class ScreeningMatch
     public bool CountryConflict { get; }
 
     /// <summary>A plain-text explanation of the match for an analyst or an audit file.</summary>
-    public string Explain()
+    public string Explain() => Explain(hideSearchedData: false);
+
+    // hideSearchedData leaves out the searched name parts and identifiers, for a record that must not hold personal data.
+    internal string Explain(bool hideSearchedData)
     {
         var sb = new StringBuilder();
         var weak = MatchedWeakAlias ? " (weak alias)" : string.Empty;
@@ -349,7 +352,7 @@ public sealed class ScreeningMatch
         }
         foreach (var identifier in IdentifierMatches)
         {
-            sb.AppendLine($"  {identifier.Describe()}");
+            sb.AppendLine($"  {identifier.Describe(hideSearchedData)}");
         }
 
         sb.AppendLine($"  Full-name score {NameScore.FullNameScore:0.0}{(NameScore.FullNameCounts ? string.Empty : " (not counted: a name part has no close partner)")}; name-parts score {NameScore.NamePartsScore:0.0}{(NameScore.ScoredFromListedName ? " (scored from the listed name: the search has parts not on the list)" : string.Empty)}");
@@ -363,11 +366,13 @@ public sealed class ScreeningMatch
             sb.AppendLine("  Two or more surname parts match exactly, so a weakly matching given name counts for less");
         }
 
+        var partNumber = 0;
         foreach (var part in NameScore.Parts)
         {
+            var searched = hideSearchedData ? $"searched part {++partNumber}" : part.QueryPart;
             sb.AppendLine(part.ListedPart is null
-                ? $"  {part.QueryPart} -> (no match)"
-                : $"  {part.QueryPart} -> {part.ListedPart}: similarity {part.Similarity:0.000}{(part.SameNameInAnotherSpelling ? ", same name in another spelling" : part.SoundsAlike ? ", sounds alike" : string.Empty)}");
+                ? $"  {searched} -> (no match)"
+                : $"  {searched} -> {part.ListedPart}: similarity {part.Similarity:0.000}{(part.SameNameInAnotherSpelling ? ", same name in another spelling" : part.SoundsAlike ? ", sounds alike" : string.Empty)}");
         }
 
         if (DateOfBirthConflict)
@@ -527,18 +532,24 @@ public sealed class SanctionsScreener
     /// Screens a request and returns a <see cref="ScreeningRecord"/> to store as evidence: the matches, the list
     /// fingerprint, the settings, the time and the query. The matches are the same as from <see cref="Screen(ScreeningRequest)"/>.
     /// </summary>
-    public ScreeningRecord ScreenWithRecord(ScreeningRequest request) => CreateRecord(request, Screen(request));
+    /// <param name="request">What to screen.</param>
+    /// <param name="hashQuery">
+    /// When given, the record stores the searched details as hashes, not as plain text, and leaves the searched name
+    /// parts and identifiers out of the explanations (see <see cref="QueryHashing"/>). Null keeps them as given.
+    /// </param>
+    public ScreeningRecord ScreenWithRecord(ScreeningRequest request, QueryHashing? hashQuery = null) =>
+        CreateRecord(request, Screen(request), hashQuery: hashQuery);
 
     /// <summary>
     /// Builds a <see cref="ScreeningRecord"/> for matches this screener returned for <paramref name="request"/>.
-    /// <paramref name="screenedAt"/> defaults to now.
+    /// <paramref name="screenedAt"/> defaults to now. With <paramref name="hashQuery"/>, the searched details are stored as hashes.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public ScreeningRecord CreateRecord(ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset? screenedAt = null)
+    public ScreeningRecord CreateRecord(ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset? screenedAt = null, QueryHashing? hashQuery = null)
     {
         Guard.NotNull(request, nameof(request));
         Guard.NotNull(matches, nameof(matches));
-        return new ScreeningRecord(_list, _options, request, matches, screenedAt ?? DateTimeOffset.UtcNow);
+        return new ScreeningRecord(_list, _options, request, matches, screenedAt ?? DateTimeOffset.UtcNow, hashQuery);
     }
 
     /// <summary>Screens a name. Throws <see cref="ArgumentException"/> for a name <see cref="ScreeningRequest"/> rejects.</summary>

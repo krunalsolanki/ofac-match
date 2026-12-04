@@ -31,8 +31,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         File.WriteAllText(Path.Combine(_folder, "ALT.CSV"), Alt);
         File.WriteAllText(Path.Combine(_folder, "ADD.CSV"), Add);
 
-        // Read only when the non-SDN lists are turned on.
-        File.WriteAllText(Path.Combine(_folder, "CONS_PRIM.CSV"), ConsPrim);
     }
 
     // A fictional entry on the Sectoral Sanctions Identifications (SSI) list.
@@ -41,12 +39,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public string? ApiKey { get; init; }
 
+    /// <summary>Leaves CONS_PRIM.CSV out of the data folder.</summary>
+    public bool WithoutConsFiles { get; init; }
+
+    /// <summary>Sets OFACMATCH_NON_SDN_LISTS=false.</summary>
+    public bool SdnOnly { get; init; }
+
     /// <summary>Turns on OFACMATCH_NON_SDN_LISTS and OFACMATCH_WEAK_ALIASES.</summary>
     public bool NonSdnListsAndWeakAliases { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("OFACMATCH_DATA_DIR", _folder);
+
+        // The non-SDN lists are loaded by default when the folder has CONS_PRIM.CSV.
+        if (!WithoutConsFiles)
+        {
+            File.WriteAllText(Path.Combine(_folder, "CONS_PRIM.CSV"), ConsPrim);
+        }
+
+        if (SdnOnly)
+        {
+            builder.UseSetting("OFACMATCH_NON_SDN_LISTS", "false");
+        }
         if (NonSdnListsAndWeakAliases)
         {
             builder.UseSetting("OFACMATCH_NON_SDN_LISTS", "true");
@@ -275,7 +290,8 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task ListHealthAndOpenApi()
     {
         var list = await (await _client.GetAsync("/v1/list")).Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(3, list.GetProperty("entries").GetInt32());
+        Assert.Equal(4, list.GetProperty("entries").GetInt32());
+        Assert.True(list.GetProperty("nonSdnLists").GetBoolean());
         Assert.Equal("local folder", list.GetProperty("source").GetString());
 
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/health")).StatusCode);
@@ -305,6 +321,19 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(fingerprint, record.GetProperty("matches")[0].GetProperty("fingerprint").GetString());
         Assert.Equal(JsonValueKind.Null, record.GetProperty("review").GetProperty("decision").ValueKind);
     }
+
+    [Fact]
+    public async Task HashQueryKeepsTheSearchedDetailsOutOfTheRecord()
+    {
+        var response = await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1970, record = true, hashQuery = true });
+        var text = await response.Content.ReadAsStringAsync();
+        var record = JsonDocument.Parse(text).RootElement.GetProperty("record");
+
+        Assert.Equal("SHA-256", record.GetProperty("query").GetProperty("hashMethod").GetString());
+        Assert.Equal(64, record.GetProperty("query").GetProperty("name").GetString()!.Length);
+        Assert.DoesNotContain("JOHN -> ", record.GetRawText());
+        Assert.DoesNotContain("John Doe", record.GetRawText());
+    }
 }
 
 public sealed class ApiKeyTests : IDisposable
@@ -329,6 +358,21 @@ public sealed class ApiKeyTests : IDisposable
     }
 
     public void Dispose() => _factory.Dispose();
+}
+
+public sealed class NonSdnDefaultApiTests
+{
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task NonSdnListsCanBeTurnedOffAndAFolderWithoutThemStillLoads(bool sdnOnly, bool withoutConsFiles)
+    {
+        using var factory = new ApiFactory { SdnOnly = sdnOnly, WithoutConsFiles = withoutConsFiles };
+        var list = await (await factory.CreateClient().GetAsync("/v1/list")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(3, list.GetProperty("entries").GetInt32());
+        Assert.False(list.GetProperty("nonSdnLists").GetBoolean());
+    }
 }
 
 public sealed class NonSdnAndWeakAliasApiTests : IDisposable

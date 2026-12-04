@@ -9,21 +9,21 @@ namespace OfacMatch.Screening;
 /// <summary>
 /// A record of one screening, to store as evidence: which copy of the list was used, the OfacMatch version and settings,
 /// when it ran, what was searched, and every potential match with its explanation and fingerprint. Get it from
-/// <see cref="SanctionsScreener.ScreenWithRecord(ScreeningRequest)"/> or <see cref="SanctionsScreener.CreateRecord"/>,
+/// <see cref="SanctionsScreener.ScreenWithRecord"/> or <see cref="SanctionsScreener.CreateRecord"/>,
 /// and save <see cref="ToJson"/>.
 /// </summary>
 /// <remarks>
 /// The library decides nothing. <see cref="Decision"/>, <see cref="Reviewer"/>, <see cref="ReviewedAtUtc"/>,
 /// <see cref="Note"/> and each match's <see cref="ScreeningRecordMatch.ClearingReason"/> are left empty for your
-/// application to fill in. The record contains the searched data (name,
-/// email, ID number and so on), so store it as you store the customer data itself.
+/// application to fill in. By default the record contains the searched data (name, email, ID number and so on), so store
+/// it as you store the customer data itself; with a <see cref="QueryHashing"/>, it holds hashes of those details instead.
 /// </remarks>
 public sealed class ScreeningRecord
 {
     /// <summary>The version of this record's layout. It changes only if fields are renamed or removed.</summary>
     public const string SchemaVersion = "1";
 
-    internal ScreeningRecord(SanctionsList list, ScreeningOptions options, ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset screenedAt)
+    internal ScreeningRecord(SanctionsList list, ScreeningOptions options, ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset screenedAt, QueryHashing? hashing)
     {
         ScreenedAtUtc = screenedAt.ToUniversalTime();
         OfacMatchVersion = typeof(ScreeningRecord).Assembly.GetName().Version?.ToString(3) ?? "unknown";
@@ -32,8 +32,8 @@ public sealed class ScreeningRecord
         ListLoadedAtUtc = list.LoadedAt.ToUniversalTime();
         IncludesNonSdnLists = list.IncludesNonSdnLists;
         Options = DescribeOptions(options, request);
-        Query = new ScreeningRecordQuery(request);
-        Matches = matches.Select(m => new ScreeningRecordMatch(m)).ToList();
+        Query = ScreeningRecordQuery.Create(request, hashing);
+        Matches = matches.Select(m => new ScreeningRecordMatch(m, hashing)).ToList();
     }
 
     /// <summary>When the screening ran, in UTC.</summary>
@@ -109,9 +109,11 @@ public sealed class ScreeningRecord
 
         w.Name("query");
         w.BeginObject();
+        w.Property("hashMethod", Query.HashMethod);
         w.Property("name", Query.Name);
         w.Property("type", Query.Type);
         w.Property("yearOfBirth", Query.YearOfBirth);
+        w.Property("yearOfBirthHash", Query.YearOfBirthHash);
         w.Property("country", Query.Country);
         w.Property("email", Query.Email);
         w.Property("phone", Query.Phone);
@@ -194,30 +196,65 @@ public sealed class ScreeningRecord
     };
 }
 
-/// <summary>What was searched, as given.</summary>
+/// <summary>
+/// What was searched: as given, or, when the record hashes the query (<see cref="HashMethod"/> is set), each personal
+/// field as a hash of its normalized value (see <see cref="QueryHashing"/>).
+/// </summary>
 public sealed class ScreeningRecordQuery
 {
-    internal ScreeningRecordQuery(ScreeningRequest request)
+    private ScreeningRecordQuery(ScreeningRequest request, QueryHashing? hashing)
     {
-        Name = request.Name;
         Type = request.Type?.ToString();
-        YearOfBirth = request.YearOfBirth;
-        Country = request.Country;
-        Email = request.Email;
-        Phone = request.Phone;
-        Website = request.Website;
-        CryptoAddress = request.CryptoAddress;
-        IdNumber = request.IdNumber;
+        if (hashing is null)
+        {
+            Name = request.Name;
+            YearOfBirth = request.YearOfBirth;
+            Country = request.Country;
+            Email = request.Email;
+            Phone = request.Phone;
+            Website = request.Website;
+            CryptoAddress = request.CryptoAddress;
+            IdNumber = request.IdNumber;
+            return;
+        }
+
+        string? H(string field, string? normalized) => normalized is null ? null : hashing.Hash(field, normalized);
+        HashMethod = hashing.Method;
+        Name = hashing.Hash("name", QueryHashing.NormalizeName(request.Name));
+        YearOfBirthHash = H("yearOfBirth", request.YearOfBirth?.ToString(CultureInfo.InvariantCulture));
+        Country = H("country", QueryHashing.NormalizeCountry(request.Country));
+        Email = H("email", QueryHashing.NormalizeEmail(request.Email));
+        Phone = H("phone", QueryHashing.NormalizePhone(request.Phone));
+        Website = H("website", QueryHashing.NormalizeWebsite(request.Website));
+        CryptoAddress = H("cryptoAddress", QueryHashing.NormalizeCrypto(request.CryptoAddress));
+        IdNumber = H("idNumber", QueryHashing.NormalizeIdNumber(request.IdNumber));
     }
 
-    /// <summary>The searched name.</summary>
+    /// <summary>
+    /// The query part of a record for <paramref name="request"/>: as given, or hashed with <paramref name="hashing"/>.
+    /// Use it to check a stored record against your own customer data: the same data and key give the same hashes.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="request"/> is null.</exception>
+    public static ScreeningRecordQuery Create(ScreeningRequest request, QueryHashing? hashing = null)
+    {
+        Guard.NotNull(request, nameof(request));
+        return new ScreeningRecordQuery(request, hashing);
+    }
+
+    /// <summary>Null when the query is stored as given; otherwise "SHA-256" or "HMAC-SHA256".</summary>
+    public string? HashMethod { get; }
+
+    /// <summary>The searched name, or its hash.</summary>
     public string Name { get; }
 
-    /// <summary>The entry type screened, or null for all types.</summary>
+    /// <summary>The entry type screened, or null for all types. Never hashed: it is a setting, not personal data.</summary>
     public string? Type { get; }
 
-    /// <summary>The year of birth given, if any.</summary>
+    /// <summary>The year of birth given, if any. Null when the query is hashed; see <see cref="YearOfBirthHash"/>.</summary>
     public int? YearOfBirth { get; }
+
+    /// <summary>The hash of the year of birth given, when the query is hashed.</summary>
+    public string? YearOfBirthHash { get; }
 
     /// <summary>The country given, if any.</summary>
     public string? Country { get; }
@@ -241,8 +278,9 @@ public sealed class ScreeningRecordQuery
 /// <summary>One potential match in a <see cref="ScreeningRecord"/>.</summary>
 public sealed class ScreeningRecordMatch
 {
-    internal ScreeningRecordMatch(ScreeningMatch match)
+    internal ScreeningRecordMatch(ScreeningMatch match, QueryHashing? hashing)
     {
+        var hide = hashing is not null;
         EntryId = match.Entry.Id;
         ListedName = match.Entry.Name;
         EntryType = match.Entry.Type.ToString();
@@ -256,9 +294,10 @@ public sealed class ScreeningRecordMatch
         MatchedWeakAlias = match.MatchedWeakAlias;
         DateOfBirthConflict = match.DateOfBirthConflict;
         CountryConflict = match.CountryConflict;
-        IdentifierMatches = match.IdentifierMatches.Select(i => i.Describe()).ToList();
-        Explanation = match.Explain().Replace("\r\n", "\n").TrimEnd();
-        Fingerprint = match.Fingerprint;
+        // With a hashed query, the searched name parts and identifiers are left out of the text as well.
+        IdentifierMatches = match.IdentifierMatches.Select(i => i.Describe(hide)).ToList();
+        Explanation = match.Explain(hide).Replace("\r\n", "\n").TrimEnd();
+        Fingerprint = hashing is null ? match.Fingerprint : hashing.ProtectFingerprint(match.Fingerprint);
     }
 
     /// <summary>OFAC's entry number.</summary>
@@ -303,10 +342,13 @@ public sealed class ScreeningRecordMatch
     /// <summary>A description of each identifier that matched.</summary>
     public IReadOnlyList<string> IdentifierMatches { get; }
 
-    /// <summary>The plain-text explanation (<see cref="ScreeningMatch.Explain"/>), with "\n" line breaks.</summary>
+    /// <summary>The plain-text explanation (<see cref="ScreeningMatch.Explain()"/>), with "\n" line breaks.</summary>
     public string Explanation { get; }
 
-    /// <summary>The match fingerprint (<see cref="ScreeningMatch.Fingerprint"/>).</summary>
+    /// <summary>
+    /// The match fingerprint (<see cref="ScreeningMatch.Fingerprint"/>). When the query is hashed with a key, it is the
+    /// keyed fingerprint (<see cref="QueryHashing.ProtectFingerprint"/>).
+    /// </summary>
     public string Fingerprint { get; }
 
     /// <summary>

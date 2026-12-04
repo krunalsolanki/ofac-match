@@ -8,16 +8,20 @@ namespace OfacMatch.Tests;
 public class DownloadTests
 {
     [Fact]
-    public async Task Download_sends_a_user_agent_and_loads_all_four_files()
+    public async Task Download_sends_a_user_agent_and_loads_the_sdn_and_non_sdn_files_by_default()
     {
         var handler = new FakeOfac();
         using var http = new HttpClient(handler);
 
         var list = await SanctionsList.DownloadAsync(http, baseUrl: "https://example.test/exports/");
 
-        Assert.Equal(5, list.Entries.Count);
-        Assert.Single(list.Entries.Single(e => e.Id == 100).Aliases);
-        Assert.Equal(new[] { "SDN.CSV", "ALT.CSV", "ADD.CSV", "SDN_COMMENTS.CSV" }, handler.Requested);
+        Assert.True(list.IncludesNonSdnLists);
+        Assert.Equal(11, list.Entries.Count);
+        Assert.Contains(list.Entries.Single(e => e.Id == 100).Aliases, a => a.Name == "DOE, Johnny");
+        Assert.Equal(new[] { "SDN", "NS-PLC" }, list.Entries.Single(e => e.Id == 100).Lists);
+        Assert.Equal(
+            new[] { "SDN.CSV", "ALT.CSV", "ADD.CSV", "SDN_COMMENTS.CSV", "CONS_PRIM.CSV", "CONS_ALT.CSV", "CONS_ADD.CSV", "CONS_COMMENTS.CSV" },
+            handler.Requested);
         Assert.All(handler.UserAgents, ua => Assert.StartsWith("OfacMatch/", ua));
         Assert.EndsWith(TestList.CommentsTail, list.Entries.Single(e => e.Id == 104).Remarks);
     }
@@ -85,7 +89,7 @@ public class DownloadTests
                 list = await SanctionsList.DownloadAsync(http, folder, "https://example.test/exports/");
             }
 
-            Assert.Equal(4, list.FileHashes.Count);
+            Assert.Equal(8, list.FileHashes.Count);
             foreach (var file in list.FileHashes)
             {
                 var bytes = File.ReadAllBytes(Path.Combine(folder, file.Key));
@@ -142,10 +146,11 @@ public class DownloadTests
             // A later download of the SDN list alone removes the old CONS files, so they are never paired with a newer SDN list.
             using (var http = new HttpClient(new FakeOfac()))
             {
-                await SanctionsList.DownloadAsync(http, folder, "https://example.test/exports/");
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
             }
 
             Assert.False(File.Exists(Path.Combine(folder, "CONS_PRIM.CSV")));
+            Assert.False(SanctionsList.LoadFromDirectory(folder).IncludesNonSdnLists);
             Assert.Throws<FileNotFoundException>(() => SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true));
         }
         finally

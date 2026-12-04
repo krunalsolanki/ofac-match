@@ -18,8 +18,12 @@ public sealed class ListSettings
     /// <summary>OFACMATCH_REFRESH_HOURS: how old the cached list may get before it is downloaded again. Default 24.</summary>
     public double RefreshHours { get; init; } = 24;
 
-    /// <summary>OFACMATCH_NON_SDN_LISTS: "true" to also load OFAC's non-SDN Consolidated Sanctions List. Default false.</summary>
-    public bool IncludeNonSdnLists { get; init; }
+    /// <summary>
+    /// OFACMATCH_NON_SDN_LISTS: whether to also load OFAC's non-SDN Consolidated Sanctions List. Default true; "false"
+    /// for the SDN list alone. A local folder (OFACMATCH_DATA_DIR) without CONS_PRIM.CSV is loaded as the SDN list alone,
+    /// with a warning in the log.
+    /// </summary>
+    public bool IncludeNonSdnLists { get; init; } = true;
 
     /// <summary>OFACMATCH_WEAK_ALIASES: "true" to screen the aliases OFAC marks as weak. Default false.</summary>
     public bool ScreenWeakAliases { get; init; }
@@ -35,7 +39,7 @@ public sealed class ListSettings
             CacheDirectory = NullIfEmpty(Environment.GetEnvironmentVariable("OFACMATCH_CACHE_DIR")) ?? DefaultCacheDirectory(),
             // Capped at a year so a huge value can't overflow TimeSpan.FromHours.
             RefreshHours = double.TryParse(refresh, NumberStyles.Float, CultureInfo.InvariantCulture, out var hours) && hours > 0 && hours <= MaxRefreshHours ? hours : 24,
-            IncludeNonSdnLists = IsTrue(Environment.GetEnvironmentVariable("OFACMATCH_NON_SDN_LISTS")),
+            IncludeNonSdnLists = !IsFalse(Environment.GetEnvironmentVariable("OFACMATCH_NON_SDN_LISTS")),
             ScreenWeakAliases = IsTrue(Environment.GetEnvironmentVariable("OFACMATCH_WEAK_ALIASES")),
         };
     }
@@ -43,6 +47,9 @@ public sealed class ListSettings
     // An unfilled client placeholder such as "${user_config.weak_aliases}" counts as not set.
     private static bool IsTrue(string? value) =>
         NullIfEmpty(value) is string text && (text.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) || text.Trim() == "1");
+
+    private static bool IsFalse(string? value) =>
+        NullIfEmpty(value) is string text && (text.Trim().Equals("false", StringComparison.OrdinalIgnoreCase) || text.Trim() == "0");
 
     private static string DefaultCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OfacMatch", "sdn");
@@ -115,7 +122,13 @@ public sealed class SanctionsListProvider : IDisposable
         if (_settings.DataDirectory is string folder)
         {
             _logger.LogInformation("Loading the SDN list from {Folder}", folder);
-            return Index(SanctionsList.LoadFromDirectory(folder, _settings.IncludeNonSdnLists), FileDate(folder), $"local folder {folder}");
+            var nonSdn = _settings.IncludeNonSdnLists && File.Exists(Path.Combine(folder, "CONS_PRIM.CSV"));
+            if (_settings.IncludeNonSdnLists && !nonSdn)
+            {
+                _logger.LogWarning("{Folder} has no CONS_PRIM.CSV, so only the SDN list is loaded. Add the CONS files, or set OFACMATCH_NON_SDN_LISTS=false", folder);
+            }
+
+            return Index(SanctionsList.LoadFromDirectory(folder, nonSdn), FileDate(folder), $"local folder {folder}");
         }
 
         var cache = _settings.CacheDirectory;

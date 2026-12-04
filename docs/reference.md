@@ -6,10 +6,10 @@ All public types live in two namespaces: `OfacMatch.Data` (the list) and `OfacMa
 
 | Member | Description |
 |---|---|
-| `DownloadAsync(HttpClient, saveToDirectory?, baseUrl?, cancellationToken?)` | Downloads SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV from OFAC's Sanctions List Service. Optionally saves them for offline use. |
-| `DownloadAsync(HttpClient, includeNonSdnLists, saveToDirectory?, baseUrl?, cancellationToken?)` | The same, and with `includeNonSdnLists: true` also OFAC's non-SDN Consolidated Sanctions List: CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV. Saving without the non-SDN lists removes older CONS files from the folder, so they are never paired with a newer SDN list. |
-| `LoadFromDirectory(string)` | Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder. |
-| `LoadFromDirectory(string, includeNonSdnLists)` | The same, and with `true` also CONS_PRIM.CSV (required) and CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when present. |
+| `DownloadAsync(HttpClient, saveToDirectory?, baseUrl?, cancellationToken?)` | Downloads the SDN list (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV) and the non-SDN Consolidated Sanctions List (CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV) from OFAC's Sanctions List Service. Optionally saves them for offline use. |
+| `DownloadAsync(HttpClient, includeNonSdnLists, saveToDirectory?, baseUrl?, cancellationToken?)` | The same, but you choose: `false` downloads the SDN list alone. Saving without the non-SDN lists removes older CONS files from the folder, so they are never paired with a newer SDN list. |
+| `LoadFromDirectory(string)` | Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder. When the folder has CONS_PRIM.CSV, the non-SDN lists are loaded too. |
+| `LoadFromDirectory(string, includeNonSdnLists)` | The same, but you choose: `true` requires CONS_PRIM.CSV (and reads CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when present); `false` loads the SDN list alone, whatever the folder holds. |
 | `Load(TextReader sdn, TextReader? alt, TextReader? add)` | Loads from any readers, e.g. files from your own storage. Throws `InvalidDataException` if the SDN data has no entries. |
 | `Load(sdn, alt, add, comments, consPrim, consAlt?, consAdd?, consComments?)` | Loads the SDN list and the non-SDN lists from readers. Throws `InvalidDataException` if the CONS_PRIM data has no entries. |
 | `Entries` | All entries (`SanctionsEntry`). An entry on both the SDN list and a non-SDN list appears once, as loaded from the SDN files, with both lists in `Lists`. |
@@ -26,7 +26,7 @@ Loading never returns an empty list. An empty file, a truncated download or an H
 
 ### The non-SDN lists
 
-OFAC's non-SDN Consolidated Sanctions List holds six lists: the Sectoral Sanctions Identifications list (SSI), the Foreign Sanctions Evaders list (FSE), the Non-SDN Palestinian Legislative Council list (NS-PLC), the list of foreign financial institutions under correspondent or payable-through account sanctions (CAPTA), the Non-SDN Menu-Based Sanctions list (NS-MBS) and the Non-SDN Chinese Military-Industrial Complex Companies list (NS-CMIC). Whether to screen them is each institution's risk-based decision, so they are not loaded by default. Being on a non-SDN list generally does not mean that property must be blocked (OFAC [FAQ 10](https://ofac.treasury.gov/faqs/10) and [FAQ 56](https://ofac.treasury.gov/faqs/56)), but each list carries its own restrictions, so a match says which list it is on.
+OFAC's non-SDN Consolidated Sanctions List holds six lists: the Sectoral Sanctions Identifications list (SSI), the Foreign Sanctions Evaders list (FSE), the Non-SDN Palestinian Legislative Council list (NS-PLC), the list of foreign financial institutions under correspondent or payable-through account sanctions (CAPTA), the Non-SDN Menu-Based Sanctions list (NS-MBS) and the Non-SDN Chinese Military-Industrial Complex Companies list (NS-CMIC). They are loaded by default, so a customer on one of them is not missed; whether a match needs action is each institution's risk-based decision. Pass `includeNonSdnLists: false` for the SDN list alone. Being on a non-SDN list generally does not mean that property must be blocked (OFAC [FAQ 10](https://ofac.treasury.gov/faqs/10) and [FAQ 56](https://ofac.treasury.gov/faqs/56)), but each list carries its own restrictions, so a match says which list it is on.
 
 The CONS CSV files have no column for the list, so OfacMatch works it out from the program tags: `UKRAINE-EO13662` is SSI, `NS-PLC` is NS-PLC, `CMIC-EO13959` is NS-CMIC, `561-Related` is CAPTA, `FSE-…` is FSE, and any other tag is NS-MBS (unless the entry is also on the SDN list, where that tag is the SDN program). On the list of 1 December 2026 this matched OFAC's own list names, from its enhanced XML file, for all 486 consolidated entries. If OFAC adds a new list, check this rule.
 
@@ -160,7 +160,22 @@ A small record of one screening to keep as evidence. It never changes scores: `S
 | `Matches[i].ClearingReason` | Empty. The reviewer's reason for clearing that match, for example "date of birth differs", filled in by your application. |
 | `ToJson(indented = true)` | The record as JSON, with camelCase names and UTC times in ISO 8601. |
 
-The record contains the searched data, so store it as you store the customer data itself.
+By default the record contains the searched data, so store it as you store the customer data itself.
+
+### Keeping personal data out of the record: `QueryHashing`
+
+```csharp
+var record = screener.ScreenWithRecord(request, new QueryHashing(secretKey));   // HMAC-SHA256 with your key
+var unkeyed = screener.ScreenWithRecord(request, new QueryHashing());          // plain SHA-256
+```
+
+With a `QueryHashing`, the record stores the searched name, year of birth, country, email, phone, website, crypto address and ID number each as a hash (lower-case hex) instead of plain text. `Query.HashMethod` says `SHA-256` or `HMAC-SHA256`, the year of birth is in `Query.YearOfBirthHash`, and the entry type stays plain. The explanations and identifier lines in the record leave out the searched name parts and values ("searched part 1 -> DOE", "Website (searched value not shown) matches listed Website …"). The listed side (names, scores, lists, explanations of the listed entry) stays as published, because it is public list data. It is off by default, so records stay as before.
+
+Each field is normalized the way the screener reads it before hashing, so the same customer data always gives the same hash and you can check a stored record against your own data later: build a `ScreeningRequest` from your data and compare `ScreeningRecordQuery.Create(request, hashing)` with the stored query. The name is hashed as its name parts in natural order ("DOE, John" and "john doe" both give `JOHN DOE`), the email in lower case, the phone number as digits, the website as host and path, the crypto address and ID number without spaces, dots and dashes, and the country trimmed and in upper case. The hashed text is the field name, a colon and the value, for example `name:JOHN DOE`, so `QueryHashing.Hash("name", "JOHN DOE")` gives the stored hash. The hashes are the same on .NET 10 and .NET Framework. Names with unusual Unicode characters depend on the Unicode tables of the .NET version that normalizes them, so recompute them on the same kind of system.
+
+**The trade-off.** A plain SHA-256 hash proves what was screened without holding the text, but it is not secret: anyone who has the record can hash common names or numbers and compare. A secret key (`new QueryHashing(key)`, HMAC-SHA256, at least 16 bytes) stops that guessing as long as the key stays secret, but then only a holder of the key can check the record, and a lost key cannot be recovered. Keep the key in a secrets store, not next to the records.
+
+The match fingerprint is a hash too and holds no plain text, but it is made from the public listed entry and the searched data, so without a key it can be guessed the same way. With a key, the record stores the keyed fingerprint (`hashing.ProtectFingerprint(match.Fingerprint)`); save the same keyed value with your decisions if you compare against records.
 
 ## Keeping reviewed matches quiet: `ScreeningMatch.Fingerprint`
 

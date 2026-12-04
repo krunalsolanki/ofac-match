@@ -4,8 +4,8 @@
   "name": "ofac-match",
   "display_name": "OfacMatch – OFAC sanctions screening",
   "version": "2.4.0",
-  "description": "Screen names against the OFAC SDN sanctions list, with an explanation of every match.",
-  "long_description": "Screens person, company, vessel and aircraft names against the U.S. Treasury OFAC SDN list and explains each potential match: which listed name or alias it hit, how each part of the name paired up, and whether the year of birth or country conflicts with the listed record.\n\nRuns locally. The names you screen never leave your computer; the only download is the public SDN list from OFAC, cached for 24 hours. No API key or account.\n\nResults are potential matches only. A person must review each one before any decision. Not legal advice.",
+  "description": "Screen names against the OFAC sanctions lists (SDN and non-SDN), with an explanation of every match.",
+  "long_description": "Screens person, company, vessel and aircraft names against the U.S. Treasury OFAC SDN list and the non-SDN Consolidated Sanctions List, and explains each potential match, including which list it is on: which listed name or alias it hit, how each part of the name paired up, and whether the year of birth or country conflicts with the listed record.\n\nRuns locally. The names you screen never leave your computer; the only download is the public sanctions lists from OFAC, cached for 24 hours. No API key or account.\n\nResults are potential matches only. A person must review each one before any decision. Not legal advice.",
   "author": {
     "name": "Krunal Solanki",
     "url": "https://github.com/krunalsolanki"
@@ -34,18 +34,18 @@
     }
   },
   "tools": [
-    { "name": "screen_name", "description": "Screen one name against the SDN list and explain each potential match." },
+    { "name": "screen_name", "description": "Screen one name against the OFAC sanctions lists and explain each potential match." },
     { "name": "screen_names", "description": "Screen up to 100 names and return the best match for each." },
     { "name": "screen_identifier", "description": "Check an email, phone number, website or crypto address against the ones OFAC lists." },
-    { "name": "get_sanctions_entry", "description": "Show the full published record of an SDN entry." },
+    { "name": "get_sanctions_entry", "description": "Show the full published record of a listed entry." },
     { "name": "compare_names", "description": "Show how two names score against each other, part by part." },
-    { "name": "get_list_info", "description": "Report which copy of the SDN list is loaded and when it was downloaded." }
+    { "name": "get_list_info", "description": "Report which copy of the sanctions lists is loaded and when it was downloaded." }
   ],
   "user_config": {
     "data_dir": {
       "type": "directory",
       "title": "Offline list folder (optional)",
-      "description": "A folder with SDN.CSV, ALT.CSV and ADD.CSV to use instead of downloading from OFAC. Leave empty to download the latest list.",
+      "description": "A folder with SDN.CSV, ALT.CSV and ADD.CSV (and CONS_PRIM.CSV for the non-SDN lists) to use instead of downloading from OFAC. Leave empty to download the latest lists.",
       "required": false
     }
   },

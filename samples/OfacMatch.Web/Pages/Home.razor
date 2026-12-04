@@ -10,7 +10,7 @@
 
 <header>
     <h1>OfacMatch</h1>
-    <p class="tagline">Screen a name against the OFAC SDN sanctions list and see <em>why</em> it matched.</p>
+    <p class="tagline">Screen a name against the OFAC sanctions lists and see <em>why</em> it matched.</p>
     <p class="private">Runs entirely in your browser. The names you type are never sent anywhere.</p>
 </header>
 
@@ -27,6 +27,28 @@
         <button type="button" class="@(_batch ? "" : "active")" aria-pressed="@(!_batch)" @onclick="ShowOneName">One name</button>
         <button type="button" class="@(_batch ? "active" : "")" aria-pressed="@_batch" @onclick="ShowList">A list of names (CSV)</button>
     </nav>
+
+    <fieldset class="lists">
+        <legend>Lists to screen</legend>
+        <label class="check">
+            <input type="checkbox" checked disabled />
+            SDN list <span class="optional">always</span>
+        </label>
+        <label class="check" title="Sectoral Sanctions Identifications, Foreign Sanctions Evaders, Non-SDN Palestinian Legislative Council, CAPTA, Non-SDN Menu-Based Sanctions and Non-SDN Chinese Military-Industrial Complex lists">
+            <input type="checkbox" checked="@Data.IncludeNonSdnLists" @onchange="NonSdnChangedAsync" disabled="@(_busy || _listsUnavailable)" />
+            Non-SDN lists <span class="optional">SSI, FSE, NS-PLC, CAPTA, NS-MBS, NS-CMIC</span>
+        </label>
+        <p class="meta">
+            @if (_listsUnavailable)
+            {
+                <text>The non-SDN lists are not available in this copy, so only the SDN list is screened.</text>
+            }
+            else
+            {
+                <text>An entry on a non-SDN list only is generally not blocked, but that list's own restrictions apply. Each match says which list it is on.</text>
+            }
+        </p>
+    </fieldset>
 
     @if (!_batch)
     {
@@ -151,8 +173,12 @@
                     <div class="detail">
                         <h3>@match.Entry.Name</h3>
                         <p class="meta">
-                            Entry @match.Entry.Id · @match.Entry.Type · programs: @string.Join(", ", match.Entry.Programs)
+                            Entry @match.Entry.Id · @match.Entry.Type · @(match.Lists.Count == 1 ? "list" : "lists"): @string.Join(", ", match.Lists) · programs: @string.Join(", ", match.Entry.Programs)
                         </p>
+                        @if (!match.IsOnSdnList)
+                        {
+                            <p class="non-sdn">On a non-SDN list only (@string.Join("; ", match.Lists.Select(SanctionsListNames.FullName))). Blocking is generally not required, but the list's own restrictions apply.</p>
+                        }
                         @if (match.IdentifierMatches.Count > 0)
                         {
                             <div class="identifier-match">
@@ -229,7 +255,7 @@
         @if (Data.Entries > 0)
         {
             <p>
-                List: @Data.Entries.ToString("N0") entries and @Data.Aliases.ToString("N0") aliases from OFAC@(Data.DownloadedUtc is { } at ? $", downloaded {at:yyyy-MM-dd HH:mm} UTC" : "")@(Data.Fingerprint.Length > 0 ? $" (fingerprint {Data.Fingerprint.Substring(0, 12)})" : "").
+                List: @Data.Entries.ToString("N0") entries@(Data.UsingNonSdnLists ? $" ({Data.NonSdnOnlyEntries:N0} on non-SDN lists only)" : " (SDN list only)") and @Data.Aliases.ToString("N0") aliases from OFAC@(Data.DownloadedUtc is { } at ? $", downloaded {at:yyyy-MM-dd HH:mm} UTC" : "")@(Data.Fingerprint.Length > 0 ? $" (fingerprint {Data.Fingerprint.Substring(0, 12)})" : "").
             </p>
         }
     </section>
@@ -294,6 +320,31 @@
     private string _crypto = "";
     private string _idNumber = "";
     private bool _moreOpen;
+    private bool _listsUnavailable;
+
+    private async Task NonSdnChangedAsync(ChangeEventArgs e)
+    {
+        Data.IncludeNonSdnLists = e.Value is true;
+        _matches = null;
+        _error = null;
+        _busy = true;
+        _status = Data.IncludeNonSdnLists ? "Loading the non-SDN lists…" : "Loading the SDN list on its own…";
+        StateHasChanged();
+        await Task.Delay(1);
+        try
+        {
+            await Data.GetAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException)
+        {
+            _error = "Couldn't load the OFAC list. Reload the page to try again.";
+        }
+        finally
+        {
+            _status = null;
+            _busy = false;
+        }
+    }
     private bool _usedIdentifiers;
     private double _minScore = 85;
     private double _usedMinScore;
@@ -322,6 +373,7 @@
         {
             await Data.GetAsync();
             _status = null;
+            _listsUnavailable = !Data.NonSdnListsAvailable;
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException)
         {

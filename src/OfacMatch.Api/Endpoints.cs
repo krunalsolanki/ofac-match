@@ -29,7 +29,7 @@ public static class Endpoints
     public static void Map(RouteGroupBuilder v1)
     {
         v1.MapPost("/screen", Screen)
-            .WithSummary("Screen one name against the OFAC SDN list.")
+            .WithSummary("Screen one name against the OFAC sanctions lists.")
             .WithDescription("Returns potential matches, best first, each with a score (0-100), the matched name or alias, conflict flags and an explanation. " +
                 "Optional email, phone, website, cryptoAddress and idNumber (passport, national ID, tax ID, registration, IMO, MMSI or SWIFT/BIC number) are matched against the ones OFAC lists; an entry they match is returned first, even when its name doesn't match.");
 
@@ -41,14 +41,14 @@ public static class Endpoints
             .WithSummary("Explain how two names score against each other.");
 
         v1.MapGet("/entries/{id:int}", GetEntry)
-            .WithSummary("The full published record of one SDN entry, to review a match.");
+            .WithSummary("The full published record of one entry, to review a match.");
 
         v1.MapGet("/list", async (ListProvider provider, CancellationToken ct) =>
                 await WithListAsync(provider, ct, loaded => Results.Ok(ListInfo(loaded))))
-            .WithSummary("Which copy of the SDN list is in use.");
+            .WithSummary("Which copy of the sanctions lists is in use.");
     }
 
-    internal static async Task<IResult> Screen(ScreenRequest body, ListProvider provider, CancellationToken ct)
+    internal static async Task<IResult> Screen(ScreenRequest body, ListProvider provider, ListSettings settings, CancellationToken ct)
     {
         // Check the input before touching the list, so a bad request fails fast.
         if (!TryBuild(body, body.MinScore, body.MaxResults ?? 10, out var request, out var errors))
@@ -65,7 +65,11 @@ public static class Endpoints
             JsonElement? record = null;
             if (body.Record == true)
             {
-                var screening = loaded.Screener.CreateRecord(request!, found);
+                // hashQuery keeps the searched details out of the record: hashes, keyed with OFACMATCH_RECORD_KEY when set.
+                var hashing = body.HashQuery == true
+                    ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
+                    : null;
+                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing);
                 screening.ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc));
                 using var document = JsonDocument.Parse(screening.ToJson(indented: false));
                 record = document.RootElement.Clone();
@@ -175,7 +179,7 @@ public static class Endpoints
         await WithListAsync(provider, ct, loaded =>
             loaded.ById.TryGetValue(id, out var entry)
                 ? Results.Ok(ToDetails(entry))
-                : Results.Problem($"No SDN entry {id} in the list in use.", statusCode: StatusCodes.Status404NotFound));
+                : Results.Problem($"No entry {id} in the list in use.", statusCode: StatusCodes.Status404NotFound));
 
     internal static ListDetails ListInfo(ListProvider.Loaded loaded) =>
         new(loaded.List.Entries.Count, loaded.List.Entries.Sum(e => e.Aliases.Count), loaded.Source, loaded.FilesDate.ToString("u"), loaded.List.Fingerprint,
@@ -373,7 +377,8 @@ public sealed record ScreenRequest(
     string? Website = null,
     string? CryptoAddress = null,
     string? IdNumber = null,
-    bool? Record = null);
+    bool? Record = null,
+    bool? HashQuery = null);
 
 /// <summary>Up to 1,000 names to screen, with shared settings.</summary>
 public sealed record BatchRequest(IReadOnlyList<BatchItem?>? Items, double? MinScore = null, int? MaxResults = null);

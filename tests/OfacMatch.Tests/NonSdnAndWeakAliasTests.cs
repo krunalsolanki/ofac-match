@@ -80,7 +80,7 @@ public class NonSdnAndWeakAliasTests
     }
 
     [Fact]
-    public void Load_from_directory_reads_the_cons_files_only_when_asked()
+    public void Load_from_directory_reads_the_cons_files_when_present_unless_told_not_to()
     {
         var folder = Path.Combine(Path.GetTempPath(), "ofacmatch-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -88,10 +88,12 @@ public class NonSdnAndWeakAliasTests
         {
             File.WriteAllText(Path.Combine(folder, "SDN.CSV"), TestList.Sdn);
             Assert.Throws<FileNotFoundException>(() => SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true));
+            Assert.Equal(5, SanctionsList.LoadFromDirectory(folder).Entries.Count);
 
             File.WriteAllText(Path.Combine(folder, "CONS_PRIM.CSV"), TestList.ConsPrim);
-            Assert.Equal(5, SanctionsList.LoadFromDirectory(folder).Entries.Count);
+            Assert.Equal(11, SanctionsList.LoadFromDirectory(folder).Entries.Count);
             Assert.Equal(11, SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true).Entries.Count);
+            Assert.Equal(5, SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).Entries.Count);
         }
         finally
         {

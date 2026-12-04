@@ -179,7 +179,7 @@
                             @if (best is not null)
                             {
                                 <details>
-                                    <summary>@best.Entry.Name@(r.Matches.Count > 1 ? $" (+{r.Matches.Count - 1} more)" : "")</summary>
+                                    <summary>@best.Entry.Name@(best.IsOnSdnList ? "" : $" (non-SDN: {string.Join(", ", best.Lists)})")@(r.Matches.Count > 1 ? $" (+{r.Matches.Count - 1} more)" : "")</summary>
                                     @foreach (var m in r.Matches)
                                     {
                                         <pre>@m.Explain()</pre>
@@ -260,6 +260,7 @@
     private string? _error;
     private TimeSpan _elapsed;
     private DateTimeOffset _screenedUtc;
+    private ListUsed? _listUsed;
     private CancellationTokenSource? _cancel;
 
     // Rows to review: potential matches, rows that could not be screened, and rows screened with a note
@@ -341,6 +342,7 @@
             }
 
             var screener = await Data.GetAsync();
+            _listUsed = Data.Snapshot();
             var results = new List<BatchResult>(_total);
             var started = DateTimeOffset.UtcNow;
             _screenedUtc = started;
@@ -393,7 +395,7 @@
             return;
         }
 
-        var text = BatchFile.WriteAuditFile(_results, _usedMinScore, Data, _screenedUtc);
+        var text = BatchFile.WriteAuditFile(_results, _usedMinScore, _listUsed ?? Data.Snapshot(), _screenedUtc);
         var name = $"ofacmatch-screening-{_screenedUtc:yyyyMMdd-HHmm}.csv";
         await JS.InvokeVoidAsync("ofacMatchDownload", name, text);
     }

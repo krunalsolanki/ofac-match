@@ -1,7 +1,7 @@
 name: Web demo
 
 # Publishes the try-it page (samples/OfacMatch.Web) to GitHub Pages.
-# Browsers can't download the list from OFAC directly, so the page uses a copy
+# Browsers can't download the lists from OFAC directly, so the page uses a copy
 # taken here. The daily run keeps that copy current.
 on:
   push:
@@ -33,7 +33,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Download the SDN list from OFAC
+      # Needed to compile the page ahead of time to WebAssembly (see Publish).
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+
+      - name: Download the SDN and non-SDN lists from OFAC
         run: |
           data=samples/OfacMatch.Web/wwwroot/data
           mkdir -p "$data"
@@ -48,6 +52,19 @@ jobs:
             echo "::warning::SDN_COMMENTS.CSV could not be downloaded; publishing without it."
             : > "$data/SDN_COMMENTS.CSV"
           fi
+          # The non-SDN Consolidated Sanctions List, which the page screens by default. If OFAC does not
+          # serve it, publish empty files: the page then screens the SDN list alone and says so.
+          for file in CONS_PRIM.CSV CONS_ALT.CSV CONS_ADD.CSV CONS_COMMENTS.CSV; do
+            if ! curl -fsSL --retry 3 -A "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)" \
+                -o "$data/$file" "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/$file"; then
+              echo "::warning::$file could not be downloaded; publishing without it."
+              : > "$data/$file"
+            fi
+          done
+          if [ -s "$data/CONS_PRIM.CSV" ] && ! head -c 1 "$data/CONS_PRIM.CSV" | grep -q '[0-9]'; then
+            echo "::warning::CONS_PRIM.CSV looks wrong; publishing the SDN list alone."
+            for file in CONS_PRIM.CSV CONS_ALT.CSV CONS_ADD.CSV CONS_COMMENTS.CSV; do : > "$data/$file"; done
+          fi
           # Stop rather than publish an empty or broken list (e.g. an HTML error page).
           entries=$(wc -l < "$data/SDN.CSV")
           if [ "$entries" -lt 10000 ] || ! head -c 1 "$data/SDN.CSV" | grep -q '[0-9]'; then
@@ -57,7 +74,10 @@ jobs:
           echo "{\"downloadedUtc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > "$data/info.json"
 
       - name: Publish
-        run: dotnet publish samples/OfacMatch.Web --configuration Release --output publish
+        # Compiled ahead of time to WebAssembly: with the interpreter, loading the lists froze the page for about
+        # 40 seconds; compiled, under 2 seconds. Set here, not in the project, so ordinary builds and the CI
+        # tests do not need the wasm-tools workload.
+        run: dotnet publish samples/OfacMatch.Web --configuration Release --output publish -p:RunAOTCompilation=true -p:WasmStripILAfterAOT=true
 
       # Pages serves the site from /ofac-match/, not the root.
       - name: Set the base path

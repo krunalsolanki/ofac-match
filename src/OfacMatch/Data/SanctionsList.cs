@@ -276,11 +276,20 @@ public sealed class SanctionsList
         return entries;
     }
 
-    /// <summary>Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder.</summary>
+    /// <summary>
+    /// Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder. When the folder also has
+    /// CONS_PRIM.CSV, OFAC's non-SDN Consolidated Sanctions List is loaded too (with CONS_ALT.CSV, CONS_ADD.CSV and
+    /// CONS_COMMENTS.CSV when present). Use the overload with <c>includeNonSdnLists</c> to choose explicitly.
+    /// </summary>
     /// <exception cref="ArgumentException"><paramref name="directory"/> is empty.</exception>
     /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
     /// <exception cref="FileNotFoundException">The folder has no SDN.CSV.</exception>
-    public static SanctionsList LoadFromDirectory(string directory) => LoadFromDirectory(directory, includeNonSdnLists: false);
+    public static SanctionsList LoadFromDirectory(string directory)
+    {
+        Guard.NotNull(directory, nameof(directory));
+        var hasConsolidated = !string.IsNullOrWhiteSpace(directory) && File.Exists(Path.Combine(directory, ConsolidatedFiles[0]));
+        return LoadFromDirectory(directory, includeNonSdnLists: hasConsolidated);
+    }
 
     /// <summary>
     /// Loads SDN.CSV, and ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV when present, from a folder. With
@@ -322,18 +331,20 @@ public sealed class SanctionsList
     }
 
     /// <summary>
-    /// Downloads SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV from OFAC's Sanctions List Service and loads them.
-    /// When <paramref name="saveToDirectory"/> is given, the files are also saved there for offline use,
-    /// but only after they load successfully, so a bad download never replaces a good copy.
+    /// Downloads the SDN list (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV) and OFAC's non-SDN Consolidated Sanctions
+    /// List (CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV) from OFAC's Sanctions List Service and
+    /// loads them. When <paramref name="saveToDirectory"/> is given, the files are also saved there for offline use,
+    /// but only after they load successfully, so a bad download never replaces a good copy. Use the overload with
+    /// <c>includeNonSdnLists</c> set to false for the SDN list alone.
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="baseUrl"/> is not an absolute http or https address.</exception>
-    /// <exception cref="InvalidDataException">The downloaded SDN file has no entries.</exception>
+    /// <exception cref="InvalidDataException">The downloaded SDN or CONS_PRIM file has no entries.</exception>
     public static Task<SanctionsList> DownloadAsync(
         HttpClient httpClient,
         string? saveToDirectory = null,
         string baseUrl = DefaultBaseUrl,
         CancellationToken cancellationToken = default) =>
-        DownloadAsync(httpClient, includeNonSdnLists: false, saveToDirectory, baseUrl, cancellationToken);
+        DownloadAsync(httpClient, includeNonSdnLists: true, saveToDirectory, baseUrl, cancellationToken);
 
     /// <summary>
     /// Downloads the SDN files from OFAC's Sanctions List Service and, with <paramref name="includeNonSdnLists"/>, the

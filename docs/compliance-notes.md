@@ -33,7 +33,7 @@ An identifier match is strong evidence even when the names look nothing alike, s
 
 ## Non-SDN lists and weak aliases
 
-**The non-SDN lists.** Besides the SDN list, OFAC publishes a Consolidated Sanctions List of six non-SDN lists (SSI, FSE, NS-PLC, CAPTA, NS-MBS and NS-CMIC). Whether to screen them is your risk-based decision. Being on one generally does not mean that property must be blocked ([FAQ 10](https://ofac.treasury.gov/faqs/10), [FAQ 56](https://ofac.treasury.gov/faqs/56)), but each list carries its own restrictions, for example on new debt or equity for SSI entries. OfacMatch screens them when you ask it to (`includeNonSdnLists`, or `OFACMATCH_NON_SDN_LISTS=true` for the REST API and MCP server), and every match says which list its entry is on, so a reviewer can apply the right rules. An entry on both the SDN list and a non-SDN list is treated as an SDN match.
+**The non-SDN lists.** Besides the SDN list, OFAC publishes a Consolidated Sanctions List of six non-SDN lists (SSI, FSE, NS-PLC, CAPTA, NS-MBS and NS-CMIC). Whether to screen them is your risk-based decision. Being on one generally does not mean that property must be blocked ([FAQ 10](https://ofac.treasury.gov/faqs/10), [FAQ 56](https://ofac.treasury.gov/faqs/56)), but each list carries its own restrictions, for example on new debt or equity for SSI entries. OfacMatch screens them by default (turn them off with `includeNonSdnLists: false`, or `OFACMATCH_NON_SDN_LISTS=false` for the REST API and MCP server), and every match says which list its entry is on, so a reviewer can apply the right rules. An entry on both the SDN list and a non-SDN list is treated as an SDN match.
 
 **Weak aliases.** OFAC marks some aliases as weak: broad or generic names, such as a short nickname, that would cause many false alerts ([FAQ 122](https://ofac.treasury.gov/faqs/122)). OFAC does not generally expect them to be screened, but they help to confirm a match found on other details ([FAQ 124](https://ofac.treasury.gov/faqs/124)). OFAC generally will not impose a civil penalty when a weak alias was the only sanctions reference, the processor had no other reason to know of the listing, and it has a rigorous risk-based compliance program ([FAQ 125](https://ofac.treasury.gov/faqs/125)). OfacMatch does not screen weak aliases by default, as in earlier versions. Turn them on with `ScreeningOptions.ScreenWeakAliases` (or `OFACMATCH_WEAK_ALIASES=true`) if your risk assessment calls for it; a match on a weak alias is then marked, so a reviewer knows it needs other details to confirm.
 
@@ -49,7 +49,7 @@ Each match also has a fingerprint (`ScreeningMatch.Fingerprint`) built from the 
 
 ## What OfacMatch does not cover
 
-- Other countries' lists (UN, EU, UK). These are on the roadmap. OFAC's non-SDN lists are covered when you turn them on (see above).
+- Other countries' lists (UN, EU, UK). These are on the roadmap. OFAC's non-SDN lists are covered by default (see above).
 - The 50 Percent Rule: entities owned 50% or more, alone or together, by blocked persons are blocked even if they are not listed by name. OfacMatch has no ownership data, so it cannot find these. It does show the relations OFAC publishes ("Linked to" in each result, and `SanctionsList.LinkedFrom` for every entry linked to a listed party), which can point a reviewer to related parties; ownership itself must be checked from company records.
 - Identifiers that OFAC does not list. Email addresses, phone numbers, websites and crypto addresses (since 2.1) and passport, national ID, tax ID, company registration, vessel IMO and MMSI numbers and SWIFT/BIC codes (since 2.2) are screened when OFAC lists them; a match needs the exact listed value.
 - Funds or wallets one step away from a listed crypto address. That needs blockchain analytics, which is a different kind of tool.
@@ -58,3 +58,5 @@ Each match also has a fingerprint (`ScreeningMatch.Fingerprint`) built from the 
 ## Data and privacy
 
 OfacMatch runs entirely in your process. Names you screen are never sent anywhere; the only network call is the optional download of the public list from OFAC.
+
+A screening record holds the searched details by default. If your records are kept longer or more widely than the customer data, store them hashed (`ScreenWithRecord(request, new QueryHashing(key))`, or `"hashQuery": true` in the REST API): the record still proves what was screened and can be checked against your own data, without holding the name, ID numbers or contact details. Use a secret key, because a plain hash of a common name can be guessed by hashing names; see the [reference](reference.md#keeping-personal-data-out-of-the-record-queryhashing) for the trade-off.

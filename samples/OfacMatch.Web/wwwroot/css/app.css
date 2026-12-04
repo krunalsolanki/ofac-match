@@ -196,6 +196,12 @@ pre {
 
 .modes button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
+.lists { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 8px 14px 4px; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; }
+.lists legend { font-weight: 600; padding: 0 4px; }
+.lists .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.lists .meta { flex-basis: 100%; margin: 4px 0; }
+.non-sdn { color: var(--medium); border-left: 3px solid var(--medium); padding: 2px 10px; margin: 6px 0; }
+
 .batch > p:first-child { margin-top: 0; }
 
 .batch .private { margin: 6px 0 16px; }
