@@ -27,7 +27,7 @@ Screen one name, or upload a customer list (CSV, or Excel saved as CSV) and down
 | Compliance or operations staff | The browser page: one name or a whole list, audit file out | [Open it](https://krunalsolanki.github.io/ofac-match/) |
 | A team using Python, Java, Node, Go, an ERP or a no-code tool | A self-hosted REST API in Docker, on your own server | `docker run -p 8080:8080 ghcr.io/krunalsolanki/ofacmatch-api` ([guide](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md)) |
 | A Python developer or data team | The Python client (no dependencies), plus a CSV command | `pip install ofacmatch` ([guide](https://github.com/krunalsolanki/ofac-match/blob/main/clients/python/README.md)) |
-| A team that keeps a list in a GitHub repository | The GitHub Action: screens the list on every change or every day, with a summary on the run | `uses: krunalsolanki/ofac-match-action@v1` ([guide](https://github.com/krunalsolanki/ofac-match-action)) |
+| A team that keeps a list in a GitHub repository | The GitHub Action: screens the list on every change or every day, with a summary on the run | `uses: krunalsolanki/ofac-match-action@v1` ([guide](https://github.com/krunalsolanki/ofac-match-action), [Marketplace](https://github.com/marketplace/actions/ofacmatch-ofac-sdn-screening)) |
 | A .NET developer | The library, in your own process | `dotnet add package OfacMatch` ([quick start](#quick-start)) |
 | Using an AI assistant or agent | The MCP server for Claude, VS Code and Visual Studio | `claude mcp add ofac-match -- dnx OfacMatch.Mcp --yes` ([more](#use-it-from-an-ai-assistant-mcp-server)) |
 
