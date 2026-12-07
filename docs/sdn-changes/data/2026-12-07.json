@@ -1,0 +1,846 @@
+{
+  "list_date": "2026-12-07",
+  "previous_list_date": "2026-12-06",
+  "counts": {
+    "added": 0,
+    "removed": 63,
+    "changed": 6,
+    "to_rescreen": 0
+  },
+  "added": [],
+  "removed": [
+    {
+      "id": 7283,
+      "name": "AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7284,
+      "name": "AGROPECUARIA MIRALINDO S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7286,
+      "name": "GANADERIA EL VERGEL LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7287,
+      "name": "GANADERIAS BILBAO LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7288,
+      "name": "INMOBILIARIA EL ESCORIAL LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7289,
+      "name": "INMOBILIARIA LINARES LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7290,
+      "name": "INMOBILIARIA PASADENA LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7291,
+      "name": "INVERSIONES LA QUINTA Y CIA. LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7292,
+      "name": "LADRILLERA LA CANDELARIA LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7293,
+      "name": "MONTOYA LUNA E HIJOS Y CIA. S.C.S.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7294,
+      "name": "ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7295,
+      "name": "VISCAYA LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "VIZCAYA LTDA."
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7302,
+      "name": "GOMEZ APONTE, Laura Victoria",
+      "type": "Individual",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7308,
+      "name": "HURTADO ROMERO, Jairo Jose",
+      "type": "Individual",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7316,
+      "name": "RUIZ CASTANO, Maria Helena",
+      "type": "Individual",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7576,
+      "name": "BANANERA AGRICOLA S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "BANAGRICOLA S.A."
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7580,
+      "name": "COMPANIA DE FOMENTO MERCANTIL S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7581,
+      "name": "CONSTRUCCIONES PROGRESO DEL PUERTO S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "CONPUERTO S.A."
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7583,
+      "name": "CREDISA S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "COMERCIALIZADORA AUTOMOTRIZ S.A."
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7584,
+      "name": "CRIADERO LA LUISA E.U.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "INDUSTRIA AGROPECUARIA SANTA ELENA LTDA."
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7585,
+      "name": "DRAGADOS Y MUELLES GAVIOTA LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7593,
+      "name": "MIRA E.U.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7595,
+      "name": "OCCIDENTAL DE PAPELES LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "OCCIPAPEL LTDA."
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7600,
+      "name": "UNIDAS S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7631,
+      "name": "TODOBOLSAS Y COLSOBRES",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "RODRIGUEZ CARRENO LTDA. TODO BOLSAS Y COLSOBRES"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 7665,
+      "name": "BRDJANIN, Radoslav",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7688,
+      "name": "HADZIHASANOVIC, Enver",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7745,
+      "name": "MORINA, Xhavit",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7753,
+      "name": "NALETILIC, Mladen",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7766,
+      "name": "PAVKOVIC, Nebojsa",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7814,
+      "name": "ZARIC, Simo",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 7819,
+      "name": "DIAS DE MENDONCA, Leonardo",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "DIAS MENDONA, Leonardo",
+        "DIAZ MENDONCA, Leonardo"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 8118,
+      "name": "KUJUNDZIC, Predrag",
+      "type": "Individual",
+      "programs": [
+        "BALKANS"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 9993,
+      "name": "CANO ALZATE, Yolanda Sofia",
+      "type": "Individual",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 10001,
+      "name": "INVERSIONES MACARNIC PATINO Y CIA S.C.S.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 10003,
+      "name": "GOMEZ MARIN LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 10004,
+      "name": "GAVIOTAS LTDA.",
+      "type": "Entity",
+      "programs": [
+        "SDNT"
+      ],
+      "aliases": [
+        "MOTEL CAMPO AMOR",
+        "HOTEL SIN PECADOS"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 10369,
+      "name": "AZZA AIR TRANSPORT COMPANY LTD.",
+      "type": "Entity",
+      "programs": [
+        "DARFUR"
+      ],
+      "aliases": [
+        "AZZA TRANSPORT",
+        "AZZA AVIATION COMPANY"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 10899,
+      "name": "BELTRAN LEYVA, Marcos Arturo",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "BELTRAN LEYVA, Arturo",
+        "BELTRAN LEYVA, Arturo Guzman"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 11530,
+      "name": "CARDENAS GUILLEN, Ezequiel",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "CARDENAS GUILLEN, Antonio Ezequiel"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 11700,
+      "name": "CONTRERAS NOVOA, Hector",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 11726,
+      "name": "BELTRAN LEYVA, Hector",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "RIVERA MUNOZ, Alonso",
+        "BELTRAN LEYVA, Mario Alberto"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 11833,
+      "name": "GUERRERO CASTILLO, Pedro Oliveiro",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 11868,
+      "name": "EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "ERPAC",
+        "PEOPLE\u0027S REVOLUTIONARY ANTI-TERRORIST ARMY OF COLOMBIA"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 11920,
+      "name": "PENA MENDOZA, Sergio",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "PENA MENDOZA, Sergio Arturo Sanchez",
+        "PENA SOLIS, Sergio",
+        "MENDOZA PENA, Sergio",
+        "SOLIS, Rene Carlos",
+        "LOPEZ, Antonio Santiago"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 11926,
+      "name": "CASTREJON PENA, Victor Nazario",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 11948,
+      "name": "REYES ENRIQUEZ, Luis",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 12309,
+      "name": "ALVAREZ ZEPEDA, Alfredo",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "ONTIVEROS RIOS, Gabino",
+        "RODRIGO ALVAREZ, Sacarias"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 12416,
+      "name": "MOLANO TORRES, Deysi Yamile",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 12423,
+      "name": "DORIA CASTILLO, Danit Dario",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 12440,
+      "name": "INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 12487,
+      "name": "RODRIGUEZ OLIVERA, Miguel",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "MORFIN RODRIGUEZ, Miguel"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 12751,
+      "name": "TORRES FELIX, Manuel",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "FELIX FELIX, Manuel",
+        "TORRES, Manuel J",
+        "TORRES FELIX, Manuel De Jesus",
+        "TORRES, Manuel Felix"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 13367,
+      "name": "ABD EL-RAHMAN, Suhayl Salim",
+      "type": "Individual",
+      "programs": [
+        "SOMALIA"
+      ],
+      "aliases": [
+        "MUHAMMAD, Suhayl Salim",
+        "AL-SUDANI, Abu Faris",
+        "FARIS, Abu",
+        "ZAYN, Haytham",
+        "ABDURAHAMAN, Suhayl",
+        "MUHAMMAD, Sahib",
+        "UL-ABIDEEN, Zain",
+        "SALIM, Suhayl"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 25355,
+      "name": "KHURAN",
+      "type": "Vessel",
+      "programs": [
+        "IRAN",
+        "NPWMD",
+        "IFSR"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 29670,
+      "name": "OQUIST KELLEY, Paul Herbert",
+      "type": "Individual",
+      "programs": [
+        "NICARAGUA"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 50101,
+      "name": "DIVINE POWER",
+      "type": "Vessel",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 53889,
+      "name": "GLOBAL STAR",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 54799,
+      "name": "URANUS",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [
+        "AZTEC",
+        "NECLEUS"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 56549,
+      "name": "KURDOS",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 56644,
+      "name": "DIANA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 56839,
+      "name": "AL DIAB II",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 57016,
+      "name": "FELICITA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    }
+  ],
+  "changed": [
+    {
+      "id": 7303,
+      "name": "GOMEZ GOMEZ, Viviana",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "address",
+          "old_value": "Carrera 4 No. 12-20 of. 206, Cartago, Valle, Colombia | c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia | c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia | c/o VISCAYA LTDA., Cartago, Valle, Colombia",
+          "new_value": "Cartago, Valle, Colombia"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 17 Oct 1982; NIT # 681946748-1 (Colombia).",
+          "new_value": "DOB 17 Oct 1982; nationality Colombia; Gender Female; NIT # 681946748-1 (Colombia)."
+        }
+      ]
+    },
+    {
+      "id": 7304,
+      "name": "GOMEZ JARAMILLO, Olga Cecilia",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "identifier",
+          "old_value": "Passport 31398070 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "address",
+          "old_value": "Carrera 4 No. 12-20 of. 206, Cartago, Valle, Colombia | c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia | c/o GANADERIA EL VERGEL LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA EL ESCORIAL LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA LINARES LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia | c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia | c/o VISCAYA LTDA., Cartago, Valle, Colombia",
+          "new_value": "Cartago, Valle, Colombia"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 29 Feb 1956; Cedula No. 31398070 (Colombia); Passport 31398070 (Colombia).",
+          "new_value": "DOB 29 Feb 1956; nationality Colombia; Gender Female; Cedula No. 31398070 (Colombia)."
+        }
+      ]
+    },
+    {
+      "id": 7313,
+      "name": "MONTOYA SANCHEZ, Eugenio",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "identifier",
+          "old_value": "Passport 94307307 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "identifier",
+          "old_value": "Passport 16836750 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "address",
+          "old_value": "Diagonal 27 No. 27-104, Cali, Colombia | Calle 7 No. 45-25, Cali, Colombia | c/o LADRILLERA LA CANDELARIA LTDA., Cali, Colombia",
+          "new_value": "Cali, Colombia"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 17 Apr 1970; alt. DOB 15 Apr 1972; POB Trujillo, Valle, Colombia; Cedula No. 94307307 (Colombia); alt. Cedula No. 16836750 (Colombia); Passport AC814028 (Colombia); alt. Passport 94307307 (Colombia); alt. Passport 16836750 (Colombia).",
+          "new_value": "DOB 17 Apr 1970; alt. DOB 15 Apr 1972; POB Trujillo, Valle, Colombia; nationality Colombia; Gender Male; Cedula No. 94307307 (Colombia); alt. Cedula No. 16836750 (Colombia); Passport AC814028 (Colombia)."
+        }
+      ]
+    },
+    {
+      "id": 7314,
+      "name": "MONTOYA SANCHEZ, Juan Carlos",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "identifier",
+          "old_value": "Passport 16357049 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "address",
+          "old_value": "Carrera 85B No. 13A-136, Cali, Colombia | c/o MONTOYA LUNA E HIJOS Y CIA. S.C.S., Cali, Colombia",
+          "new_value": "Cali, Colombia"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 03 Sep 1962; POB Riofrio, Valle, Colombia; Cedula No. 16357049 (Colombia); Passport 16357049 (Colombia).",
+          "new_value": "DOB 03 Sep 1962; POB Riofrio, Valle, Colombia; nationality Colombia; Gender Male; Cedula No. 16357049 (Colombia)."
+        }
+      ]
+    },
+    {
+      "id": 9990,
+      "name": "GOMEZ BUSTAMANTE, Wilmer de Jesus",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "identifier",
+          "old_value": "Passport AH345442 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "identifier",
+          "old_value": "Passport AF002565 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "address",
+          "old_value": "c/o GAVIOTAS LTDA., Cartago, Valle, Colombia | Calle 17A No. 8N-15, Cartago, Valle, Colombia",
+          "new_value": "Cartago, Valle, Colombia"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 26 Jan 1970; POB Aguila, Valle; Cedula No. 16223940 (Colombia); Passport AH345442 (Colombia); alt. Passport AF002565 (Colombia).",
+          "new_value": "DOB 26 Jan 1970; POB Aguila, Valle; nationality Colombia; Gender Male; Cedula No. 16223940 (Colombia)."
+        }
+      ]
+    },
+    {
+      "id": 9996,
+      "name": "GOMEZ BUSTAMANTE, Luis Alfonso",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "identifier",
+          "old_value": "Passport 4451571 (Colombia)",
+          "new_value": null
+        },
+        {
+          "field": "address",
+          "old_value": "c/o GAVIOTAS LTDA., Colombia | Calle 1B No. 1-26, Barrio El Prado, Cartago, Valle, Colombia | Carrera 5 No. 1-82, Obando, Valle, Colombia",
+          "new_value": "Cartago, Valle, Colombia | Obando, Valle, Colombia"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 01 Nov 1953; Cedula No. 4451571 (Colombia); Passport 4451571 (Colombia).",
+          "new_value": "DOB 01 Nov 1953; nationality Colombia; Gender Male; Cedula No. 4451571 (Colombia)."
+        }
+      ]
+    }
+  ]
+}
