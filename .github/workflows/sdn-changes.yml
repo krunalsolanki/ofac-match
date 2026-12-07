@@ -9,9 +9,15 @@ on:
     # Twice a day, at 07:17 and 19:17 UTC. GitHub sometimes skips a scheduled run, so the second time covers a
     # missed one, and 19:17 is after OFAC usually publishes. Both runs compare with the list from the day before,
     # so the second run only adds changes OFAC published in between. Not on the hour: GitHub delays or skips many
-    # scheduled runs at :00, when it is busiest.
+    # scheduled runs at :00, when it is busiest. In December 2026 the runs started 6 to 9 hours late (about 16:20
+    # and 01:00 UTC), so a change OFAC publishes in the afternoon may appear on the next day's summary.
     - cron: "17 7,19 * * *"
   workflow_dispatch:
+    inputs:
+      start_again:
+        description: "Save today's list without comparing (only when the saved list has expired)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # commit the summary on days with changes
@@ -45,28 +51,47 @@ jobs:
             exit 1
           fi
           date -u +%Y-%m-%d > new/list-date.txt
+          date -u +%Y-%m-%dT%H:%M:%SZ > new/list-time.txt
 
-      - name: Find last week's list
+          # The number of OFAC's latest publication, so that the next run can tell whether OFAC published
+          # something since this list was saved. A missing number only skips that check.
+          year=$(date -u +%Y)
+          if for y in $((year - 1)) "$year"; do
+               curl -fsSL --retry 3 -A "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)" \
+                 "https://sanctionslistservice.ofac.treas.gov/changes/history/$y"
+             done | jq -s 'add' > "$RUNNER_TEMP/publications.json"; then
+            latest=$(jq 'max_by(.datePublished)' "$RUNNER_TEMP/publications.json")
+            echo "$latest" | jq -r '.publicationID // empty' > new/publication-id.txt
+            echo "OFAC's latest publication: $(echo "$latest" | jq -r '"\(.publicationID), \(.datePublished)"')"
+          else
+            echo "::warning::Could not read OFAC's list of publications, so this run cannot check that it missed none."
+            : > new/publication-id.txt
+          fi
+
+      - name: Find the last saved list
         id: previous
+        if: ${{ !inputs.start_again }}
         env:
           GH_TOKEN: ${{ github.token }}
         # The last list saved on an earlier day, not today: a second run on the same day then rewrites the
         # day's summary with all of that day's changes, instead of only those since the morning run.
+        # Fail rather than skip: a run that cannot compare must not look like a day without changes.
         run: |
           today=$(date -u +%Y-%m-%d)
           run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sdn-changes.yml --status success \
-            --limit 20 --json databaseId,createdAt \
+            --limit 50 --json databaseId,createdAt \
             --jq "[.[] | select(.createdAt[0:10] < \"$today\")][0].databaseId // empty")
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
           if [ -z "$run_id" ]; then
-            echo "::notice::No earlier list was saved. This run saves this week's list; the first summary comes next week."
+            echo "::error::No list was saved by an earlier run, so there is nothing to compare with. To start again, run this workflow by hand with 'start_again' ticked."
+            exit 1
           fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
-      # If last week's copy has expired (artifacts are kept 90 days), skip the summary and start again.
+      # Lists are kept for 90 days. If the saved list has expired, this step fails; run the workflow by hand
+      # with 'start_again' ticked to save a new list.
       - uses: actions/download-artifact@v4
         id: download
-        if: steps.previous.outputs.run_id != ''
-        continue-on-error: true
+        if: ${{ !inputs.start_again }}
         with:
           name: sdn-list
           path: old
@@ -86,7 +111,26 @@ jobs:
 
           # No change since the last check: keep nothing, so the repository only records days with changes.
           total=$(jq '.counts.added + .counts.removed + .counts.changed' "docs/sdn-changes/data/$to.json")
+          old_pub=$(cat old/publication-id.txt 2>/dev/null || true)
+          new_pub=$(cat new/publication-id.txt)
+          {
+            echo "Compared the list saved on $(cat old/list-time.txt 2>/dev/null || echo "$from") with today's list."
+            echo "OFAC publication then: ${old_pub:-unknown}; now: ${new_pub:-unknown}. Changes found: $total."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$total" -eq 0 ]; then
+            # If OFAC published a change to the SDN list since the saved list, but the two lists are the same,
+            # the download is out of date. Publications that only change OFAC's other lists are fine.
+            if [ -n "$old_pub" ] && [ -n "$new_pub" ] && [ "$new_pub" -gt "$old_pub" ]; then
+              for id in $(jq -r ".[] | select(.publicationID > $old_pub and .publicationID <= $new_pub) | .publicationID" \
+                            "$RUNNER_TEMP/publications.json"); do
+                delta=$(curl -fsSL --retry 3 -A "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)" \
+                          "https://sanctionslistservice.ofac.treas.gov/changes/$id")
+                if grep -q '>SDN List<' <<< "$delta"; then
+                  echo "::error::OFAC changed the SDN list in publication $id, but the downloaded list shows no change. Check OFAC's files by hand. If the change is not in the CSV files, run this workflow by hand with 'start_again' ticked."
+                  exit 1
+                fi
+              done
+            fi
             echo "No changes since $from."
             git checkout -- docs/sdn-changes
             git clean -fdq docs/sdn-changes
@@ -121,6 +165,8 @@ jobs:
             echo "Nothing new to commit."
           else
             git commit -m "SDN list changes for $(cat new/list-date.txt)"
+            # Someone may have pushed while this run was working.
+            git pull --rebase -q origin "$GITHUB_REF_NAME"
             git push
           fi
 
