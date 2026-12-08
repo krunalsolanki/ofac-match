@@ -17,7 +17,11 @@ public sealed class BatchInputRow
 
     public string? YearOfBirthText { get; init; }
 
+    /// <summary>The country of address or residence.</summary>
     public string? Country { get; init; }
+
+    /// <summary>The nationality or citizenship, as a country name.</summary>
+    public string? Nationality { get; init; }
 
     public string? TypeText { get; init; }
 
@@ -91,10 +95,10 @@ public static class BatchFile
     private static readonly Regex Year = new(@"\b(1[89]\d\d|20\d\d)\b", RegexOptions.CultureInvariant);
 
     public const string Template =
-        "Name,Year of birth,Country,Type,Email,Phone,Website\r\n" +
-        "John Michael Doe,1970,United States,Individual,john.doe@example.com,,\r\n" +
-        "Jane Example,,,Individual,,+1 555 0100,\r\n" +
-        "Example Trading Co. Ltd,,,Entity,sales@example.com,,www.example.com\r\n";
+        "Name,Year of birth,Country,Nationality,Type,Email,Phone,Website\r\n" +
+        "John Michael Doe,1970,United States,United States,Individual,john.doe@example.com,,\r\n" +
+        "Jane Example,,,,Individual,,+1 555 0100,\r\n" +
+        "Example Trading Co. Ltd,,,,Entity,sales@example.com,,www.example.com\r\n";
 
     /// <summary>
     /// A short list for trying the page: names on the SDN list (one spelled differently, one with
@@ -126,7 +130,7 @@ public static class BatchFile
         }
 
         var header = rows[0].Select(c => c.Trim()).ToList();
-        int nameCol = -1, firstCol = -1, middleCol = -1, lastCol = -1, yearCol = -1, countryCol = -1, typeCol = -1;
+        int nameCol = -1, firstCol = -1, middleCol = -1, lastCol = -1, yearCol = -1, countryCol = -1, nationalityCol = -1, typeCol = -1;
         int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1, idCol = -1;
         for (var i = 0; i < header.Count; i++)
         {
@@ -141,7 +145,10 @@ public static class BatchFile
             }
 
             if (h.Contains("birth") || h is "yob" or "dob" or "year") { yearCol = First(yearCol, i); continue; }
-            if (h.Contains("country") || h.Contains("nationality") || h.Contains("citizenship")) { countryCol = First(countryCol, i); continue; }
+            // Nationality and the address country are compared with different OFAC fields, so they are kept apart.
+            // "Country of citizenship" is a nationality; "Country of residence" is an address country.
+            if (h.Contains("nationality") || h.Contains("citizenship")) { nationalityCol = First(nationalityCol, i); continue; }
+            if (h.Contains("country")) { countryCol = First(countryCol, i); continue; }
             if (h is "type" or "partytype" or "entitytype" or "kind" or "customertype") { typeCol = First(typeCol, i); continue; }
             if (h.Contains("crypto") || h.Contains("wallet") || h.Contains("digitalcurrency")) { cryptoCol = First(cryptoCol, i); continue; }
             // "ID number", "Passport", "Tax ID", "IMO"... but not a bare "ID", which is usually the customer's own reference.
@@ -173,7 +180,8 @@ public static class BatchFile
                 ? $"Name: “{header[firstCol]}”{(middleCol >= 0 ? $" + “{header[middleCol]}”" : "")} + “{header[lastCol]}”"
                 : $"Name: “{header[nameCol]}”");
             input.ColumnsUsed.Add(yearCol >= 0 ? $"Year of birth: “{header[yearCol]}”" : "Year of birth: not found");
-            input.ColumnsUsed.Add(countryCol >= 0 ? $"Country: “{header[countryCol]}”" : "Country: not found");
+            input.ColumnsUsed.Add(countryCol >= 0 ? $"Address country: “{header[countryCol]}”" : "Address country: not found");
+            input.ColumnsUsed.Add(nationalityCol >= 0 ? $"Nationality: “{header[nationalityCol]}”" : "Nationality: not found");
             input.ColumnsUsed.Add(typeCol >= 0 ? $"Type: “{header[typeCol]}”" : "Type: not found");
             var identifiers = new[] { ("Email", emailCol), ("Phone", phoneCol), ("Website", websiteCol), ("Crypto address", cryptoCol), ("ID number", idCol) }
                 .Where(c => c.Item2 >= 0)
@@ -202,6 +210,7 @@ public static class BatchFile
                 Name = name,
                 YearOfBirthText = NullIfEmpty(Cell(row, yearCol)),
                 Country = NullIfEmpty(Cell(row, countryCol)),
+                Nationality = NullIfEmpty(Cell(row, nationalityCol)),
                 TypeText = NullIfEmpty(Cell(row, typeCol)),
                 Email = NullIfEmpty(Cell(row, emailCol)),
                 Phone = NullIfEmpty(Cell(row, phoneCol)),
@@ -261,6 +270,19 @@ public static class BatchFile
             }
         }
 
+        string? nationality = null;
+        if (row.Nationality is { } nationalityText)
+        {
+            if (nationalityText.Length <= ScreeningRequest.MaxCountryLength)
+            {
+                nationality = nationalityText;
+            }
+            else
+            {
+                notes.Add("Nationality is too long; screened without it.");
+            }
+        }
+
         ScreeningRequest request;
         try
         {
@@ -271,6 +293,7 @@ public static class BatchFile
                 MinScore = minScore,
                 MaxResults = 10,
                 Country = country,
+                Nationality = nationality,
             };
         }
         catch (ArgumentException ex)
@@ -347,10 +370,10 @@ public static class BatchFile
 
         var sb = new StringBuilder();
         Line(sb,
-            "row", "input_name", "input_year_of_birth", "input_country", "input_type",
+            "row", "input_name", "input_year_of_birth", "input_country", "input_nationality", "input_type",
             "input_email", "input_phone", "input_website", "input_crypto_address", "input_id_number", "result",
             "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "lists", "programs",
-            "date_of_birth_conflict", "country_conflict", "matched_by", "identifier_match", "explanation", "note",
+            "date_of_birth_conflict", "country_conflict", "nationality_conflict", "matched_by", "identifier_match", "explanation", "note",
             "reviewer_decision", "reviewer_name", "reviewer_notes",
             "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "sdn_list_sha256", "non_sdn_lists_screened", "screened_at", "ofacmatch_version");
 
@@ -373,6 +396,7 @@ public static class BatchFile
                 r.Input.Name,
                 r.Input.YearOfBirthText ?? "",
                 r.Input.Country ?? "",
+                r.Input.Nationality ?? "",
                 r.Input.TypeText ?? "",
                 r.Input.Email ?? "",
                 r.Input.Phone ?? "",
@@ -384,7 +408,7 @@ public static class BatchFile
 
             if (r.Matches.Count == 0)
             {
-                Line(sb, head.Concat(Enumerable.Repeat("", 14)).Concat(new[] { r.Error ?? r.Note ?? "", "", "", "" }).Concat(tail).ToArray());
+                Line(sb, head.Concat(Enumerable.Repeat("", 15)).Concat(new[] { r.Error ?? r.Note ?? "", "", "", "" }).Concat(tail).ToArray());
                 continue;
             }
 
@@ -404,6 +428,7 @@ public static class BatchFile
                     string.Join("; ", m.Entry.Programs),
                     m.DateOfBirthConflict ? "yes" : "no",
                     m.CountryConflict ? "yes" : "no",
+                    m.NationalityConflict ? "yes" : "no",
                     MatchedBy(m),
                     string.Join("; ", m.IdentifierMatches.Select(x => x.Describe())),
                     m.Explain().TrimEnd(),

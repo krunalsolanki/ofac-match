@@ -27,6 +27,85 @@ public sealed class ScreeningRecordOptions
     /// removed or replaced record shows (<see cref="ScreeningRecordVerifier.VerifyChain"/>).
     /// </summary>
     public string? PreviousRecordHash { get; set; }
+
+    /// <summary>
+    /// Your customer ID for the party screened, so the record can be found from the customer and the customer from the
+    /// record. Stored as given, also when the query is hashed: use an internal reference, not personal data.
+    /// </summary>
+    public string? CustomerId { get; set; }
+
+    /// <summary>Your account ID, when the screening is for one account. Stored as given, like <see cref="CustomerId"/>.</summary>
+    public string? AccountId { get; set; }
+
+    /// <summary>
+    /// Why the screening ran, for example one of <see cref="ScreeningTriggers"/>: "onboarding", "periodic rescreen",
+    /// "list update" or "transaction". Free text.
+    /// </summary>
+    public string? Trigger { get; set; }
+
+    /// <summary>A reference for the trigger, for example the transaction or payment ID, or the batch run.</summary>
+    public string? TriggerReference { get; set; }
+}
+
+/// <summary>Suggested values for <see cref="ScreeningRecordOptions.Trigger"/>. Any other text may be used.</summary>
+public static class ScreeningTriggers
+{
+    /// <summary>A new customer or account.</summary>
+    public const string Onboarding = "onboarding";
+
+    /// <summary>A rescreening on a schedule set by your risk assessment.</summary>
+    public const string PeriodicRescreen = "periodic rescreen";
+
+    /// <summary>A rescreening because OFAC updated the list.</summary>
+    public const string ListUpdate = "list update";
+
+    /// <summary>A payment or other transaction.</summary>
+    public const string Transaction = "transaction";
+}
+
+/// <summary>
+/// Suggested values for <see cref="ScreeningReview.Decision"/>. Any other text may be used, but only
+/// <see cref="Blocked"/> and <see cref="Rejected"/> (in any case) give the review a report due date
+/// (<see cref="ScreeningRecordReview.OfacReportDueBy"/>).
+/// </summary>
+public static class ScreeningDecisions
+{
+    /// <summary>Passed to a second reviewer.</summary>
+    public const string Escalated = "escalated";
+
+    /// <summary>Not the listed party: a false positive.</summary>
+    public const string Cleared = "cleared";
+
+    /// <summary>The party is the listed party (a true match).</summary>
+    public const string ConfirmedMatch = "confirmed match";
+
+    /// <summary>Property or funds were blocked. OFAC must get a report within 10 business days (31 CFR 501.603).</summary>
+    public const string Blocked = "blocked";
+
+    /// <summary>A transaction was rejected. OFAC must get a report within 10 business days (31 CFR 501.604).</summary>
+    public const string Rejected = "rejected";
+
+    /// <summary>The blocking or reject report was filed with OFAC; give it in <see cref="ScreeningReview.OfacReport"/>.</summary>
+    public const string ReportedToOfac = "reported to OFAC";
+}
+
+/// <summary>A blocking or reject report filed with OFAC, added to a review (<see cref="ScreeningReview.OfacReport"/>).</summary>
+public sealed class OfacReport
+{
+    /// <summary>Creates a report.</summary>
+    /// <param name="reportedAtUtc">When the report was filed with OFAC.</param>
+    /// <param name="reference">For example the report's case or confirmation number.</param>
+    public OfacReport(DateTimeOffset reportedAtUtc, string? reference = null)
+    {
+        ReportedAtUtc = reportedAtUtc.ToUniversalTime();
+        Reference = string.IsNullOrWhiteSpace(reference) ? null : reference!.Trim();
+    }
+
+    /// <summary>When the report was filed with OFAC, in UTC.</summary>
+    public DateTimeOffset ReportedAtUtc { get; }
+
+    /// <summary>The report's reference, if given.</summary>
+    public string? Reference { get; }
 }
 
 /// <summary>Who approved the threshold and settings in use, and when.</summary>
@@ -113,12 +192,19 @@ public sealed class ScreeningReview
 
     /// <summary>The entry numbers this decision covers. Empty means the whole result.</summary>
     public IList<int> EntryIds { get; set; } = new List<int>();
+
+    /// <summary>
+    /// The blocking or reject report filed with OFAC, for a review that records it (decision
+    /// <see cref="ScreeningDecisions.ReportedToOfac"/>, or "blocked" or "rejected" when filed at once). The record
+    /// stores whether it was filed by the due date of the first blocked or rejected review.
+    /// </summary>
+    public OfacReport? OfacReport { get; set; }
 }
 
 /// <summary>A review as stored in a <see cref="ScreeningRecord"/>, with its place in the chain.</summary>
 public sealed class ScreeningRecordReview
 {
-    private ScreeningRecordReview(ScreeningReview review, int sequence, string previousHash, DateTimeOffset recordedAtUtc)
+    private ScreeningRecordReview(ScreeningReview review, int sequence, string previousHash, DateTimeOffset recordedAtUtc, bool? sameAsApprover, EarlierDecision? reportedFor)
     {
         RecordedAtUtc = recordedAtUtc.ToUniversalTime();
         Sequence = sequence;
@@ -129,8 +215,63 @@ public sealed class ScreeningRecordReview
         EntryIds = review.EntryIds.Distinct().OrderBy(i => i).ToList();
         ReviewedAtUtc = review.ReviewedAtUtc;
         PreviousHash = previousHash;
+        AlsoApprovedThreshold = sameAsApprover;
+        if (EarlierDecision.IsBlockOrReject(review.Decision))
+        {
+            OfacReportDueBy = BusinessDays.ReportDueBy(ReviewedAtUtc);
+        }
+
+        if (review.OfacReport is { } report)
+        {
+            OfacReportedAtUtc = report.ReportedAtUtc;
+            OfacReportReference = report.Reference;
+            if (reportedFor is { } decided)
+            {
+                ReportForReview = decided.Sequence;
+                ReportDueBy = decided.DueBy;
+                OfacReportedOnTime = string.CompareOrdinal(BusinessDays.EasternDate(report.ReportedAtUtc), ReportDueBy) <= 0;
+            }
+        }
+
         Hash = BuildNode().CanonicalHash();
     }
+
+    /// <summary>
+    /// For a "blocked" or "rejected" decision: the last day (yyyy-MM-dd, US Eastern) to file the report with OFAC,
+    /// 10 business days after the decision date, not counting weekends and US federal holidays. Null for other
+    /// decisions. Check it against your own calendar: OfacMatch does not know of days the government closes at short notice.
+    /// </summary>
+    public string? OfacReportDueBy { get; }
+
+    /// <summary>When the report to OFAC was filed (<see cref="ScreeningReview.OfacReport"/>); null when this review records none.</summary>
+    public DateTimeOffset? OfacReportedAtUtc { get; }
+
+    /// <summary>The report's reference; null when not given.</summary>
+    public string? OfacReportReference { get; }
+
+    /// <summary>
+    /// For a review with a report: the due date it is measured against, from the blocked or rejected review it belongs
+    /// to (<see cref="ReportForReview"/>); null if there is none.
+    /// </summary>
+    public string? ReportDueBy { get; }
+
+    /// <summary>
+    /// For a review with a report: the sequence number of the blocked or rejected review it reports. That is the one,
+    /// this review or an earlier one, that covers the same entries (a review with no entry numbers covers all) and has
+    /// the earliest due date. Null if there is none.
+    /// </summary>
+    public int? ReportForReview { get; }
+
+    /// <summary>For a review with a report and a due date: whether it was filed by the due date (by its US Eastern date).</summary>
+    public bool? OfacReportedOnTime { get; }
+
+    /// <summary>
+    /// Whether the reviewer also approved the threshold in use: their name, as given, appears in
+    /// <see cref="ThresholdApproval.ApprovedBy"/>. A flag for a reader of the record (one person set the policy and
+    /// decided under it), not an error; in a small firm one person often holds both roles. Null when the record has no
+    /// threshold approval.
+    /// </summary>
+    public bool? AlsoApprovedThreshold { get; }
 
     /// <summary>1 for the first review, 2 for the second and so on.</summary>
     public int Sequence { get; }
@@ -165,7 +306,7 @@ public sealed class ScreeningRecordReview
     /// <summary>SHA-256 of this review (all fields above) in canonical form.</summary>
     public string Hash { get; }
 
-    internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash, DateTimeOffset screenedAtUtc)
+    internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash, DateTimeOffset screenedAtUtc, string? thresholdApprover, IReadOnlyList<EarlierDecision> earlier)
     {
         // Both times as the record stores them (to the millisecond), so the object and JSON paths agree.
         static long Millis(DateTimeOffset t) => t.UtcTicks / TimeSpan.TicksPerMillisecond;
@@ -174,7 +315,72 @@ public sealed class ScreeningRecordReview
             throw new ArgumentException("The review time is before the screening time.", nameof(review));
         }
 
-        return new(review, sequence, previousHash, DateTimeOffset.UtcNow);
+        if (review.OfacReport is { } report && Millis(report.ReportedAtUtc) < Millis(screenedAtUtc))
+        {
+            throw new ArgumentException("The time the report was filed with OFAC is before the screening time.", nameof(review));
+        }
+
+        EarlierDecision? reportedFor = null;
+        if (review.OfacReport is { } filed)
+        {
+            var own = new EarlierDecision(sequence, review.EntryIds.ToList(), review.Decision, review.ReviewedAtUtc);
+            // A decision an earlier report already answered is left out, so a second blocking of the same entry is
+            // measured from its own date.
+            // Only for the entries those reports named: a block of two entries with one reported still waits for the other.
+            var newEntries = review.EntryIds.ToList();
+            bool Answered(EarlierDecision d)
+            {
+                var reports = earlier.Where(e => e.ReportedFor == d.Sequence).ToList();
+                if (reports.Count == 0)
+                {
+                    return false;
+                }
+
+                if (reports.Any(r => r.EntryIds.Count == 0))
+                {
+                    return true;
+                }
+
+                var needed = newEntries.Count == 0 ? d.EntryIds.ToList()
+                    : d.EntryIds.Count == 0 ? newEntries
+                    : newEntries.Where(d.EntryIds.Contains).ToList();
+                return needed.Count > 0 && needed.All(id => reports.Any(r => r.EntryIds.Contains(id)));
+            }
+
+            reportedFor = earlier.Append(own)
+                .Where(d => d.DueBy is not null && d.Covers(review.EntryIds) && !Answered(d))
+                .OrderBy(d => d.DueBy, StringComparer.Ordinal)
+                .ThenBy(d => d.Sequence)
+                .FirstOrDefault();
+            if (reportedFor is { } decided && Millis(filed.ReportedAtUtc) < Millis(decided.ReviewedAtUtc))
+            {
+                throw new ArgumentException($"The time the report was filed with OFAC is before the decision it reports (review {decided.Sequence}).", nameof(review));
+            }
+        }
+
+        var sameAsApprover = thresholdApprover is null ? (bool?)null : NameAppearsIn(review.Reviewer, thresholdApprover);
+        return new(review, sequence, previousHash, DateTimeOffset.UtcNow, sameAsApprover, reportedFor);
+    }
+
+    // The reviewer's name as a whole phrase in the approver text: "J. Smith" in "J. Smith, BSA Officer", not "Al" in "Alan".
+    internal static bool NameAppearsIn(string reviewer, string approver)
+    {
+        var name = reviewer.Trim();
+        if (name.Length < 2)
+        {
+            return false;
+        }
+
+        for (var at = approver.IndexOf(name, StringComparison.OrdinalIgnoreCase); at >= 0; at = approver.IndexOf(name, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var end = at + name.Length;
+            if ((at == 0 || !char.IsLetterOrDigit(approver[at - 1])) && (end == approver.Length || !char.IsLetterOrDigit(approver[end])))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal JsonObject ToNode() => BuildNode().Add("hash", Hash);
@@ -188,21 +394,95 @@ public sealed class ScreeningRecordReview
         .Add("entryIds", new JsonArray(EntryIds.Select(i => JsonValue.From(i))))
         .Add("reviewedAtUtc", ReviewedAtUtc)
         .Add("recordedAtUtc", RecordedAtUtc)
+        .Add("alsoApprovedThreshold", AlsoApprovedThreshold is bool same ? JsonValue.From(same) : JsonValue.Null)
+        .Add("ofacReportDueBy", OfacReportDueBy)
+        .Add("ofacReport", OfacReportedAtUtc is null
+            ? JsonValue.Null
+            : new JsonObject()
+                .Add("reportedAtUtc", OfacReportedAtUtc)
+                .Add("reference", OfacReportReference)
+                .Add("dueBy", ReportDueBy)
+                .Add("forReview", ReportForReview)
+                .Add("onTime", OfacReportedOnTime is bool onTime ? JsonValue.From(onTime) : JsonValue.Null))
         .Add("previousHash", PreviousHash);
+}
+
+/// <summary>
+/// A review already in a record, as far as a report to OFAC needs it. The due date is worked out from the decision and
+/// its time, so a record made before due dates were stored (2.5.0) gets the same result.
+/// </summary>
+internal sealed class EarlierDecision
+{
+    public EarlierDecision(int sequence, IReadOnlyList<int> entryIds, string decision, DateTimeOffset reviewedAtUtc, int? reportedFor = null)
+    {
+        Sequence = sequence;
+        ReportedFor = reportedFor;
+        EntryIds = entryIds;
+        ReviewedAtUtc = reviewedAtUtc;
+        DueBy = IsBlockOrReject(decision) ? BusinessDays.ReportDueBy(reviewedAtUtc) : null;
+    }
+
+    public int Sequence { get; }
+
+    public IReadOnlyList<int> EntryIds { get; }
+
+    public DateTimeOffset ReviewedAtUtc { get; }
+
+    public string? DueBy { get; }
+
+    /// <summary>The review whose decision this review's OFAC report answered, if it has a report.</summary>
+    public int? ReportedFor { get; }
+
+    public static bool IsBlockOrReject(string? decision) =>
+        decision is not null
+        && (string.Equals(decision.Trim(), ScreeningDecisions.Blocked, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(decision.Trim(), ScreeningDecisions.Rejected, StringComparison.OrdinalIgnoreCase));
+
+    // No entry numbers on either side means the whole result, which covers everything.
+    public bool Covers(IEnumerable<int> reportEntries)
+    {
+        var report = reportEntries.ToList();
+        return EntryIds.Count == 0 || report.Count == 0 || report.Any(EntryIds.Contains);
+    }
+
+    public static EarlierDecision From(ScreeningRecordReview r) => new(r.Sequence, r.EntryIds, r.Decision, r.ReviewedAtUtc, r.ReportForReview);
+
+    public static EarlierDecision? From(JsonObject r)
+    {
+        if (r["sequence"] is not JsonValue { Kind: JsonValueKind.Number } seq
+            || !int.TryParse(seq.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var sequence)
+            || !ScreeningRecordVerifier.TryParseTime(r.GetString("reviewedAtUtc"), out var reviewedAt))
+        {
+            return null;
+        }
+
+        var ids = (r["entryIds"] as JsonArray)?.Items.OfType<JsonValue>()
+            .Select(v => int.TryParse(v.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : -1)
+            .Where(id => id >= 0).ToList() ?? new List<int>();
+        int? reportedFor = (r["ofacReport"] as JsonObject)?["forReview"] is JsonValue { Kind: JsonValueKind.Number } forReview
+            && int.TryParse(forReview.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var answered)
+            ? answered
+            : null;
+        return new EarlierDecision(sequence, ids, r.GetString("decision") ?? string.Empty, reviewedAt, reportedFor);
+    }
 }
 
 /// <summary>One field compared for a match, with the result and where both sides came from.</summary>
 public sealed class ComparedField
 {
-    private ComparedField(string field, string result, string? searchedSource, string listedSource)
+    private ComparedField(string field, string result, string? searchedSource, string listedSource, IReadOnlyList<string>? listedValues = null)
     {
         Field = field;
         Result = result;
+        ListedValues = listedValues;
         SearchedSource = searchedSource;
         ListedSource = listedSource;
     }
 
-    /// <summary>"name", "yearOfBirth", "country", "email", "phone", "website", "cryptoAddress" or "idNumber".</summary>
+    /// <summary>
+    /// "name", "yearOfBirth", "country" (address country, compared with ADD.CSV), "nationality" (compared with the
+    /// nationalities and citizenships in the remarks), "email", "phone", "website", "cryptoAddress" or "idNumber".
+    /// </summary>
     public string Field { get; }
 
     /// <summary>
@@ -210,6 +490,12 @@ public sealed class ComparedField
     /// (the entry has no such detail on the list).
     /// </summary>
     public string Result { get; }
+
+    /// <summary>
+    /// The listed values the searched value was compared with, for "yearOfBirth" (dates of birth as listed), "country"
+    /// (address countries) and "nationality"; null for the other fields.
+    /// </summary>
+    public IReadOnlyList<string>? ListedValues { get; }
 
     /// <summary>Where the searched value came from, as your application gave it; null when not given.</summary>
     public string? SearchedSource { get; }
@@ -238,13 +524,23 @@ public sealed class ComparedField
                 : match.DateOfBirthConflict ? "conflict"
                 : entry.DatesOfBirth.Any(d => d.Year == request.YearOfBirth) ? "agrees"
                 : "within tolerance (" + yearOfBirthTolerance.ToString(CultureInfo.InvariantCulture) + " years)";
-            fields.Add(new ComparedField("yearOfBirth", result, Source("yearOfBirth"), remarks + " (date of birth)"));
+            fields.Add(new ComparedField("yearOfBirth", result, Source("yearOfBirth"), remarks + " (date of birth)", entry.DatesOfBirth.Select(d => d.ToString()).ToList()));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Country))
         {
             var result = !entry.Countries.Any() ? "not listed" : match.CountryConflict ? "conflict" : "agrees";
-            fields.Add(new ComparedField("country", result, Source("country"), address + " (address country)"));
+            fields.Add(new ComparedField("country", result, Source("country"), address + " (address country)", entry.Countries.ToList()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Nationality))
+        {
+            var result = entry.Nationalities.Count == 0 ? "not listed"
+                : match.NationalityNotCompared ? "not compared (not a country name the list uses)"
+                : match.NationalityConflict ? "conflict"
+                : entry.Nationalities.Any(n => NationalityMatcher.Same(request.Nationality!, n)) ? "agrees"
+                : "differs (a listed value is uncertain)";
+            fields.Add(new ComparedField("nationality", result, Source("nationality"), remarks + " (nationality and citizenship)", entry.Nationalities.ToList()));
         }
 
         void Identifier(string field, string? value, Func<IdentifierType, bool> isType, IEnumerable<SanctionsIdentifier> listed, Func<IdentifierType, bool>? listedType = null)
@@ -296,7 +592,7 @@ public sealed class ScreeningRecordRescreen
         PreviousScreenedAtUtc = previousTime;
         PreviousListFingerprint = (previous["list"] as JsonObject)?.GetString("fingerprint") ?? string.Empty;
         ListChanged = PreviousListFingerprint != current.ListFingerprint;
-        SameQuery = previous["query"]?.ToCanonicalJson() == ScreeningRecord.QueryNode(current.Query).ToCanonicalJson();
+        SameQuery = previous["query"] is JsonObject earlierQuery && WithoutNulls(earlierQuery) == WithoutNulls(ScreeningRecord.QueryNode(current.Query));
 
         var before = ((JsonArray)previous["matches"]!).Items.OfType<JsonObject>()
             .ToDictionary(m => int.Parse(((JsonValue)m["entryId"]!).Text, CultureInfo.InvariantCulture), m => m.GetString("fingerprint"));
@@ -306,6 +602,10 @@ public sealed class ScreeningRecordRescreen
         MatchesChanged = now.Where(p => before.TryGetValue(p.Key, out var f) && f != p.Value).Select(p => p.Key).OrderBy(i => i).ToList();
         MatchesUnchanged = now.Where(p => before.TryGetValue(p.Key, out var f) && f == p.Value).Select(p => p.Key).OrderBy(i => i).ToList();
     }
+
+    // A field added in a later version is null when not used, and absent from an earlier record: both count as not given.
+    private static string WithoutNulls(JsonObject query) =>
+        query.Without(query.Properties.Where(p => p.Value is JsonValue { Kind: JsonValueKind.Null }).Select(p => p.Key).ToArray()).ToCanonicalJson();
 
     /// <summary>The <see cref="ScreeningRecord.ScreeningHash"/> of the earlier record.</summary>
     public string PreviousScreeningHash { get; }
@@ -570,5 +870,109 @@ public static class ScreeningRecordVerifier
         }
 
         return new ScreeningRecordVerification(problems, last?.ScreeningHash, last?.RecordHash, last?.ReviewCount ?? 0);
+    }
+}
+
+/// <summary>US business days for OFAC report due dates: weekdays that are not US federal holidays (5 U.S.C. 6103), including Inauguration Day.</summary>
+internal static class BusinessDays
+{
+    public const int ReportDays = 10;
+
+    /// <summary>The last day to report, as yyyy-MM-dd: <see cref="ReportDays"/> business days after the US Eastern date of <paramref name="decidedAtUtc"/>.</summary>
+    public static string ReportDueBy(DateTimeOffset decidedAtUtc)
+    {
+        var day = EasternDay(decidedAtUtc);
+        for (var counted = 0; counted < ReportDays;)
+        {
+            day = day.AddDays(1);
+            if (IsBusinessDay(day))
+            {
+                counted++;
+            }
+        }
+
+        return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public static string EasternDate(DateTimeOffset utc) => EasternDay(utc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    // US Eastern time without the operating system's time zone data, which differs between Windows, Linux and .NET
+    // versions: daylight time from 2:00 on the second Sunday of March to 2:00 on the first Sunday of November (since 2007).
+    internal static DateTime EasternDay(DateTimeOffset value)
+    {
+        var utc = value.UtcDateTime;
+        var year = utc.Year;
+        var start = NthWeekday(year, 3, DayOfWeek.Sunday, 2).AddHours(2 + 5);
+        var end = NthWeekday(year, 11, DayOfWeek.Sunday, 1).AddHours(2 + 4);
+        var offset = utc >= start && utc < end ? -4 : -5;
+        return utc.AddHours(offset).Date;
+    }
+
+    internal static bool IsBusinessDay(DateTime day) =>
+        day.DayOfWeek is not DayOfWeek.Saturday and not DayOfWeek.Sunday && !IsFederalHoliday(day);
+
+    internal static bool IsFederalHoliday(DateTime day)
+    {
+        // A holiday on a Saturday is observed on the Friday before, and one on a Sunday on the Monday after.
+        foreach (var holiday in FixedHolidays(day.Year).Concat(FixedHolidays(day.Year + 1)))
+        {
+            var observed = holiday.DayOfWeek == DayOfWeek.Saturday ? holiday.AddDays(-1)
+                : holiday.DayOfWeek == DayOfWeek.Sunday ? holiday.AddDays(1)
+                : holiday;
+            if (observed == day.Date)
+            {
+                return true;
+            }
+        }
+
+        var y = day.Year;
+
+        // Inauguration Day, every fourth year, for federal employees in the Washington area, where OFAC is (5 U.S.C. 6103(c)).
+        // On a Sunday it moves to the Monday; on a Saturday no other day is given.
+        if (y % 4 == 1)
+        {
+            var inauguration = new DateTime(y, 1, 20);
+            if (inauguration.DayOfWeek == DayOfWeek.Sunday)
+            {
+                inauguration = inauguration.AddDays(1);
+            }
+
+            if (day.Date == inauguration)
+            {
+                return true;
+            }
+        }
+
+        return day.Date == NthWeekday(y, 1, DayOfWeek.Monday, 3)      // Birthday of Martin Luther King, Jr.
+            || day.Date == NthWeekday(y, 2, DayOfWeek.Monday, 3)      // Washington's Birthday
+            || day.Date == LastWeekday(y, 5, DayOfWeek.Monday)        // Memorial Day
+            || day.Date == NthWeekday(y, 9, DayOfWeek.Monday, 1)      // Labor Day
+            || day.Date == NthWeekday(y, 10, DayOfWeek.Monday, 2)     // Columbus Day
+            || day.Date == NthWeekday(y, 11, DayOfWeek.Thursday, 4);  // Thanksgiving Day
+    }
+
+    private static IEnumerable<DateTime> FixedHolidays(int year)
+    {
+        yield return new DateTime(year, 1, 1);   // New Year's Day
+        if (year >= 2021)
+        {
+            yield return new DateTime(year, 6, 19); // Juneteenth National Independence Day
+        }
+
+        yield return new DateTime(year, 7, 4);   // Independence Day
+        yield return new DateTime(year, 11, 11); // Veterans Day
+        yield return new DateTime(year, 12, 25); // Christmas Day
+    }
+
+    private static DateTime NthWeekday(int year, int month, DayOfWeek weekday, int n)
+    {
+        var first = new DateTime(year, month, 1);
+        return first.AddDays((((int)weekday - (int)first.DayOfWeek + 7) % 7) + (7 * (n - 1)));
+    }
+
+    private static DateTime LastWeekday(int year, int month, DayOfWeek weekday)
+    {
+        var last = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+        return last.AddDays(-(((int)last.DayOfWeek - (int)weekday + 7) % 7));
     }
 }

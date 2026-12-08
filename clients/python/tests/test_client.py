@@ -121,6 +121,16 @@ class ClientTests(unittest.TestCase):
         result = self.client.screen("New Name LLC", email="a@example.test", phone="+1 555 0100", website="example.test", crypto_address="0xabc")
         self.assertEqual(result["echo"], {"name": "New Name LLC", "email": "a@example.test", "phone": "+1 555 0100", "website": "example.test", "cryptoAddress": "0xabc"})
 
+    def test_screen_sends_nationality_apart_from_country(self):
+        result = self.client.screen("John Doe", country="Spain", nationality="Mexico")
+        self.assertEqual(result["echo"], {"name": "John Doe", "country": "Spain", "nationality": "Mexico"})
+
+    def test_csv_keeps_nationality_apart_from_country(self):
+        from ofacmatch.cli import _find_columns
+        columns = _find_columns(["Name", "Country of residence", "Citizenship"])
+        self.assertEqual(columns["country"], 1)
+        self.assertEqual(columns["nationality"], 2)
+
     def test_screen_leaves_out_unset_fields(self):
         self.assertEqual(self.client.screen("Emily Carter")["echo"], {"name": "Emily Carter"})
 

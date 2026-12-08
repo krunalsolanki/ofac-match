@@ -33,12 +33,12 @@ public sealed class ScreeningTools
     }
 
     [McpServerTool(Name = "screen_name", Title = "Screen a name against the OFAC sanctions lists", ReadOnly = true, Idempotent = true)]
-    [Description("Screens one person, company, vessel or aircraft name against the U.S. Treasury OFAC sanctions lists (the SDN list and, unless the server turns it off, the non-SDN Consolidated Sanctions List) and returns potential matches with scores (0-100, 100 = identical) and an explanation of each. Give year of birth and country when known so conflicts can be flagged. Give the party's email, phone, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO or SWIFT/BIC) when known: OFAC lists these for many entries, and they match even when the party has changed its name.")]
+    [Description("Screens one person, company, vessel or aircraft name against the U.S. Treasury OFAC sanctions lists (the SDN list and, unless the server turns it off, the non-SDN Consolidated Sanctions List) and returns potential matches with scores (0-100, 100 = identical) and an explanation of each. Give year of birth, country of address and nationality when known so conflicts can be flagged. Give the party's email, phone, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO or SWIFT/BIC) when known: OFAC lists these for many entries, and they match even when the party has changed its name.")]
     public async Task<ScreeningResult> ScreenName(
         [Description("The name to screen, in any order, e.g. \"John Doe\" or \"DOE, John\".")] string name,
         [Description("Only screen this kind of entry: individual, entity, vessel or aircraft. Omit to screen all.")] string? type = null,
         [Description("The party's year of birth, if known. Matches whose listed dates of birth differ by more than a year are flagged.")] int? yearOfBirth = null,
-        [Description("The party's country, if known. Matches whose listed addresses are all in other countries are flagged.")] string? country = null,
+        [Description("The party's country of address or residence, if known. Matches whose listed addresses are all in other countries are flagged.")] string? country = null,
         [Description("Lowest score to return, 0-100. Default 85.")] double minScore = 85,
         [Description("Maximum number of matches to return, 1-50. Default 10.")] int maxResults = 10,
         [Description("The party's email address, if known. Matches a listed email exactly, or a listed website's domain.")] string? email = null,
@@ -46,6 +46,7 @@ public sealed class ScreeningTools
         [Description("The party's website, e.g. example.com. Matches a listed website or its domain.")] string? website = null,
         [Description("A crypto address the party uses, e.g. a Bitcoin or Ethereum address.")] string? cryptoAddress = null,
         [Description("An ID number of the party, of any kind: passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC or LEI. Spaces, dots and dashes are ignored.")] string? idNumber = null,
+        [Description("The party's nationality or citizenship as a country name, e.g. \"Mexico\" (not \"Mexican\"), if known. Compared with the nationalities OFAC lists, apart from the address country; matches whose listed nationalities are all different are flagged.")] string? nationality = null,
         CancellationToken cancellationToken = default)
     {
         // Check the input before loading the list, so a bad call fails fast and never triggers a download.
@@ -55,6 +56,7 @@ public sealed class ScreeningTools
         Validated(() => request.Website = website, nameof(website));
         Validated(() => request.CryptoAddress = cryptoAddress, nameof(cryptoAddress));
         Validated(() => request.IdNumber = idNumber, nameof(idNumber));
+        Validated(() => request.Nationality = string.IsNullOrWhiteSpace(nationality) ? null : nationality!.Trim(), nameof(nationality));
         var loaded = await _provider.GetAsync(cancellationToken);
         var matches = loaded.Screener.Screen(request).Select(ToDto).ToList();
         return new ScreeningResult(request.Name, matches.Count, matches, ListInfo(loaded), minScore, Notice);
@@ -129,7 +131,7 @@ public sealed class ScreeningTools
     }
 
     [McpServerTool(Name = "get_sanctions_entry", Title = "Look up a sanctions list entry", ReadOnly = true, Idempotent = true)]
-    [Description("Returns the full published record of one OFAC entry by its entry number: names, aliases, lists, type, programs, dates of birth, addresses and remarks. Use it to review a potential match.")]
+    [Description("Returns the full published record of one OFAC entry by its entry number: names, aliases, lists, type, programs, dates of birth, addresses, nationalities and remarks. Use it to review a potential match.")]
     public async Task<EntryDetails?> GetSanctionsEntry(
         [Description("The entry number (ent_num) shown in screening results.")] int entryId,
         CancellationToken cancellationToken = default)
@@ -299,7 +301,9 @@ public sealed class ScreeningTools
             match.Entry.LinkedTo.ToList(),
             match.Lists.ToList(),
             match.MatchedWeakAlias,
-            match.Fingerprint);
+            match.Fingerprint,
+            match.NationalityConflict,
+            match.NationalityNotCompared);
 
     private static PartDto ToDto(PartMatch part) =>
         new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3), part.SameNameInAnotherSpelling);
@@ -316,7 +320,8 @@ public sealed class ScreeningTools
             entry.Addresses.Select(a => string.Join(", ", new[] { a.Street, a.CityStateZip, a.Country }.Where(s => !string.IsNullOrWhiteSpace(s)))).ToList(),
             entry.Remarks,
             entry.Lists.ToList(),
-            entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList());
+            entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList(),
+            entry.Nationalities.ToList());
 }
 
 public sealed record ScreeningResult(string Name, int PotentialMatches, IReadOnlyList<MatchDto> Matches, ListDetails List, double MinScore, string Notice);
@@ -337,7 +342,9 @@ public sealed record MatchDto(
     IReadOnlyList<string>? LinkedTo = null,
     IReadOnlyList<string>? Lists = null,
     bool WeakAlias = false,
-    string? Fingerprint = null);
+    string? Fingerprint = null,
+    bool NationalityConflict = false,
+    bool NationalityNotCompared = false);
 
 public sealed record IdentifierResult(string Value, int PotentialMatches, IReadOnlyList<IdentifierHit> Matches, ListDetails List, string Notice);
 
@@ -359,7 +366,8 @@ public sealed record EntryDetails(
     IReadOnlyList<string> Addresses,
     string? Remarks,
     IReadOnlyList<string>? Lists = null,
-    IReadOnlyList<AliasDto>? WeakAliases = null);
+    IReadOnlyList<AliasDto>? WeakAliases = null,
+    IReadOnlyList<string>? Nationalities = null);
 
 /// <summary>An alias. Weak is true for an alias OFAC marks as weak (broad or generic).</summary>
 public sealed record AliasDto(string Kind, string Name, bool Weak = false);

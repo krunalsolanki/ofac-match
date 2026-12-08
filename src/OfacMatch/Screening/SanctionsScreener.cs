@@ -22,6 +22,7 @@ public sealed class ScreeningRequest
     private EntryType? _type;
     private int? _yearOfBirth;
     private string? _country;
+    private string? _nationality;
     private double? _minScore;
     private int? _maxResults;
     private string? _email;
@@ -80,7 +81,10 @@ public sealed class ScreeningRequest
         set => _yearOfBirth = value is int year ? Guard.InRange(year, MinYearOfBirth, DateTime.UtcNow.Year, nameof(value)) : null;
     }
 
-    /// <summary>The party's country, used to flag matches whose listed addresses are all elsewhere.</summary>
+    /// <summary>
+    /// The party's country of address or residence, used to flag matches whose listed addresses (ADD.CSV) are all
+    /// elsewhere. For citizenship, use <see cref="Nationality"/>.
+    /// </summary>
     public string? Country
     {
         get => _country;
@@ -92,6 +96,25 @@ public sealed class ScreeningRequest
             }
 
             _country = value;
+        }
+    }
+
+    /// <summary>
+    /// The party's nationality or citizenship, for example from a passport. Compared with the nationalities and
+    /// citizenships OFAC lists in the entry's remarks (<see cref="SanctionsEntry.Nationalities"/>), separately from the
+    /// address country, to flag matches whose listed nationalities are all different.
+    /// </summary>
+    public string? Nationality
+    {
+        get => _nationality;
+        set
+        {
+            if (value is not null && value.Length > MaxCountryLength)
+            {
+                throw new ArgumentException($"Nationality is longer than {MaxCountryLength} characters.", nameof(value));
+            }
+
+            _nationality = string.IsNullOrWhiteSpace(value) ? null : value!.Trim();
         }
     }
 
@@ -247,7 +270,9 @@ public sealed class ScreeningMatch
         bool countryConflict,
         IReadOnlyList<IdentifierMatch> identifierMatches,
         MatchBasis matchedBy,
-        ScreeningRequest request)
+        ScreeningRequest request,
+        bool nationalityConflict = false,
+        bool nationalityNotCompared = false)
     {
         _request = request;
         Entry = entry;
@@ -257,6 +282,8 @@ public sealed class ScreeningMatch
         NameScore = nameScore;
         DateOfBirthConflict = dobConflict;
         CountryConflict = countryConflict;
+        NationalityConflict = nationalityConflict;
+        NationalityNotCompared = nationalityNotCompared;
         IdentifierMatches = identifierMatches;
         MatchedBy = matchedBy;
     }
@@ -322,6 +349,18 @@ public sealed class ScreeningMatch
 
     /// <summary>True when the request gave a country and none of the listed addresses is in it.</summary>
     public bool CountryConflict { get; }
+
+    /// <summary>
+    /// True when the request gave a nationality and none of the nationalities or citizenships listed in the entry's
+    /// remarks is the same. False when the entry lists none.
+    /// </summary>
+    public bool NationalityConflict { get; }
+
+    /// <summary>
+    /// True when a nationality was searched but is not a country name the loaded list uses ("Mexican", "PRC", a
+    /// misspelling), so it was not compared and cannot show a conflict. Give a country name, such as "Mexico".
+    /// </summary>
+    public bool NationalityNotCompared { get; }
 
     /// <summary>A plain-text explanation of the match for an analyst or an audit file.</summary>
     public string Explain() => Explain(hideSearchedData: false);
@@ -390,7 +429,16 @@ public sealed class ScreeningMatch
 
         if (CountryConflict)
         {
-            sb.AppendLine($"  Country conflict: listed {string.Join(", ", Entry.Countries)}");
+            sb.AppendLine($"  Address country conflict: listed addresses in {string.Join(", ", Entry.Countries)}");
+        }
+
+        if (NationalityConflict)
+        {
+            sb.AppendLine($"  Nationality conflict: listed nationality or citizenship {string.Join(", ", Entry.Nationalities)}");
+        }
+        else if (NationalityNotCompared)
+        {
+            sb.AppendLine("  Nationality not compared: the searched nationality is not a country name the list uses (give one such as Mexico)");
         }
 
         if (Entry.LinkedTo.Count > 0)
@@ -422,6 +470,10 @@ public sealed class SanctionsScreener
     // For rare-word weighting: how many listed people, and how many other listed parties, use each name part. Null when off.
     private readonly Dictionary<string, int>? _peopleWordCounts;
     private readonly Dictionary<string, int>? _otherWordCounts;
+
+    // Every country name the list uses for a nationality or an address, as NationalityMatcher keys. A searched
+    // nationality is compared only when it is one of them, so "Mexican" or a misspelling does not show a conflict.
+    private readonly HashSet<string> _countryNames;
 
     [ThreadStatic]
     private static TokenSimilarityCache? t_cache;
@@ -471,6 +523,11 @@ public sealed class SanctionsScreener
         }
 
         _identifiers = new IdentifierIndex(list.Entries);
+        _countryNames = new HashSet<string>(
+            // A qualified value ("Region: Gaza", "possibly Palestinian") is not a country name.
+            list.Entries.SelectMany(e => e.Nationalities.Concat(e.Countries)).Where(v => !NationalityMatcher.IsUncertain(v)).Select(NationalityMatcher.ListedKey)
+                .Concat(NationalityMatcher.KnownForms),
+            StringComparer.Ordinal);
 
         // Common-name rule: count, per listed party (primary name and aliases together), which name
         // parts it uses, and mark the parts used by many parties.
@@ -733,7 +790,8 @@ public sealed class SanctionsScreener
             }
         }
 
-        return best.Values
+        var result = new ScreeningMatchList(request, best.Count, _list, ScreeningRecord.ScreeningState(_options, request));
+        result.AddRange(best.Values
             .Select(m => (m.Name, m.Score, Identifiers: byIdentifier.TryGetValue(m.Name.Entry.Id, out var ids) ? ids : null))
             .OrderByDescending(m => m.Identifiers is not null)
             .ThenByDescending(m => m.Score.Score)
@@ -751,8 +809,10 @@ public sealed class SanctionsScreener
                 m.Identifiers is null ? MatchBasis.Name
                     : m.Score.Score >= minScore ? MatchBasis.NameAndIdentifier
                     : MatchBasis.Identifier,
-                request))
-            .ToList();
+                request,
+                HasNationalityConflict(m.Name.Entry, request),
+                NationalityNotCompared(request))));
+        return result.Seal();
     }
 
     private static IEnumerable<(IdentifierType Type, string Value)> RequestIdentifiers(ScreeningRequest request)
@@ -821,6 +881,23 @@ public sealed class SanctionsScreener
         && entry.DatesOfBirth.Count > 0
         && entry.DatesOfBirth.All(d => Math.Abs(d.Year - year) > _options.YearOfBirthTolerance);
 
+    private bool NationalityNotCompared(ScreeningRequest request) =>
+        request.Nationality is not null && !_countryNames.Contains(NationalityMatcher.Key(request.Nationality));
+
+    private bool HasNationalityConflict(SanctionsEntry entry, ScreeningRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Nationality) || NationalityNotCompared(request))
+        {
+            return false;
+        }
+
+        // A conflict only when every listed value is certain and none names the same country (NationalityMatcher).
+        var listed = entry.Nationalities;
+        return listed.Count > 0
+            && !listed.Any(NationalityMatcher.IsUncertain)
+            && !listed.Any(n => NationalityMatcher.Same(request.Nationality!, n));
+    }
+
     private static bool HasCountryConflict(SanctionsEntry entry, ScreeningRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Country))
@@ -870,4 +947,46 @@ public sealed class SanctionsScreener
 
         public bool IsWeak { get; }
     }
+}
+
+/// <summary>
+/// The matches <see cref="SanctionsScreener.Screen(ScreeningRequest)"/> returns, with the number found before
+/// <see cref="ScreeningOptions.MaxResults"/> cut the list, so a record can say how many were left out.
+/// </summary>
+internal sealed class ScreeningMatchList : List<ScreeningMatch>
+{
+    public ScreeningMatchList(ScreeningRequest request, int totalFound, SanctionsList list, string state)
+    {
+        Request = request;
+        TotalFound = totalFound;
+        List = list;
+        State = state;
+    }
+
+    /// <summary>The list these matches were found on.</summary>
+    public SanctionsList List { get; }
+
+    /// <summary>The request's data and every setting when Screen ran, so a request or setting changed afterwards is noticed.</summary>
+    public string State { get; }
+
+    /// <summary>The request these matches are for.</summary>
+    public ScreeningRequest Request { get; }
+
+    /// <summary>Entries found above the threshold or by an identifier, before the list was cut to MaxResults.</summary>
+    public int TotalFound { get; }
+
+    /// <summary>How many matches Screen returned. A list a caller changed afterwards has a different count.</summary>
+    public int Returned { get; private set; }
+
+    private int[] _returnedIds = Array.Empty<int>();
+
+    public ScreeningMatchList Seal()
+    {
+        Returned = Count;
+        _returnedIds = this.Select(m => m.Entry.Id).ToArray();
+        return this;
+    }
+
+    /// <summary>True when the list still holds exactly the matches Screen returned, in the same order.</summary>
+    public bool Unchanged => Count == Returned && this.Select(m => m.Entry.Id).SequenceEqual(_returnedIds);
 }

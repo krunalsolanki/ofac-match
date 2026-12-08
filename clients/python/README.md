@@ -93,7 +93,7 @@ ofacmatch csv customers.csv results.csv
 ofacmatch screen "Aymen Zawahri" --yob 1951
 ```
 
-The input needs a header row with a **Name** column (or **First name** and **Last name**). Optional: **ID** or **Reference**, **Year of birth** or **Date of birth**, **Country**, **Type**, **Email**, **Phone**, **Website**, **Crypto address**, **ID number** (or Passport, Tax ID, IMO, SWIFT; a bare **ID** column is read as your reference). The results file has `matched_by` and `identifier_match` columns. `ofacmatch screen` takes `--email`, `--phone`, `--website` and `--crypto`. Use `--url` and `--api-key` (or `OFACMATCH_URL` and `OFACMATCH_API_KEY`) for a server other than `http://localhost:8080`.
+The input needs a header row with a **Name** column (or **First name** and **Last name**). Optional: **ID** or **Reference**, **Year of birth** or **Date of birth**, **Country** (of address or residence), **Nationality** or **Citizenship** (a country name), **Type**, **Email**, **Phone**, **Website**, **Crypto address**, **ID number** (or Passport, Tax ID, IMO, SWIFT; a bare **ID** column is read as your reference). The results file has `matched_by`, `identifier_match` and `nationality_conflict` columns. `ofacmatch screen` takes `--nationality`, `--email`, `--phone`, `--website` and `--crypto`, and `Client.screen` and batch items take `nationality`. Use `--url` and `--api-key` (or `OFACMATCH_URL` and `OFACMATCH_API_KEY`) for a server other than `http://localhost:8080`.
 
 ## Links
 

@@ -722,6 +722,80 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
             .Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(same.GetProperty("record").GetProperty("rescreen").GetProperty("sameQuery").GetBoolean());
     }
+
+    [Fact]
+    public async Task RecordCarriesCustomerTriggerNationalityAndTheHitCount()
+    {
+        var response = await _client.PostAsJsonAsync("/v1/screen", new
+        {
+            name = "John Doe",
+            yearOfBirth = 1985,
+            nationality = " Sylvania ",
+            maxResults = 1,
+            record = true,
+            recordOptions = new
+            {
+                dataSources = new Dictionary<string, string> { ["nationality"] = "passport" },
+                customerId = "CUST-1001",
+                accountId = "ACC-55",
+                trigger = "onboarding",
+                triggerReference = "Application 778",
+            },
+        });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var record = body.GetProperty("record");
+        Assert.Equal("CUST-1001", record.GetProperty("subject").GetProperty("customerId").GetString());
+        Assert.Equal("ACC-55", record.GetProperty("subject").GetProperty("accountId").GetString());
+        Assert.Equal("onboarding", record.GetProperty("trigger").GetProperty("type").GetString());
+        Assert.Equal("Application 778", record.GetProperty("trigger").GetProperty("reference").GetString());
+        Assert.Equal("Sylvania", record.GetProperty("query").GetProperty("nationality").GetString());
+        var total = record.GetProperty("totalMatches").GetInt32();
+        Assert.Equal(record.GetProperty("matches").GetArrayLength() + record.GetProperty("matchesLeftOut").GetInt32(), total);
+        var nationality = record.GetProperty("matches")[0].GetProperty("comparedFields").EnumerateArray().Single(f => f.GetProperty("field").GetString() == "nationality");
+        Assert.Equal("passport", nationality.GetProperty("searchedSource").GetString());
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(record.GetRawText()).IsValid);
+
+        var tooLong = await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", record = true, recordOptions = new { customerId = new string('x', 201) } });
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.True((await tooLong.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("recordOptions.customerId", out _));
+    }
+
+    [Fact]
+    public async Task ReviewRecordsABlockingAndTheReportToOfac()
+    {
+        var record = await ScreenRecordAsync();
+        var blocked = await (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "M. Lee", role = "OFAC Officer", decision = "blocked" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var due = blocked.GetProperty("record").GetProperty("reviews")[0].GetProperty("ofacReportDueBy").GetString();
+        Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", due!);
+
+        // Rounded up, so the time is not before the screening a moment ago (the API allows a little clock skew).
+        var now = DateTimeOffset.UtcNow.AddSeconds(2).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+        var reported = await _client.PostAsJsonAsync("/v1/records/review", new
+        {
+            record = blocked.GetProperty("record"),
+            reviewer = "M. Lee",
+            role = "OFAC Officer",
+            decision = "reported to OFAC",
+            ofacReport = new { reportedAtUtc = now, reference = "RPT-1" },
+        });
+        var body = await reported.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(HttpStatusCode.OK, reported.StatusCode);
+        var report = body.GetProperty("record").GetProperty("reviews")[1].GetProperty("ofacReport");
+        Assert.Equal("RPT-1", report.GetProperty("reference").GetString());
+        Assert.Equal(due, report.GetProperty("dueBy").GetString());
+        Assert.True(report.GetProperty("onTime").GetBoolean());
+
+        var missing = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "M. Lee", role = "OFAC Officer", decision = "reported to OFAC", ofacReport = new { reference = "RPT-1" } });
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.True((await missing.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("ofacReport.reportedAtUtc", out _));
+
+        var early = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "M. Lee", role = "OFAC Officer", decision = "reported to OFAC", ofacReport = new { reportedAtUtc = "2020-01-01T00:00:00Z" } });
+        Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
+        Assert.Contains("before the screening", (await early.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("ofacReport.reportedAtUtc")[0].GetString());
+    }
 }
 
 public sealed class ApiKeyTests : IDisposable

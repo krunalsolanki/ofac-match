@@ -12,11 +12,12 @@ namespace OfacMatch.Screening;
 /// <remarks>
 /// <para>
 /// From the entry it uses the entry number, type, lists, primary name, aliases (with their kind and weak flag), weak
-/// aliases, identifiers and ID numbers, dates of birth and address countries: the details a reviewer relies on to clear
+/// aliases, identifiers and ID numbers, dates of birth and address countries (and, when a nationality is searched,
+/// the listed nationalities): the details a reviewer relies on to clear
 /// a match. It does not use the remarks text, programs, title or street addresses, the score, the screening options or
 /// the version of OfacMatch, so an unrelated change to the list, a new release or a new threshold does not bring a
 /// cleared match back. From the search it uses the name, type, year of birth, country, email, phone, website, crypto
-/// address and ID number.
+/// address and ID number, and the nationality when one is given (a search without one has the same fingerprint as before).
 /// </para>
 /// <para>
 /// Text is used as given, except that spaces at the ends are removed, runs of spaces count as one, and ASCII letters are
@@ -60,6 +61,14 @@ public static class MatchFingerprint
         Add(b, Text(request.Website));
         Add(b, Text(request.CryptoAddress));
         Add(b, Text(request.IdNumber));
+
+        // Added after recipe v1 was released: only when a nationality is searched, so every earlier fingerprint stays the same.
+        if (request.Nationality is not null)
+        {
+            Add(b, "nationality");
+            Add(b, Text(request.Nationality));
+            AddSet(b, "nationalities", entry.Nationalities.Select(Text));
+        }
 
         using var sha = System.Security.Cryptography.SHA256.Create();
         var hash = sha.ComputeHash(new UTF8Encoding(false).GetBytes(b.ToString()));

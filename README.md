@@ -104,6 +104,7 @@ var request = new ScreeningRequest("John Michael Doe")
     Type = EntryType.Individual, // a borrower is a person, so skip companies and vessels
     YearOfBirth = 1971,          // flags matches whose listed dates of birth disagree
     Country = "United States",   // flags matches whose listed addresses are all elsewhere
+    Nationality = "United States", // flags matches whose listed nationality or citizenship is another country
     Email = "j.doe@example.com", // also matched against the emails and websites OFAC lists
     Phone = "+1 555 0100",       // any format; compared digit by digit
 };

@@ -226,6 +226,7 @@ public sealed class SanctionsEntry
         Identifiers = RemarksParser.ParseIdentifiers(remarks);
         IdNumbers = RemarksParser.ParseIdNumbers(remarks);
         LinkedTo = RemarksParser.ParseLinkedTo(remarks);
+        Nationalities = RemarksParser.ParseNationalities(remarks);
         WeakAliases = RemarksParser.ParseWeakAliases(remarks);
     }
 
@@ -296,6 +297,13 @@ public sealed class SanctionsEntry
     /// person or group that owns, controls or acts through it. <see cref="SanctionsList.FindLinked"/> finds them on the list.
     /// </summary>
     public IReadOnlyList<string> LinkedTo { get; }
+
+    /// <summary>
+    /// Nationalities and citizenships from <see cref="Remarks"/> ("nationality Mexico", "citizen Egypt", and the
+    /// "alt." forms), as OFAC writes them, without duplicates. They are not address countries: those are in
+    /// <see cref="Countries"/>, from ADD.CSV.
+    /// </summary>
+    public IReadOnlyList<string> Nationalities { get; }
 
     /// <summary>Distinct countries from <see cref="Addresses"/>.</summary>
     public IEnumerable<string> Countries =>

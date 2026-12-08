@@ -66,6 +66,17 @@ public sealed class ScreeningRecord
             recordOptions.DataSources.Where(p => !string.IsNullOrWhiteSpace(p.Value)).ToDictionary(p => p.Key, p => p.Value),
             StringComparer.Ordinal);
         PreviousRecordHash = recordOptions.PreviousRecordHash;
+        CustomerId = Blank(recordOptions.CustomerId);
+        AccountId = Blank(recordOptions.AccountId);
+        Trigger = Blank(recordOptions.Trigger);
+        TriggerReference = Blank(recordOptions.TriggerReference);
+        // Known only when the matches are the list Screen returned for this request, unchanged; otherwise unknown.
+        // The request and settings are compared as they were when Screen ran, so a request changed afterwards, or a list
+        // made by a screener with other settings or another list, gives no count.
+        TotalMatches = matches is ScreeningMatchList found && ReferenceEquals(found.Request, request) && found.Unchanged
+            && ReferenceEquals(found.List, list) && found.State == ScreeningState(options, request)
+            ? found.TotalFound
+            : null;
         Query = ScreeningRecordQuery.Create(request, hashing);
         Matches = matches.Select(m => new ScreeningRecordMatch(m, hashing, DataSources, options.YearOfBirthTolerance)).ToList();
         Rescreen = rescreen?.Invoke(this);
@@ -122,6 +133,29 @@ public sealed class ScreeningRecord
     /// <summary>The <see cref="ScreeningHash"/> of the record before this one in your log, when given; null otherwise.</summary>
     public string? PreviousRecordHash { get; }
 
+    /// <summary>Your customer ID for the party screened (<see cref="ScreeningRecordOptions.CustomerId"/>); null when not given.</summary>
+    public string? CustomerId { get; }
+
+    /// <summary>Your account ID (<see cref="ScreeningRecordOptions.AccountId"/>); null when not given.</summary>
+    public string? AccountId { get; }
+
+    /// <summary>Why the screening ran (<see cref="ScreeningRecordOptions.Trigger"/>), for example "onboarding"; null when not given.</summary>
+    public string? Trigger { get; }
+
+    /// <summary>A reference for the trigger (<see cref="ScreeningRecordOptions.TriggerReference"/>); null when not given.</summary>
+    public string? TriggerReference { get; }
+
+    /// <summary>
+    /// How many entries were found above the threshold (or by an identifier) before <see cref="ScreeningOptions.MaxResults"/>
+    /// cut the list. When it is more than the number of <see cref="Matches"/>, the record says so
+    /// (<see cref="MatchesLeftOut"/>), and the entries left out were not recorded or reviewed: raise MaxResults for
+    /// records. Null when the record was made from a list of matches built by your application, so the count is unknown.
+    /// </summary>
+    public int? TotalMatches { get; }
+
+    /// <summary>How many matches were found but left out by MaxResults; null when <see cref="TotalMatches"/> is unknown.</summary>
+    public int? MatchesLeftOut => TotalMatches is int total ? total - Matches.Count : null;
+
     /// <summary>What was searched.</summary>
     public ScreeningRecordQuery Query { get; }
 
@@ -158,7 +192,8 @@ public sealed class ScreeningRecord
             throw new ArgumentException("The review names entries that are not among the matches: " + string.Join(", ", unknown) + ".", nameof(review));
         }
 
-        var added = ScreeningRecordReview.Create(review, _reviews.Count + 1, RecordHash, ScreenedAtUtc);
+        var added = ScreeningRecordReview.Create(review, _reviews.Count + 1, RecordHash, ScreenedAtUtc,
+            ThresholdApproval?.ApprovedBy, _reviews.Select(EarlierDecision.From).ToList());
         _reviews.Add(added);
         return added;
     }
@@ -192,7 +227,9 @@ public sealed class ScreeningRecord
 
         var reviews = (JsonArray)root["reviews"]!;
         ScreeningRecordVerifier.TryParseTime(root.GetString("screenedAtUtc"), out var screenedAt);
-        var added = ScreeningRecordReview.Create(review, reviews.Items.Count + 1, check.RecordHash!, screenedAt);
+        var approver = ((root["policy"] as JsonObject)?["thresholdApproval"] as JsonObject)?.GetString("approvedBy");
+        var earlier = reviews.Items.OfType<JsonObject>().Select(EarlierDecision.From).OfType<EarlierDecision>().ToList();
+        var added = ScreeningRecordReview.Create(review, reviews.Items.Count + 1, check.RecordHash!, screenedAt, approver, earlier);
         reviews.Items.Add(added.ToNode());
         return root.ToJson(indented);
     }
@@ -213,6 +250,13 @@ public sealed class ScreeningRecord
             .Add("screenedAtUtc", ScreenedAtUtc)
             .Add("ofacMatchVersion", OfacMatchVersion)
             .Add("previousRecordHash", PreviousRecordHash);
+
+        root.Add("subject", new JsonObject()
+            .Add("customerId", CustomerId)
+            .Add("accountId", AccountId));
+        root.Add("trigger", new JsonObject()
+            .Add("type", Trigger)
+            .Add("reference", TriggerReference));
 
         root.Add("list", new JsonObject()
             .Add("fingerprint", ListFingerprint)
@@ -245,6 +289,8 @@ public sealed class ScreeningRecord
 
         root.Add("query", QueryNode(Query));
 
+        root.Add("totalMatches", TotalMatches);
+        root.Add("matchesLeftOut", MatchesLeftOut);
         root.Add("matches", new JsonArray(Matches.Select(m => (JsonNode)m.ToNode())));
         root.Add("rescreen", (JsonNode?)Rescreen?.ToNode() ?? JsonValue.Null);
         return root;
@@ -257,6 +303,7 @@ public sealed class ScreeningRecord
         .Add("yearOfBirth", query.YearOfBirth)
         .Add("yearOfBirthHash", query.YearOfBirthHash)
         .Add("country", query.Country)
+        .Add("nationality", query.Nationality)
         .Add("email", query.Email)
         .Add("phone", query.Phone)
         .Add("website", query.Website)
@@ -285,6 +332,25 @@ public sealed class ScreeningRecord
         return map;
     }
 
+    /// <summary>The request's data and every setting, as one string, to notice a change between Screen and the record.</summary>
+    internal static string ScreeningState(ScreeningOptions options, ScreeningRequest request)
+    {
+        var parts = DescribeOptions(options, request).Select(p => p.Key + "=" + p.Value).ToList();
+        parts.Add("Name=" + request.Name);
+        parts.Add("Type=" + Invariant(request.Type));
+        parts.Add("YearOfBirth=" + Invariant(request.YearOfBirth));
+        parts.Add("Country=" + request.Country);
+        parts.Add("Nationality=" + request.Nationality);
+        parts.Add("Email=" + request.Email);
+        parts.Add("Phone=" + request.Phone);
+        parts.Add("Website=" + request.Website);
+        parts.Add("CryptoAddress=" + request.CryptoAddress);
+        parts.Add("IdNumber=" + request.IdNumber);
+        return string.Join("\n", parts);
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value!.Trim();
+
     private static string Invariant(object? value) => value switch
     {
         null => string.Empty,
@@ -309,6 +375,7 @@ public sealed class ScreeningRecordQuery
             Name = request.Name;
             YearOfBirth = request.YearOfBirth;
             Country = request.Country;
+            Nationality = request.Nationality;
             Email = request.Email;
             Phone = request.Phone;
             Website = request.Website;
@@ -322,6 +389,7 @@ public sealed class ScreeningRecordQuery
         Name = hashing.Hash("name", QueryHashing.NormalizeName(request.Name));
         YearOfBirthHash = H("yearOfBirth", request.YearOfBirth?.ToString(CultureInfo.InvariantCulture));
         Country = H("country", QueryHashing.NormalizeCountry(request.Country));
+        Nationality = H("nationality", QueryHashing.NormalizeCountry(request.Nationality));
         Email = H("email", QueryHashing.NormalizeEmail(request.Email));
         Phone = H("phone", QueryHashing.NormalizePhone(request.Phone));
         Website = H("website", QueryHashing.NormalizeWebsite(request.Website));
@@ -355,8 +423,11 @@ public sealed class ScreeningRecordQuery
     /// <summary>The hash of the year of birth given, when the query is hashed.</summary>
     public string? YearOfBirthHash { get; }
 
-    /// <summary>The country given, if any.</summary>
+    /// <summary>The country of address or residence given, if any.</summary>
     public string? Country { get; }
+
+    /// <summary>The nationality given, if any.</summary>
+    public string? Nationality { get; }
 
     /// <summary>The email address given, if any.</summary>
     public string? Email { get; }
@@ -393,6 +464,7 @@ public sealed class ScreeningRecordMatch
         MatchedWeakAlias = match.MatchedWeakAlias;
         DateOfBirthConflict = match.DateOfBirthConflict;
         CountryConflict = match.CountryConflict;
+        NationalityConflict = match.NationalityConflict;
         // With a hashed query, the searched name parts and identifiers are left out of the text as well.
         IdentifierMatches = match.IdentifierMatches.Select(i => i.Describe(hide)).ToList();
         Explanation = match.Explain(hide).Replace("\r\n", "\n").TrimEnd();
@@ -436,8 +508,11 @@ public sealed class ScreeningRecordMatch
     /// <summary>Whether the year of birth given disagrees with every listed date of birth.</summary>
     public bool DateOfBirthConflict { get; }
 
-    /// <summary>Whether the country given disagrees with every listed address.</summary>
+    /// <summary>Whether the country given disagrees with every listed address country (ADD.CSV).</summary>
     public bool CountryConflict { get; }
+
+    /// <summary>Whether the nationality given disagrees with every nationality and citizenship listed in the remarks.</summary>
+    public bool NationalityConflict { get; }
 
     /// <summary>A description of each identifier that matched.</summary>
     public IReadOnlyList<string> IdentifierMatches { get; }
@@ -468,10 +543,12 @@ public sealed class ScreeningRecordMatch
         .Add("matchedWeakAlias", MatchedWeakAlias)
         .Add("dateOfBirthConflict", DateOfBirthConflict)
         .Add("countryConflict", CountryConflict)
+        .Add("nationalityConflict", NationalityConflict)
         .Add("identifierMatches", JsonArray.Strings(IdentifierMatches))
         .Add("comparedFields", new JsonArray(ComparedFields.Select(f => (JsonNode)new JsonObject()
             .Add("field", f.Field)
             .Add("result", f.Result)
+            .Add("listedValues", f.ListedValues is null ? JsonValue.Null : JsonArray.Strings(f.ListedValues))
             .Add("searchedSource", f.SearchedSource)
             .Add("listedSource", f.ListedSource))))
         .Add("explanation", Explanation)

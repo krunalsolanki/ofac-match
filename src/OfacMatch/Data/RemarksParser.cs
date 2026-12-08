@@ -164,6 +164,33 @@ internal static class RemarksParser
         return names;
     }
 
+    // One remark part: "nationality Mexico", "alt. nationality Colombia", "citizen Egypt" or "alt. citizen Iran".
+    // Anchored to the start of the part; "Nationality of Registration" (where a company is registered) is not a person's nationality.
+    private static readonly Regex NationalityPattern = new(
+        @"^(?:alt\.\s+)?(?:nationality|citizen)\s*:?\s+(?!of\s)(?<value>[^;]+?)\.?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    public static IReadOnlyList<string> ParseNationalities(string? remarks)
+    {
+        if (string.IsNullOrEmpty(remarks))
+        {
+            return Array.Empty<string>();
+        }
+
+        var values = new List<string>();
+        foreach (var part in remarks!.Split(';'))
+        {
+            var m = NationalityPattern.Match(part.Trim());
+            if (m.Success && m.Groups["value"].Value.Trim() is { Length: > 0 } value
+                && !values.Contains(value, StringComparer.OrdinalIgnoreCase))
+            {
+                values.Add(value);
+            }
+        }
+
+        return values;
+    }
+
     // OFAC's flat files leave weak aliases out of ALT.CSV and list them in the remarks in single quotes:
     // "a.k.a. 'BNC'; f.k.a. 'ABU-'UMAR'." (OFAC FAQ 123). The name ends at a quote followed by ";", "." or the end,
     // so a name with an apostrophe inside it ("ABU-'UMAR") is kept whole.

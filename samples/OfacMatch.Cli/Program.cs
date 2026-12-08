@@ -2,9 +2,9 @@
 using OfacMatch.Data;
 using OfacMatch.Screening;
 
-// Usage: ofac-match "<name>" [--min 85] [--yob 1970] [--country "Freedonia"] [--individuals] [--data <folder>]
+// Usage: ofac-match "<name>" [--min 85] [--yob 1970] [--country "Freedonia"] [--nationality "Freedonia"] [--individuals] [--data <folder>]
 // Without --data, the latest list is downloaded from OFAC and cached in ./ofac-data.
-const string Usage = "Usage: ofac-match \"<name>\" [--min 85] [--yob 1970] [--country <name>] [--individuals] [--data <folder>]\n" +
+const string Usage = "Usage: ofac-match \"<name>\" [--min 85] [--yob 1970] [--country <name>] [--nationality <country>] [--individuals] [--data <folder>]\n" +
     "       ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]\n" +
     "                       [--data-out <folder> --from-date <yyyy-MM-dd> --to-date <yyyy-MM-dd>]";
 
@@ -42,6 +42,9 @@ try
                 break;
             case "--country":
                 request.Country = Value(args, ref i);
+                break;
+            case "--nationality":
+                request.Nationality = Value(args, ref i);
                 break;
             case "--individuals":
                 request.Type = EntryType.Individual;

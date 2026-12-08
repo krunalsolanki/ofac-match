@@ -185,6 +185,28 @@ public static class Endpoints
             }
         }
 
+        OfacReport? report = null;
+        if (body.OfacReport is { } filed)
+        {
+            Text("ofacReport.reference", filed.Reference, false, MaxReviewTextLength);
+            if (filed.ReportedAtUtc is null)
+            {
+                errors["ofacReport.reportedAtUtc"] = ["ofacReport.reportedAtUtc is required."];
+            }
+            else if (!TryParseReviewTime(filed.ReportedAtUtc, out var reportedAt))
+            {
+                errors["ofacReport.reportedAtUtc"] = ["Give ofacReport.reportedAtUtc as an ISO 8601 time with Z or an offset, for example 2026-12-21T15:00:00Z."];
+            }
+            else if (reportedAt > now + MaxClockSkew)
+            {
+                errors["ofacReport.reportedAtUtc"] = ["ofacReport.reportedAtUtc is in the future."];
+            }
+            else
+            {
+                report = new OfacReport(reportedAt, filed.Reference);
+            }
+        }
+
         if (errors.Count > 0)
         {
             return Results.ValidationProblem(errors);
@@ -193,6 +215,7 @@ public static class Endpoints
         var review = new ScreeningReview(body.Reviewer!, body.Role!, body.Decision!, reviewedAt)
         {
             Reason = string.IsNullOrWhiteSpace(body.Reason) ? null : body.Reason,
+            OfacReport = report,
         };
         foreach (var id in body.EntryIds ?? [])
         {
@@ -210,6 +233,11 @@ public static class Endpoints
         }
         catch (ArgumentException ex)
         {
+            if (ex.Message.StartsWith("The time the report", StringComparison.Ordinal))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["ofacReport.reportedAtUtc"] = [WithoutParameter(ex)] });
+            }
+
             if (!ex.Message.StartsWith("The review time", StringComparison.Ordinal))
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["entryIds"] = [WithoutParameter(ex)] });
@@ -328,7 +356,7 @@ public static class Endpoints
 
     /// <summary>The searched fields a data source can be given for, as the record names them.</summary>
     public static readonly IReadOnlyList<string> DataSourceFields =
-        ["name", "yearOfBirth", "country", "email", "phone", "website", "cryptoAddress", "idNumber"];
+        ["name", "yearOfBirth", "country", "nationality", "email", "phone", "website", "cryptoAddress", "idNumber"];
 
     private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new("^[0-9a-fA-F]{64}$");
 
@@ -454,6 +482,15 @@ public static class Endpoints
                 }
             }
         }
+
+        Text("recordOptions.customerId", body.CustomerId, false, MaxReviewTextLength);
+        Text("recordOptions.accountId", body.AccountId, false, MaxReviewTextLength);
+        Text("recordOptions.trigger", body.Trigger, false, MaxReviewTextLength);
+        Text("recordOptions.triggerReference", body.TriggerReference, false, MaxReviewTextLength);
+        options.CustomerId = body.CustomerId;
+        options.AccountId = body.AccountId;
+        options.Trigger = body.Trigger;
+        options.TriggerReference = body.TriggerReference;
 
         if (body.PreviousRecordHash is { } previousHash)
         {
@@ -614,6 +651,7 @@ public static class Endpoints
 
             Validated(() => built.YearOfBirth = body.YearOfBirth, "yearOfBirth", errors);
             Validated(() => built.Country = string.IsNullOrWhiteSpace(body.Country) ? null : body.Country.Trim(), "country", errors);
+            Validated(() => built.Nationality = string.IsNullOrWhiteSpace(body.Nationality) ? null : body.Nationality.Trim(), "nationality", errors);
             Validated(() => built.Email = body.Email, "email", errors);
             Validated(() => built.Phone = body.Phone, "phone", errors);
             Validated(() => built.Website = body.Website, "website", errors);
@@ -720,7 +758,9 @@ public static class Endpoints
             match.Entry.LinkedTo.ToList(),
             match.Lists.ToList(),
             match.MatchedWeakAlias,
-            match.Fingerprint);
+            match.Fingerprint,
+            match.NationalityConflict,
+            match.NationalityNotCompared);
 
     private static IdentifierMatchDto ToDto(IdentifierMatch match) =>
         new(
@@ -759,7 +799,8 @@ public static class Endpoints
             entry.Remarks,
             entry.Identifiers.Concat(entry.IdNumbers).Select(i => i.ToString()).ToList(),
             entry.Lists.ToList(),
-            entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList());
+            entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList(),
+            entry.Nationalities.ToList());
 }
 
 /// <summary>One name to screen, optionally with an email, phone number, website, crypto address and ID number.</summary>
@@ -777,19 +818,26 @@ public sealed record ScreenRequest(
     string? IdNumber = null,
     bool? Record = null,
     bool? HashQuery = null,
-    RecordSettings? RecordOptions = null);
+    RecordSettings? RecordOptions = null,
+    string? Nationality = null);
 
 /// <summary>
 /// What to add to a screening record, all optional: where each searched field came from (dataSources, for example
 /// "name": "account opening form"), who approved the threshold and when, the names or terms your organization excludes,
-/// and the screeningHash of the record before this one in your log (previousRecordHash), to chain records.
+/// the screeningHash of the record before this one in your log (previousRecordHash), to chain records, your customer
+/// and account IDs, and why the screening ran (trigger: onboarding, periodic rescreen, list update or transaction, with
+/// triggerReference such as a payment ID).
 /// </summary>
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public sealed record RecordSettings(
     IReadOnlyDictionary<string, string?>? DataSources = null,
     ThresholdApprovalRequest? ThresholdApproval = null,
     IReadOnlyList<ExcludedNameRequest?>? ExcludedNames = null,
-    string? PreviousRecordHash = null);
+    string? PreviousRecordHash = null,
+    string? CustomerId = null,
+    string? AccountId = null,
+    string? Trigger = null,
+    string? TriggerReference = null);
 
 /// <summary>Who approved the threshold and settings in use, when (ISO 8601 with Z or an offset), and where it is documented.</summary>
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
@@ -813,10 +861,11 @@ public sealed record BatchItem(
     string? Phone = null,
     string? Website = null,
     string? CryptoAddress = null,
-    string? IdNumber = null)
+    string? IdNumber = null,
+    string? Nationality = null)
 {
     internal ScreenRequest ToScreen() =>
-        new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber);
+        new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber, Nationality: Nationality);
 }
 
 /// <summary>
@@ -836,7 +885,15 @@ public sealed record ReviewRequest(
     string? Decision = null,
     string? Reason = null,
     IReadOnlyList<int>? EntryIds = null,
-    string? ReviewedAtUtc = null);
+    string? ReviewedAtUtc = null,
+    OfacReportRequest? OfacReport = null);
+
+/// <summary>
+/// The blocking or reject report filed with OFAC: when (ISO 8601 with Z or an offset, not in the future) and its
+/// reference. The record stores whether it was filed by the due date of the first "blocked" or "rejected" review.
+/// </summary>
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
+public sealed record OfacReportRequest(string? ReportedAtUtc, string? Reference = null);
 
 /// <summary>The earlier record and the details to screen again (usually the same as before).</summary>
 public sealed record RescreenRequest(
@@ -853,10 +910,11 @@ public sealed record RescreenRequest(
     string? CryptoAddress = null,
     string? IdNumber = null,
     bool? HashQuery = null,
-    RecordSettings? RecordOptions = null)
+    RecordSettings? RecordOptions = null,
+    string? Nationality = null)
 {
     internal ScreenRequest ToScreen() =>
-        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber);
+        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber, Nationality: Nationality);
 }
 
 /// <summary>Valid is true when every hash checks out; Problems says what did not.</summary>
@@ -896,7 +954,9 @@ public sealed record MatchDto(
     IReadOnlyList<string>? LinkedTo = null,
     IReadOnlyList<string>? Lists = null,
     bool WeakAlias = false,
-    string? Fingerprint = null);
+    string? Fingerprint = null,
+    bool NationalityConflict = false,
+    bool NationalityNotCompared = false);
 
 /// <summary>
 /// A screened identifier that matches one listed for the entry. Level is exact, sameDomain, sameNumberEnding or sameBank.
@@ -938,7 +998,8 @@ public sealed record EntryDetails(
     string? Remarks,
     IReadOnlyList<string>? Identifiers = null,
     IReadOnlyList<string>? Lists = null,
-    IReadOnlyList<AliasDto>? WeakAliases = null);
+    IReadOnlyList<AliasDto>? WeakAliases = null,
+    IReadOnlyList<string>? Nationalities = null);
 
 /// <summary>An alias. Weak is true for an alias OFAC marks as weak (broad or generic).</summary>
 public sealed record AliasDto(string Kind, string Name, bool Weak = false);

@@ -126,7 +126,15 @@
                 }
                 @if (result.MatchCount is { } count)
                 {
-                    <tr><th>Potential matches</th><td>@count</td></tr>
+                    <tr><th>Potential matches</th><td>@count@(result.TotalMatches is { } total && total != count.ToString() ? $" of {total} above the minimum score (the rest were left out by the result limit)" : "")</td></tr>
+                }
+                @if (result.Subject is not null)
+                {
+                    <tr><th>Customer</th><td>@result.Subject</td></tr>
+                }
+                @if (result.Trigger is not null)
+                {
+                    <tr><th>Screening trigger</th><td>@result.Trigger</td></tr>
                 }
                 <tr><th>Screening hash</th><td class="hash">@(result.ScreeningHash ?? "none")</td></tr>
                 <tr><th>Record hash</th><td class="hash">@(result.RecordHash ?? "none")</td></tr>
@@ -143,7 +151,7 @@
             }
             <table class="batch-results">
                 <thead>
-                    <tr><th>#</th><th>Reviewer</th><th>Role</th><th>Decision</th><th>Reason</th><th>Entries</th><th>Reviewed at (UTC)</th><th>Recorded at (UTC)</th></tr>
+                    <tr><th>#</th><th>Reviewer</th><th>Role</th><th>Decision</th><th>Reason</th><th>Entries</th><th>Reviewed at (UTC)</th><th>Recorded at (UTC)</th><th>Notes</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var review in result.Reviews)
@@ -157,6 +165,7 @@
                             <td>@(string.IsNullOrEmpty(review.EntryIds) ? "all" : review.EntryIds)</td>
                             <td>@review.ReviewedAtUtc</td>
                             <td>@review.RecordedAtUtc</td>
+                            <td>@review.Notes</td>
                         </tr>
                     }
                 </tbody>

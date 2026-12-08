@@ -48,7 +48,8 @@ A loaded list and a `SanctionsScreener` built on it are read-only and safe to sh
 | `WeakAliases` | Weak aliases: broad or generic names that OFAC marks as weak, as `SanctionsAlias` values with `IsWeak` set. OFAC's CSV files leave them out of ALT.CSV and list them in the remarks in single quotes ("a.k.a. 'BNC'"), so they are parsed from there. |
 | `Lists` | The OFAC lists the entry is on: `SDN` first when it is on the SDN list, then `SSI`, `FSE`, `NS-PLC`, `CAPTA`, `NS-MBS` or `NS-CMIC`. Codes and full names are in `SanctionsListNames`. |
 | `IsOnSdnList` | Whether `Lists` contains `SDN`. |
-| `Addresses`, `Countries` | From ADD.CSV. |
+| `Addresses`, `Countries` | From ADD.CSV. `Countries` are address countries, not nationalities. |
+| `Nationalities` | Nationalities and citizenships parsed from remarks ("nationality Mexico", "citizen Egypt" and the "alt." forms), as OFAC writes them. "Nationality of Registration" (where a company is registered) is left out. |
 | `LinkedTo` | Names of the parties OFAC links the entry to in its remarks ("Linked To: HIZBALLAH."). |
 
 ## Screening: `SanctionsScreener`
@@ -70,7 +71,8 @@ Results are ordered best first, with at most one match per entry (its best-scori
 | `Name` | required | Any order: "John Doe" or "DOE, John". Must have at least one letter or digit and at most 500 characters. |
 | `Type` | all | Screen only one entry type, e.g. `EntryType.Individual` for a borrower. |
 | `YearOfBirth` | none | 1800 to the current year. Flags matches whose listed dates of birth are all more than `YearOfBirthTolerance` years away. |
-| `Country` | none | At most 100 characters. Flags matches whose listed addresses are all in other countries. |
+| `Country` | none | The country of address or residence. At most 100 characters. Flags matches whose listed addresses (ADD.CSV) are all in other countries. |
+| `Nationality` | none | The nationality or citizenship, for example from a passport. At most 100 characters. Flags matches whose listed nationalities and citizenships (remarks) are all different; an entry that lists none is not flagged. Give a country name ("Mexico", not "Mexican"). It is compared only when it is a country name the loaded list itself uses for a nationality or an address, or one of a few other names OfacMatch knows (Myanmar for Burma, DRC, USA, UK and others); otherwise the record says `not compared (not a country name the list uses)` and nothing is flagged. Names are compared by their words in any order and case, without accents and without "the" and "of" ("North Korea" is OFAC's "Korea, North"). A listed value with a qualifier ("possibly Palestinian", "Region: Gaza") never makes a conflict. |
 | `MinScore` | options | 0–100. Overrides `ScreeningOptions.MinScore` for this request. |
 | `MaxResults` | options | At least 1. Overrides `ScreeningOptions.MaxResults` for this request. |
 | `Email` | none | The party's email address. Matches a listed email exactly (ignoring case), or a listed website's domain. |
@@ -137,7 +139,8 @@ The scores, weights and thresholds must be between 0 and 1; `CommonPartEntries` 
 | `MatchedWeakAlias` | Whether the matched name is a weak alias. Such a match alone is weak evidence: confirm it with other details ([FAQ 122](https://ofac.treasury.gov/faqs/122)). |
 | `Lists`, `IsOnSdnList` | The lists the entry is on, and whether one of them is the SDN list. |
 | `NameScore` | Evidence: `FullNameScore`, `NamePartsScore`, `FullNameCounts`, `ScoredFromListedName` (true when extra searched parts were allowed for), `ExtraWordsPenalized` (true when the extra-word rule charged the higher penalty), `GivenNameDiscounted` (true when the exact-surname rule applied), `RareWordsWeighted` (true when rare-word weighting applied), `Technique`, and `Parts` (each `PartMatch` with `QueryPart`, `ListedPart`, `Similarity`, `SoundsAlike`, `Score`, `SameNameInAnotherSpelling`, and, when rare-word weighting applied, `Weight`, the part's share of the name-parts score, with the shares adding up to 1, and `Rarity`, the rarity used for that weight: for a strong match, the rarity of the more common of the two words, and 1 for a part that matched weakly or not at all, because such a part counts in full. Both are null when the score was taken from the listed name). |
-| `DateOfBirthConflict`, `CountryConflict` | Flags described above. |
+| `DateOfBirthConflict`, `CountryConflict`, `NationalityConflict` | Flags described above. |
+| `NationalityNotCompared` | True when a nationality was searched but is not a country name the list uses ("Mexican", "PRC", a misspelling), so it was not compared and cannot show a conflict. `Explain()` says so too. REST API and MCP: `nationalityNotCompared`. |
 | `Fingerprint` | A stable SHA-256 of this match (see below). |
 | `Request` | The request that was screened. |
 | `Explain()` | Plain-text explanation for an analyst or the audit file. It says "(weak alias)" after a weak alias, and adds a line for an entry on a non-SDN list ("Non-SDN list: SSI (Sectoral Sanctions Identifications List). The entry is not on the SDN list, so blocking is generally not required, but the list's own restrictions apply") or on several lists ("Lists: SDN, NS-PLC (…)"). An entry on the SDN list only adds no line. When rare-word weighting applied, it adds the line "Rare-word weighting: words used by many listed parties count for less (each part's share of the name-parts score is shown)", and each part line ends with its share, with "(common word)" for a rarity below 0.5. When the score was taken from the listed name, no shares are shown. |
@@ -151,6 +154,8 @@ var options = new ScreeningRecordOptions
     DataSources = { ["name"] = "account opening form", ["yearOfBirth"] = "passport" },
     ThresholdApproval = new ThresholdApproval("BSA Officer, J. Smith", approvedAt, "Risk committee minutes, item 4"),
     PreviousRecordHash = lastRecordHash,                                    // optional: chain records in a log
+    CustomerId = "CUST-1001", AccountId = "ACC-55",                         // your own references
+    Trigger = ScreeningTriggers.Onboarding,                                 // or PeriodicRescreen, ListUpdate, Transaction
 };
 ScreeningRecord record = screener.ScreenWithRecord(request, recordOptions: options);
 string json = record.ToJson();                                              // store it with the customer file
@@ -175,19 +180,42 @@ A record of one screening to keep as evidence. It never changes scores: `ScreenW
 | `ListDate` | The list's date as your application knows it (download or publication date), from `ScreeningRecordOptions.ListDate`. |
 | `Options` | Every screening and scoring setting, by name (`MinScore`, `MaxResults`, `ScreenWeakAliases`, `Scoring.ExtraPartPenalty` …), as invariant text. `MinScore` and `MaxResults` include a request override. |
 | `ThresholdApproval`, `ExcludedNames` | Who approved the threshold and settings, when and where it is documented; the names or terms your organization excludes, each with its reason and approval. Both as you gave them. In the JSON, under `policy`, with `builtInExclusions`: the honorifics and legal-form words the library always drops, and whether weak aliases were screened. |
-| `DataSources` | Where each searched field came from, as you gave it (`name`, `yearOfBirth`, `country`, `email`, `phone`, `website`, `cryptoAddress`, `idNumber`). |
-| `Query` | What was searched: name, type, year of birth, country, email, phone, website, crypto address, ID number. |
+| `CustomerId`, `AccountId` | Your customer and account IDs, as you gave them. Stored as given also when the query is hashed, so use internal references, not personal data. In the JSON, under `subject`. |
+| `Trigger`, `TriggerReference` | Why the screening ran: `onboarding`, `periodic rescreen`, `list update` or `transaction` (`ScreeningTriggers`), or your own text, with a reference such as a payment ID. In the JSON, `trigger.type` and `trigger.reference`. |
+| `DataSources` | Where each searched field came from, as you gave it (`name`, `yearOfBirth`, `country`, `nationality`, `email`, `phone`, `website`, `cryptoAddress`, `idNumber`). |
+| `Query` | What was searched: name, type, year of birth, country of address or residence, nationality, email, phone, website, crypto address, ID number. |
+| `TotalMatches`, `MatchesLeftOut` | How many entries were found above the threshold (or by an identifier) before `MaxResults` cut the list, and how many of them are not in `Matches`. Entries left out are not recorded and cannot be reviewed in the record, so set `MaxResults` high enough for records (the default is 25). Null when the count is unknown: when `CreateRecord` gets a list your application built or changed, the list `Screen` returned for a different request object, a request changed after `Screen`, or a list from a screener with other settings or another list. Pass the same request object, unchanged, to `Screen` and `CreateRecord` of the same screener. A change to the `ScreeningOptions` object after the screener was built is not noticed, so build a new screener instead. |
 | `Matches` | Each `ScreeningRecordMatch`: entry number, listed name, type, lists, `IsOnSdnList`, programs, score (three decimals), `MatchedBy`, matched name, `NameKind`, `MatchedWeakAlias`, the conflict flags, identifier matches, `ComparedFields`, the explanation and the fingerprint. |
-| `Matches[i].ComparedFields` | Each field compared: `Field`, `Result` ("score 92.5" for the name; otherwise `matched`, `matched (same domain)`, `matched (same number ending)` or `matched (same bank)` for a partial identifier match, `agrees` (the same year or country is listed), `within tolerance (N years)` (no listed year is the same, but one is within `YearOfBirthTolerance`), `conflict`, `differs` or `not listed`), `SearchedSource` (from `DataSources`) and `ListedSource`, the OFAC file the listed value comes from, for example `SDN.CSV (primary name)`, `ALT.CSV (aka)`, `ADD.CSV (address country)` or `remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)`. |
+| `Matches[i].ComparedFields` | Each field compared: `Field`, `Result` ("score 92.5" for the name; otherwise `matched`, `matched (same domain)`, `matched (same number ending)` or `matched (same bank)` for a partial identifier match, `agrees` (the same year, country or nationality is listed), `differs (a listed value is uncertain)` (for a nationality listed with a qualifier), `not compared (not a country name the list uses)`, `within tolerance (N years)` (no listed year is the same, but one is within `YearOfBirthTolerance`), `conflict`, `differs` or `not listed`), `ListedValues` (for `yearOfBirth`, `country` and `nationality`: the listed dates of birth, address countries or nationalities compared), `SearchedSource` (from `DataSources`) and `ListedSource`, the OFAC file the listed value comes from, for example `SDN.CSV (primary name)`, `ALT.CSV (aka)`, `ADD.CSV (address country)`, `remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)` or `remarks in SDN.CSV and SDN_COMMENTS.CSV (nationality and citizenship)`. The address country (`country`, from ADD.CSV) and the nationality (`nationality`, from "nationality" and "citizen" in the remarks) are separate fields: a listed address is not a nationality. |
 | `PreviousRecordHash` | The screening hash of the record before this one in your log, when given. |
 | `Rescreen` | For a record from `Rescreen` (below): the earlier record and what changed. Null otherwise. |
 | `ScreeningHash` | SHA-256 of the screening part: everything except this hash and the reviews. It seals the screening when the record is made. |
-| `Reviews` | The reviews, in order. Each has `Sequence`, `Reviewer`, `Role`, `Decision`, `Reason`, `EntryIds` (empty = the whole result), `ReviewedAtUtc` (when the decision was made, as given; it may not be before the screening), `RecordedAtUtc` (when the review was added, set by the library from the clock, so a decision time given as much earlier shows), `PreviousHash` (the screening hash for the first review, then the hash of the review before) and its own `Hash`. |
+| `Reviews` | The reviews, in order. Each has `Sequence`, `Reviewer`, `Role`, `Decision`, `Reason`, `EntryIds` (empty = the whole result), `ReviewedAtUtc` (when the decision was made, as given; it may not be before the screening), `RecordedAtUtc` (when the review was added, set by the library from the clock, so a decision time given as much earlier shows), `AlsoApprovedThreshold` (below), `OfacReportDueBy` and the report filed with OFAC (below), `PreviousHash` (the screening hash for the first review, then the hash of the review before) and its own `Hash`. |
 | `RecordHash` | The hash of the latest review, or the screening hash when there is none. |
 | `AddReview(review)` | Adds a review to this record. `ScreeningRecord.AddReview(json, review)` does the same for a stored record and returns the new JSON; it refuses a record that does not verify. Both refuse a review that names an entry that is not among the matches, or whose time is before the screening. |
 | `ToJson(indented = true)` | The record as JSON, with camelCase names and UTC times in ISO 8601. |
 
-**Escalation and second review** are two reviews: for example an analyst with decision `escalated`, then an OFAC Officer with decision `cleared` or `blocked`. The library decides nothing: it stores the reviews your system adds.
+**Escalation and second review** are two reviews: for example an analyst with decision `escalated`, then an OFAC Officer with decision `cleared` or `blocked`. The library decides nothing: it stores the reviews your system adds. Give the entry numbers in every review, so a reader can see which hits each decision covers. `ScreeningDecisions` has the usual decisions as constants; any text may be used.
+
+**A reviewer who also approved the threshold.** When the record has a threshold approval, each review gets `AlsoApprovedThreshold`: true when the reviewer's name, as given, appears as a whole name in `ThresholdApproval.ApprovedBy` ("J. Smith" in "J. Smith, BSA Officer"). It is a flag for a reader, not an error: one person set the policy and decided under it, which is common in a small firm. It is null when the record has no threshold approval. Give names the same way in both places for the flag to work.
+
+**A true match: blocked or rejected, and the report to OFAC.**
+
+```csharp
+json = ScreeningRecord.AddReview(json, new ScreeningReview("J. Smith", "OFAC Officer", ScreeningDecisions.Blocked, blockedAt)
+{
+    Reason = "Same person: name, date of birth and passport number agree.",
+    EntryIds = { 100 },
+});
+// Later, when the blocking report is filed:
+json = ScreeningRecord.AddReview(json, new ScreeningReview("J. Smith", "OFAC Officer", ScreeningDecisions.ReportedToOfac, DateTimeOffset.UtcNow)
+{
+    EntryIds = { 100 },
+    OfacReport = new OfacReport(filedAt, "OFAC report reference"),
+});
+```
+
+A review whose decision is `blocked` or `rejected` (in any case) gets `OfacReportDueBy`: the last day to report to OFAC, 10 business days after the decision (31 CFR 501.603 for blocked property, 501.604 for rejected transactions). Business days leave out weekends and US federal holidays, observed on the Friday before or the Monday after when they fall on a weekend, and Inauguration Day, a holiday in Washington, where OFAC is; days are counted by the date in New York. Check the date against your own calendar: OfacMatch does not know of days the government closes at short notice. A review with an `OfacReport` stores `ofacReport`: when it was filed, its reference, the review it reports (`forReview`: the blocked or rejected review, this one or an earlier one, that covers the same entries, with the earliest due date, leaving out one an earlier report already answered, so a second blocking of the same entry is measured from its own date; a review with no entry numbers covers all, so a report with no entry numbers is measured against the earliest blocked or rejected review in the record), that review's due date (`dueBy`) and whether the report was filed by then (`onTime`). All three are null when there is no such review. The due date is worked out from each review's decision and time, so a blocked review in a record made by 2.5.0 counts too. A report time before the screening, or before the decision it reports, is refused. The library takes the times you give; the REST API also refuses times in the future.
 
 ### Showing that a record was not changed: `ScreeningRecordVerifier`
 
@@ -215,7 +243,7 @@ var record = screener.ScreenWithRecord(request, new QueryHashing(secretKey));   
 var unkeyed = screener.ScreenWithRecord(request, new QueryHashing());          // plain SHA-256
 ```
 
-With a `QueryHashing`, the record stores the searched name, year of birth, country, email, phone, website, crypto address and ID number each as a hash (lower-case hex) instead of plain text. `Query.HashMethod` says `SHA-256` or `HMAC-SHA256`, the year of birth is in `Query.YearOfBirthHash`, and the entry type stays plain. The explanations and identifier lines in the record leave out the searched name parts and values ("searched part 1 -> DOE", "Website (searched value not shown) matches listed Website …"). The listed side (names, scores, lists, explanations of the listed entry) stays as published, because it is public list data. It is off by default, so records stay as before.
+With a `QueryHashing`, the record stores the searched name, year of birth, country, nationality, email, phone, website, crypto address and ID number each as a hash (lower-case hex) instead of plain text. `Query.HashMethod` says `SHA-256` or `HMAC-SHA256`, the year of birth is in `Query.YearOfBirthHash`, and the entry type stays plain. The explanations and identifier lines in the record leave out the searched name parts and values ("searched part 1 -> DOE", "Website (searched value not shown) matches listed Website …"). The listed side (names, scores, lists, explanations of the listed entry) stays as published, because it is public list data. It is off by default, so records stay as before.
 
 Each field is normalized the way the screener reads it before hashing, so the same customer data always gives the same hash and you can check a stored record against your own data later: build a `ScreeningRequest` from your data and compare `ScreeningRecordQuery.Create(request, hashing)` with the stored query. The name is hashed as its name parts in natural order ("DOE, John" and "john doe" both give `JOHN DOE`), the email in lower case, the phone number as digits, the website as host and path, the crypto address and ID number without spaces, dots and dashes, and the country trimmed and in upper case. The hashed text is the field name, a colon and the value, for example `name:JOHN DOE`, so `QueryHashing.Hash("name", "JOHN DOE")` gives the stored hash. The hashes are the same on .NET 10 and .NET Framework. Names with unusual Unicode characters depend on the Unicode tables of the .NET version that normalizes them, so recompute them on the same kind of system.
 

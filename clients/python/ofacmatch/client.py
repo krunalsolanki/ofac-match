@@ -55,6 +55,7 @@ class Client:
         type: Optional[str] = None,
         year_of_birth: Optional[int] = None,
         country: Optional[str] = None,
+        nationality: Optional[str] = None,
         min_score: Optional[float] = None,
         max_results: Optional[int] = None,
         email: Optional[str] = None,
@@ -70,12 +71,17 @@ class Client:
         against the ones OFAC lists. An entry they match is returned first, even when its name doesn't match (a party
         that changed its name); its ``matchedBy`` is ``identifier`` and ``identifierMatches`` says
         what matched.
+
+        ``country`` is the country of address or residence, compared with the countries of the listed
+        addresses. ``nationality`` is a country name (for example "Mexico", not "Mexican"), compared with
+        the nationality and citizenship OFAC lists; a match that differs has ``nationalityConflict`` set.
         """
         body = _drop_none(
             name=name,
             type=type,
             yearOfBirth=year_of_birth,
             country=country,
+            nationality=nationality,
             minScore=min_score,
             maxResults=max_results,
             email=email,
@@ -96,7 +102,7 @@ class Client:
         """Screens a list of names, sending at most 1,000 per request.
 
         Each item is a mapping with ``name`` and optionally ``reference`` (your own ID, returned
-        unchanged), ``type``, ``year_of_birth`` (or ``yearOfBirth``), ``country``, ``email``,
+        unchanged), ``type``, ``year_of_birth`` (or ``yearOfBirth``), ``country``, ``nationality``, ``email``,
         ``phone``, ``website``, ``crypto_address`` (or ``cryptoAddress``) and ``id_number`` (or ``idNumber``).
 
         Returns one combined response: ``results`` in the same order as ``items`` (each with
@@ -197,6 +203,7 @@ def _item(item: Mapping[str, Any]) -> Dict[str, Any]:
         type=item.get("type"),
         yearOfBirth=item.get("year_of_birth", item.get("yearOfBirth")),
         country=item.get("country"),
+        nationality=item.get("nationality"),
         email=item.get("email"),
         phone=item.get("phone"),
         website=item.get("website"),

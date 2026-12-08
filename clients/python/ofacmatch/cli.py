@@ -28,7 +28,9 @@ _COLUMNS = {
     "middle": ["middlename"],
     "last": ["lastname", "surname", "familyname"],
     "year": ["yearofbirth", "yob", "birthyear", "dateofbirth", "dob", "birthdate"],
-    "country": ["country", "nationality", "citizenship", "countryofresidence"],
+    # The address country and the nationality are compared with different OFAC fields, so they are kept apart.
+    "country": ["country", "countryofresidence", "residence", "addresscountry"],
+    "nationality": ["nationality", "citizenship", "countryofcitizenship", "countryofnationality"],
     "type": ["type", "partytype", "entitytype"],
     "reference": ["id", "reference", "ref", "customerid", "customerno", "accountnumber", "account"],
     "email": ["email", "emailaddress", "mail"],
@@ -43,7 +45,7 @@ _COLUMNS = {
 
 _OUTPUT = [
     "reference", "input_name", "result", "potential_matches", "best_score", "best_listed_name",
-    "best_entry_id", "best_programs", "date_of_birth_conflict", "country_conflict", "matched_by", "identifier_match", "explanation",
+    "best_entry_id", "best_programs", "date_of_birth_conflict", "country_conflict", "nationality_conflict", "matched_by", "identifier_match", "explanation",
     "reviewer_decision", "reviewer_name", "reviewer_notes",
 ]
 
@@ -58,7 +60,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     one = commands.add_parser("screen", help="screen one name and print the result as JSON")
     one.add_argument("name")
     one.add_argument("--yob", type=int, help="year of birth")
-    one.add_argument("--country")
+    one.add_argument("--country", help="country of address or residence")
+    one.add_argument("--nationality", help="nationality as a country name, for example Mexico")
     one.add_argument("--type", choices=["individual", "entity", "vessel", "aircraft"])
     one.add_argument("--email")
     one.add_argument("--phone")
@@ -77,7 +80,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         if args.command == "screen":
             result = client.screen(
-                args.name, type=args.type, year_of_birth=args.yob, country=args.country, min_score=args.min_score,
+                args.name, type=args.type, year_of_birth=args.yob, country=args.country, nationality=args.nationality, min_score=args.min_score,
                 email=args.email, phone=args.phone, website=args.website, crypto_address=args.crypto_address,
                 id_number=args.id_number,
             )
@@ -122,6 +125,7 @@ def _screen_csv(client: Client, input_path: str, output_path: str, min_score: Op
             "reference": cell("reference") or f"row {number}",
             "year_of_birth": int(year.group(1)) if year else None,
             "country": cell("country") or None,
+            "nationality": cell("nationality") or None,
             "type": cell("type") or None,
             "email": cell("email") or None,
             "phone": cell("phone") or None,
@@ -150,6 +154,7 @@ def _screen_csv(client: Client, input_path: str, output_path: str, min_score: Op
                 best and ", ".join(best["programs"]),
                 best and best["dateOfBirthConflict"],
                 best and best["countryConflict"],
+                best and best.get("nationalityConflict", False),
                 best and best.get("matchedBy"),
                 best and "; ".join(m["description"] for m in best.get("identifierMatches") or []),
                 best and best["explanation"],

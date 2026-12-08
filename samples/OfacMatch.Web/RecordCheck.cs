@@ -27,7 +27,7 @@ public static class RecordCheck
         if (expected is { Length: > MaxExpectedHashLength })
         {
             return new RecordCheckResult(
-                [$"The expected record hash is longer than {MaxExpectedHashLength} characters."], null, null, 0, [], null, null, null, null);
+                [$"The expected record hash is longer than {MaxExpectedHashLength} characters."], null, null, 0, [], null, null, null, null, null, null, null);
         }
 
         var check = ScreeningRecordVerifier.Verify(json);
@@ -42,7 +42,7 @@ public static class RecordCheck
 
         // The reviews and a few facts are read for display only; the verifier above decides whether the record is valid.
         var reviews = new List<RecordCheckReview>();
-        string? screenedAt = null, name = null, nameHashMethod = null;
+        string? screenedAt = null, name = null, nameHashMethod = null, totalMatches = null, subject = null, trigger = null;
         int? matches = null;
         if (check.ScreeningHash is not null)
         {
@@ -62,6 +62,10 @@ public static class RecordCheck
                     matches = found.GetArrayLength();
                 }
 
+                totalMatches = Text(root, "totalMatches");
+                subject = Join(Labelled(root, "subject", ("customerId", "customer"), ("accountId", "account")));
+                trigger = Join(Labelled(root, "trigger", ("type", null), ("reference", "reference")));
+
                 if (root.TryGetProperty("reviews", out var list) && list.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var review in list.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object))
@@ -76,7 +80,8 @@ public static class RecordCheck
                                 ? string.Join(", ", ids.EnumerateArray().Select(i => i.ToString()))
                                 : null,
                             Text(review, "reviewedAtUtc"),
-                            Text(review, "recordedAtUtc")));
+                            Text(review, "recordedAtUtc"),
+                            ReviewNotes(review)));
                     }
                 }
             }
@@ -87,7 +92,60 @@ public static class RecordCheck
             }
         }
 
-        return new RecordCheckResult(problems, check.ScreeningHash, check.RecordHash, check.ReviewCount, reviews, screenedAt, name, nameHashMethod, matches);
+        return new RecordCheckResult(problems, check.ScreeningHash, check.RecordHash, check.ReviewCount, reviews, screenedAt, name, nameHashMethod, matches,
+            totalMatches, subject, trigger);
+    }
+
+    /// <summary>The OFAC report and the same-person flag of a review, in words, or null when it has neither.</summary>
+    private static string? ReviewNotes(JsonElement review)
+    {
+        var notes = new List<string>();
+        if (Text(review, "alsoApprovedThreshold") == "true")
+        {
+            notes.Add("The reviewer also approved the threshold.");
+        }
+
+        if (review.TryGetProperty("ofacReport", out var report) && report.ValueKind == JsonValueKind.Object)
+        {
+            var onTime = Text(report, "onTime") switch
+            {
+                "true" => "on time",
+                "false" => "late",
+                _ => "timeliness not known",
+            };
+            var reference = Text(report, "reference") is { } r ? $", reference {r}" : "";
+            var due = Text(report, "dueBy") is { } d ? $", due by {d}" : "";
+            var forReview = Text(report, "forReview") is { } f ? $" (for review {f})" : "";
+            notes.Add($"Reported to OFAC at {Text(report, "reportedAtUtc")}{reference}{due}{forReview}: {onTime}.");
+        }
+        else if (Text(review, "ofacReportDueBy") is { } dueBy)
+        {
+            notes.Add($"Report to OFAC due by {dueBy}.");
+        }
+
+        return notes.Count == 0 ? null : string.Join(" ", notes);
+    }
+
+    private static IEnumerable<string> Labelled(JsonElement root, string property, params (string Name, string? Label)[] fields)
+    {
+        if (!root.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.Object)
+        {
+            yield break;
+        }
+
+        foreach (var (field, label) in fields)
+        {
+            if (Text(value, field) is { } text)
+            {
+                yield return label is null ? text : $"{label} {text}";
+            }
+        }
+    }
+
+    private static string? Join(IEnumerable<string> parts)
+    {
+        var list = parts.ToList();
+        return list.Count == 0 ? null : string.Join(", ", list);
     }
 
     private static string? Text(JsonElement element, string property)
@@ -117,7 +175,10 @@ public sealed record RecordCheckResult(
     string? ScreenedAtUtc,
     string? ScreenedName,
     string? ScreenedNameHashMethod,
-    int? MatchCount)
+    int? MatchCount,
+    string? TotalMatches = null,
+    string? Subject = null,
+    string? Trigger = null)
 {
     /// <summary>True when every hash and link checks out, and the expected record hash, if given, matches.</summary>
     public bool IsValid => Problems.Count == 0;
@@ -132,4 +193,5 @@ public sealed record RecordCheckReview(
     string? Reason,
     string? EntryIds,
     string? ReviewedAtUtc,
-    string? RecordedAtUtc);
+    string? RecordedAtUtc,
+    string? Notes = null);

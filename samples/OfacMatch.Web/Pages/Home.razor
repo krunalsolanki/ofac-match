@@ -90,8 +90,12 @@
                 <input type="number" @bind="_yearOfBirth" placeholder="e.g. 1970" min="@ScreeningRequest.MinYearOfBirth" max="@DateTime.UtcNow.Year" />
             </label>
             <label>
-                Country <span class="optional">optional</span>
+                Address country <span class="optional">optional</span>
                 <input @bind="_country" placeholder="e.g. Egypt" maxlength="@ScreeningRequest.MaxCountryLength" />
+            </label>
+            <label>
+                Nationality <span class="optional">optional</span>
+                <input @bind="_nationality" placeholder="a country name, e.g. Mexico" maxlength="@ScreeningRequest.MaxCountryLength" />
             </label>
             <label>
                 Type
@@ -226,7 +230,16 @@
 
                         @if (match.CountryConflict)
                         {
-                            <p class="conflict">Country conflict: listed @string.Join(", ", match.Entry.Countries).</p>
+                            <p class="conflict">Address country conflict: listed addresses in @string.Join(", ", match.Entry.Countries).</p>
+                        }
+
+                        @if (match.NationalityConflict)
+                        {
+                            <p class="conflict">Nationality conflict: listed nationality or citizenship @string.Join(", ", match.Entry.Nationalities).</p>
+                        }
+                        else if (match.NationalityNotCompared)
+                        {
+                            <p class="meta">Nationality not compared: the nationality given is not a country name the list uses. Give one such as Mexico.</p>
                         }
 
                         @if (match.Entry.LinkedTo.Count > 0)
@@ -345,6 +358,7 @@
     private string _name = "";
     private int? _yearOfBirth;
     private string _country = "";
+    private string _nationality = "";
     private string _type = "";
     private string _email = "";
     private string _phone = "";
@@ -429,6 +443,7 @@
         _phone = _website = _crypto = "";
         _moreOpen = email.Length > 0 || idNumber.Length > 0;
         _country = "";
+        _nationality = "";
         _type = "";
         _minScore = 85;
         await ScreenAsync();
@@ -448,6 +463,7 @@
             {
                 YearOfBirth = _yearOfBirth,
                 Country = string.IsNullOrWhiteSpace(_country) ? null : _country.Trim(),
+                Nationality = string.IsNullOrWhiteSpace(_nationality) ? null : _nationality.Trim(),
                 Type = Enum.TryParse<EntryType>(_type, out var type) ? type : null,
                 MinScore = _minScore,
                 Email = _email,

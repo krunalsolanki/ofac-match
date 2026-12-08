@@ -10,7 +10,7 @@ It runs on your machine, needs no API key, and downloads the official list strai
 
 | Tool | What it does |
 |---|---|
-| `screen_name` | Screens one name and returns potential matches with scores (0–100) and an explanation of each. Optional: entry type, year of birth, country, minimum score, and email, phone, website, crypto address and ID number (matched against the ones OFAC lists, even under another name). |
+| `screen_name` | Screens one name and returns potential matches with scores (0–100) and an explanation of each. Optional: entry type, year of birth, country of address or residence, nationality (a country name), minimum score, and email, phone, website, crypto address and ID number (matched against the ones OFAC lists, even under another name). |
 | `screen_names` | Screens up to 100 names and returns, for each, the number of potential matches and the best one. |
 | `screen_identifier` | Checks one email, phone number, website, crypto address or ID number (passport, national ID, tax ID, registration, vessel IMO or MMSI, SWIFT/BIC) against the ones OFAC lists, without a name. Catches parties that changed their name but kept their contact details or documents. |
 | `get_sanctions_entry` | Returns the full published record of an SDN entry: names, aliases, programs, dates of birth, addresses, remarks. |
