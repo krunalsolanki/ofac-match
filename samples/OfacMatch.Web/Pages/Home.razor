@@ -236,9 +236,10 @@
 
                         @if (match.MatchedBy != MatchBasis.Identifier)
                         {
+                            var shares = match.NameScore.Parts.Any(p => p.Weight is not null);
                             <table>
                                 <thead>
-                                    <tr><th>Your name part</th><th>Listed part</th><th>Similarity</th><th>Sounds alike</th></tr>
+                                    <tr><th>Your name part</th><th>Listed part</th><th>Similarity</th><th>Sounds alike</th>@if (shares) { <th>Share of score</th> }</tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var part in match.NameScore.Parts)
@@ -248,6 +249,10 @@
                                             <td>@(part.ListedPart ?? "no match")@(part.SameNameInAnotherSpelling ? " (same name in another spelling)" : "")</td>
                                             <td>@part.Similarity.ToString("0.000")</td>
                                             <td>@(part.SoundsAlike ? "yes" : "no")</td>
+                                            @if (shares)
+                                            {
+                                                <td>@(part.Weight is double w ? (w > 0 && w < 0.005 ? "<1%" : w.ToString("0%")) : "")@(part.Rarity < 0.5 ? " (common word)" : "")</td>
+                                            }
                                         </tr>
                                     }
                                 </tbody>
@@ -255,6 +260,10 @@
                             <p class="meta">
                                 Whole-name score @match.NameScore.FullNameScore.ToString("0.0")@(match.NameScore.FullNameCounts ? "" : " (not counted: a name part has no close partner)");
                                 name-parts score @match.NameScore.NamePartsScore.ToString("0.0").
+                                @if (match.NameScore.RareWordsWeighted)
+                                {
+                                    <text>Words used by many listed parties count for less in this name.</text>
+                                }
                             </p>
                         }
                     </div>

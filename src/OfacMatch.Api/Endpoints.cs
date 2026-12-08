@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 using OfacMatch.Screening;
@@ -742,7 +743,8 @@ public static class Endpoints
     }
 
     private static PartDto ToDto(PartMatch part) =>
-        new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3), part.SameNameInAnotherSpelling);
+        new(part.QueryPart, part.ListedPart, Math.Round(part.Similarity, 3), part.SoundsAlike, Math.Round(part.Score, 3), part.SameNameInAnotherSpelling,
+            part.Weight is double w ? Math.Round(w, 3) : null, part.Rarity is double r ? Math.Round(r, 3) : null);
 
     private static EntryDetails ToDetails(SanctionsEntry entry) =>
         new(
@@ -913,7 +915,14 @@ public sealed record IdentifierMatchDto(
     string Description,
     string? ListedCountry = null);
 
-public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score, bool SameNameInAnotherSpelling);
+/// <summary>
+/// One searched part and its partner. Weight and Rarity are set only when rare-word weighting applied and the score was not taken
+/// from the listed name: the part's share of the name-parts score, and the rarity used for that weight (low for a strong match on a
+/// word that many listed parties use, 1 for a part that matched weakly or not at all). Otherwise they are left out.
+/// </summary>
+public sealed record PartDto(string QueryPart, string? MatchedPart, double Similarity, bool SoundsAlike, double Score, bool SameNameInAnotherSpelling,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Weight = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Rarity = null);
 
 public sealed record CompareResponse(double Score, string Technique, double FullNameScore, double NamePartsScore, bool FullNameCounts, bool ScoredFromListedName, IReadOnlyList<PartDto> Parts);
 

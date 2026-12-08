@@ -242,7 +242,20 @@ The clearest gain is for companies: generic words such as TRADING or HOLDINGS no
 
 The cost: 6 of 6,402 listed parties were no longer found at 85, all of them companies with a misspelt legal form ("FARMLANE PRIVATE LOMITED"). With the alert rate held the same instead of the threshold, overall recall hardly changes, but nicknames gain the most: with at most 1% of ordinary names alerting, 70.0% are found against 49.5%. Each rule has a setting that gives the 2.3 scores back.
 
-**Known limits.** Screening on a name alone still alerts on many ordinary names, most of them because the name really is common on the list (an exact "Mohammed Khan" should alert). Pass a date of birth or country whenever you have them: they clear most of these alerts. All test sets are synthetic or built by researchers; real, anonymized screening data would be the stronger test.
+**Fourth held-out test, rare-word weighting (not yet released).** Words that many listed parties use, such as ENTERPRISES or CONSULTING, now count for less in company names, so a match must rest on the distinctive word. Only a strong match on a common word is discounted: a word that does not match still counts in full, and a misspelt rare word stays rare. People's names are not weighted by default, because on the development set that lost nickname cases such as "Sasha" for "Aleksandr". The settings were chosen on the development set ([tuning](https://github.com/krunalsolanki/ofac-match/blob/main/docs/tuning-rare-words.md)) and tested once on a fourth held-out set: 600 listed parties and 5,000 ordinary names, none used before, against the SDN list of 1 December 2026 ([results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-4.md)).
+
+| At threshold 85 | Version 2.5 | Rare-word weighting |
+|---|---:|---:|
+| All listed parties found (6,417) | 99.9% | 99.9% |
+| Nickname found (200) | 98.0% | 98.0% |
+| Two-part ordinary names that alert | 19.1% | 19.1% |
+| Three-part ordinary names that alert | 0.8% | 0.8% |
+| Ordinary company names that alert | 48.2% | **24.3%** |
+| Near-miss names that alert ("Ayman Smith") | 34.2% | 34.2% |
+
+The cost is at strict thresholds: with at most 1% of ordinary personal names alerting, 11 fewer listed parties were found (6,331 against 6,342), none of them people. `ScoringOptions.UseRareWordWeighting = false` gives the 2.5 scores back.
+
+**Known limits.** Screening on a name alone still alerts on many ordinary names, most of them because the name really is common on the list (an exact "Mohammed Khan" should alert). Pass a date of birth or country whenever you have them: they clear most of these alerts. All test sets are synthetic or built by researchers; real, anonymized screening data would be the stronger test. A company name can still alert on a weak fuzzy match of its distinctive word (ANDERSON against AND), which rare-word weighting does not address.
 
 You can re-run it yourself on the development set:
 
@@ -267,6 +280,7 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | [Held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout.md) and [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines-heldout.md) | Results on names never used during development, and against eight standard methods (version 2.0) |
 | [Second held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-2.md) | Version 2.3, on a new held-out set with ordinary company names |
 | [Third held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-3.md) and [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines-heldout-3.md) | Version 2.4, the extra-word and exact-surname rules on and off |
+| [Fourth held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-4.md) and [tuning](https://github.com/krunalsolanki/ofac-match/blob/main/docs/tuning-rare-words.md) | Rare-word weighting on and off |
 | [Development results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation.md), [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines.md) and [tuning](https://github.com/krunalsolanki/ofac-match/blob/main/docs/tuning.md) | The set used while improving the method |
 | [MCP server](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Mcp/README.md) | Using OfacMatch from AI assistants |
 | [REST API](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md) | Running OfacMatch as a self-hosted HTTP service in Docker |

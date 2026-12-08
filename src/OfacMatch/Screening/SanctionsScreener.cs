@@ -366,13 +366,21 @@ public sealed class ScreeningMatch
             sb.AppendLine("  Two or more surname parts match exactly, so a weakly matching given name counts for less");
         }
 
+        if (NameScore.RareWordsWeighted)
+        {
+            sb.AppendLine(NameScore.ScoredFromListedName
+                ? "  Rare-word weighting: words used by many listed parties count for less"
+                : "  Rare-word weighting: words used by many listed parties count for less (each part's share of the name-parts score is shown)");
+        }
+
         var partNumber = 0;
         foreach (var part in NameScore.Parts)
         {
             var searched = hideSearchedData ? $"searched part {++partNumber}" : part.QueryPart;
+            var weight = part.Weight is double share ? $", share {(share > 0 && share < 0.005 ? "<1%" : $"{share:0%}")}{(part.Rarity < 0.5 ? " (common word)" : string.Empty)}" : string.Empty;
             sb.AppendLine(part.ListedPart is null
-                ? $"  {searched} -> (no match)"
-                : $"  {searched} -> {part.ListedPart}: similarity {part.Similarity:0.000}{(part.SameNameInAnotherSpelling ? ", same name in another spelling" : part.SoundsAlike ? ", sounds alike" : string.Empty)}");
+                ? $"  {searched} -> (no match){weight}"
+                : $"  {searched} -> {part.ListedPart}: similarity {part.Similarity:0.000}{(part.SameNameInAnotherSpelling ? ", same name in another spelling" : part.SoundsAlike ? ", sounds alike" : string.Empty)}{weight}");
         }
 
         if (DateOfBirthConflict)
@@ -410,6 +418,10 @@ public sealed class SanctionsScreener
     private readonly Dictionary<string, int> _vocabulary = new(StringComparer.Ordinal);
     private readonly Dictionary<int, List<int>> _namesByEntry = new();
     private readonly IdentifierIndex _identifiers;
+
+    // For rare-word weighting: how many listed people, and how many other listed parties, use each name part. Null when off.
+    private readonly Dictionary<string, int>? _peopleWordCounts;
+    private readonly Dictionary<string, int>? _otherWordCounts;
 
     [ThreadStatic]
     private static TokenSimilarityCache? t_cache;
@@ -478,6 +490,34 @@ public sealed class SanctionsScreener
             foreach (var name in _names)
             {
                 name.Tokens.Common = name.Tokens.Tokens.Select(t => counts.TryGetValue(t, out var n) && n >= threshold).ToArray();
+            }
+        }
+
+        // Rare-word weighting: count, per listed party, which name parts it uses, separately for people and for
+        // other entries (AHMED is common among people but rare among company names), and give each listed part its rarity.
+        if (_options.Scoring.UseRareWordWeighting)
+        {
+            _peopleWordCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            _otherWordCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
+            {
+                var counts = group.First().Entry.Type == EntryType.Individual ? _peopleWordCounts : _otherWordCounts;
+                foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                {
+                    counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
+                }
+            }
+
+            foreach (var name in _names)
+            {
+                if (name.Entry.Type != EntryType.Individual)
+                {
+                    name.Tokens.Rarity = Rarities(name.Tokens.Tokens, _otherWordCounts);
+                }
+                else if (_options.Scoring.RareWordWeightingForPeople)
+                {
+                    name.Tokens.Rarity = Rarities(name.Tokens.Tokens, _peopleWordCounts);
+                }
             }
         }
 
@@ -618,6 +658,14 @@ public sealed class SanctionsScreener
         queryPlain.CacheRows = cache.RowsFor(queryPlain.Tokens);
         queryEntity.CacheRows = cache.RowsFor(queryEntity.Tokens);
 
+        // A person's name is compared with listed people and judged by how common its words are among them;
+        // other names are compared with other listed parties.
+        if (_peopleWordCounts is not null && _otherWordCounts is not null)
+        {
+            queryPlain.Rarity = _options.Scoring.RareWordWeightingForPeople ? Rarities(queryPlain.Tokens, _peopleWordCounts) : null;
+            queryEntity.Rarity = Rarities(queryEntity.Tokens, _otherWordCounts);
+        }
+
         var best = new Dictionary<int, (IndexedName Name, NameScore Score)>();
         var hasType = request.Type is not null;
         var wantedType = request.Type ?? default;
@@ -753,6 +801,19 @@ public sealed class SanctionsScreener
 
             _nameList.Add(new IndexedName(entry, raw, kind, new NameTokens(tokens) { Ids = ids }, Initials(tokens), weak));
         }
+    }
+
+    // Rarity of each part: RareWordHalfEntries / (RareWordHalfEntries + n - 1) for a part used by n listed parties, 1 for an unknown part.
+    private double[] Rarities(string[] tokens, Dictionary<string, int> counts)
+    {
+        var half = _options.Scoring.RareWordHalfEntries;
+        var rarities = new double[tokens.Length];
+        for (var i = 0; i < tokens.Length; i++)
+        {
+            rarities[i] = counts.TryGetValue(tokens[i], out var n) && n > 1 ? half / (half + n - 1) : 1;
+        }
+
+        return rarities;
     }
 
     private bool HasDobConflict(SanctionsEntry entry, ScreeningRequest request) =>

@@ -12,8 +12,11 @@ public enum MatchTechnique
 /// <summary>How one part of the searched name matched a part of the listed name.</summary>
 public sealed class PartMatch
 {
-    internal PartMatch(string queryPart, string? listedPart, double similarity, bool soundsAlike, double score, bool sameName = false)
+    internal PartMatch(string queryPart, string? listedPart, double similarity, bool soundsAlike, double score, bool sameName = false,
+        double? weight = null, double? rarity = null)
     {
+        Weight = weight;
+        Rarity = rarity;
         QueryPart = queryPart;
         ListedPart = listedPart;
         Similarity = similarity;
@@ -43,14 +46,31 @@ public sealed class PartMatch
     /// <see cref="ScoringOptions.UseNameEquivalents"/>.
     /// </summary>
     public bool SameNameInAnotherSpelling { get; }
+
+    /// <summary>
+    /// With rare-word weighting (<see cref="ScoringOptions.UseRareWordWeighting"/>), the rarity used for the part's weight,
+    /// from 0 (a word used by very many listed parties) to 1. For a part that matched a listed part strongly, it is the
+    /// rarity of the more common of the two words. A part that matched weakly or not at all counts in full, so it has 1.
+    /// Null when the weighting did not apply, or when the score was taken from the listed name
+    /// (<see cref="NameScore.ScoredFromListedName"/>).
+    /// </summary>
+    public double? Rarity { get; }
+
+    /// <summary>
+    /// With rare-word weighting, the part's share (0-1) of the name-parts score: its letters times its rarity weight,
+    /// as a share of all searched parts. The shares add up to 1. Null when the weighting did not apply, or when the score
+    /// was taken from the listed name (<see cref="NameScore.ScoredFromListedName"/>), whose own parts were weighted instead.
+    /// </summary>
+    public double? Weight { get; }
 }
 
 /// <summary>The result of comparing two names, with the evidence behind the score.</summary>
 public sealed class NameScore
 {
     internal NameScore(double fullNameScore, double namePartsScore, bool fullNameCounts, IReadOnlyList<PartMatch> parts, bool scoredFromListedName = false,
-        bool extraWordsPenalized = false, bool givenNameDiscounted = false)
+        bool extraWordsPenalized = false, bool givenNameDiscounted = false, bool rareWordsWeighted = false)
     {
+        RareWordsWeighted = rareWordsWeighted;
         ExtraWordsPenalized = extraWordsPenalized;
         GivenNameDiscounted = givenNameDiscounted;
         FullNameScore = fullNameScore;
@@ -79,6 +99,13 @@ public sealed class NameScore
     /// a listed given name only weakly counted for less (see <see cref="ScoringOptions.RelaxGivenNameWhenSurnamesExact"/>).
     /// </summary>
     public bool GivenNameDiscounted { get; }
+
+    /// <summary>
+    /// True when rare-word weighting applied: each searched part counted by its letters and by how rare it is on the
+    /// list, so a match on a common word such as TRADING or MOHAMMED counted for less (see
+    /// <see cref="ScoringOptions.UseRareWordWeighting"/>, <see cref="PartMatch.Weight"/> and <see cref="PartMatch.Rarity"/>).
+    /// </summary>
+    public bool RareWordsWeighted { get; }
 
     /// <summary>Whole-name Jaro-Winkler similarity on a 0-100 scale.</summary>
     public double FullNameScore { get; }
@@ -156,7 +183,7 @@ public sealed class NameScorer
         }
 
         var pairs = ScorePairs(query, listed, cache);
-        var (partsScore, assigned, fromListed, extraPenalized, givenDiscounted) = ScoreParts(query, listed, pairs);
+        var (partsScore, assigned, fromListed, extraPenalized, givenDiscounted, weights) = ScoreParts(query, listed, pairs);
 
         // A shared first name gives two different people a high whole-name score
         // ("JOHN SMITH" vs "JOHN NUMBI"), so by default the whole-name score only
@@ -187,21 +214,34 @@ public sealed class NameScorer
             return null;
         }
 
-        var parts = new PartMatch[query.Count];
-        for (var q = 0; q < query.Count; q++)
+        double totalWeight = 0;
+        if (weights is not null)
         {
-            if (assigned[q] >= 0)
+            foreach (var w in weights)
             {
-                var pair = pairs[assigned[q]];
-                parts[q] = new PartMatch(query.Tokens[q], listed.Tokens[pair.L], pair.Similarity, pair.SoundsAlike, pair.Score, SameName(query, q, listed, pair.L));
-            }
-            else
-            {
-                parts[q] = new PartMatch(query.Tokens[q], null, 0, false, 0);
+                totalWeight += w;
             }
         }
 
-        return new NameScore(full, roundedParts, fullNameCounts, parts, fromListed, fromListed && extraPenalized, !fromListed && givenDiscounted);
+        var parts = new PartMatch[query.Count];
+        for (var q = 0; q < query.Count; q++)
+        {
+            // When the score was taken from the listed name's side, the searched parts' shares do not describe it, so none are given.
+            var showWeights = weights is not null && !fromListed;
+            double? share = !showWeights ? null : totalWeight > 0 ? weights![q] / totalWeight : 1.0 / query.Count;
+            double? rarity = !showWeights ? null : PartRarity(query, q, listed, assigned[q], pairs);
+            if (assigned[q] >= 0)
+            {
+                var pair = pairs[assigned[q]];
+                parts[q] = new PartMatch(query.Tokens[q], listed.Tokens[pair.L], pair.Similarity, pair.SoundsAlike, pair.Score, SameName(query, q, listed, pair.L), share, rarity);
+            }
+            else
+            {
+                parts[q] = new PartMatch(query.Tokens[q], null, 0, false, 0, weight: share, rarity: rarity);
+            }
+        }
+
+        return new NameScore(full, roundedParts, fullNameCounts, parts, fromListed, fromListed && extraPenalized, !fromListed && givenDiscounted, weights is not null);
     }
 
     /// <summary>
@@ -270,6 +310,11 @@ public sealed class NameScorer
             return false;
         }
 
+        if (WeighRareWords(query, listed))
+        {
+            return CannotReachWeighted(query, listed, minScore, cache);
+        }
+
         var bound = weighted / totalWeight;
         if (_options.AllowExtraSearchedParts && listed.Count >= 2 && query.Count > listed.Count)
         {
@@ -294,6 +339,67 @@ public sealed class NameScorer
 
         // The small margin covers floating-point rounding, so a name is never wrongly dropped.
         return Round(bound + 1e-9) < minScore;
+    }
+
+    /// <summary>
+    /// The quick upper bound with rare-word weighting, where a part's weight depends on its partner. A weighted
+    /// average reaches λ only if some choice of partners gives Σ weight × (score - λ) ≥ 0; each part's best choice
+    /// is taken on its own (even if another part took the same partner), so the sum below can only overstate.
+    /// λ is set 0.1 below the minimum score, so rounding never drops a name that could reach it.
+    /// </summary>
+    private bool CannotReachWeighted(NameTokens query, NameTokens listed, double minScore, TokenSimilarityCache? cache)
+    {
+        var lambda = (minScore - 0.1) / 100;
+        double sum = 0;
+        for (var q = 0; q < query.Count; q++)
+        {
+            var best = -lambda * query.Tokens[q].Length;
+            for (var l = 0; l < listed.Count; l++)
+            {
+                var score = PairScore(query, q, listed, l, cache);
+                var rarity = score >= StrongPartScore ? Math.Min(query.Rarity![q], listed.Rarity![l]) : 1;
+                var value = query.Tokens[q].Length * RarityMultiplier(rarity) * (score - lambda);
+                if (value > best)
+                {
+                    best = value;
+                }
+            }
+
+            sum += best;
+        }
+
+        if (sum >= 0)
+        {
+            return false;
+        }
+
+        if (_options.AllowExtraSearchedParts && listed.Count >= 2 && query.Count > listed.Count)
+        {
+            sum = 0;
+            for (var l = 0; l < listed.Count; l++)
+            {
+                var best = -lambda * listed.Tokens[l].Length;
+                for (var q = 0; q < query.Count; q++)
+                {
+                    var score = PairScore(query, q, listed, l, cache);
+                    var rarity = score >= StrongPartScore ? Math.Min(listed.Rarity![l], query.Rarity![q]) : 1;
+                    var value = listed.Tokens[l].Length * RarityMultiplier(rarity) * (score - lambda);
+                    if (value > best)
+                    {
+                        best = value;
+                    }
+                }
+
+                sum += best;
+            }
+
+            if (sum >= 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private double PairScore(NameTokens query, int q, NameTokens listed, int l, TokenSimilarityCache? cache)
@@ -390,7 +496,7 @@ public sealed class NameScorer
 
     private static readonly Comparison<Pair> ByScoreDescending = (x, y) => y.Score.CompareTo(x.Score);
 
-    private (double Score, int[] Assigned, bool FromListed, bool ExtraPenalized, bool GivenDiscounted) ScoreParts(NameTokens query, NameTokens listed, Pair[] pairs)
+    private (double Score, int[] Assigned, bool FromListed, bool ExtraPenalized, bool GivenDiscounted, double[]? Weights) ScoreParts(NameTokens query, NameTokens listed, Pair[] pairs)
     {
         // Pair parts greedily from the best pair down, so each listed part is used at most once.
         // assigned[q] is the index in pairs of the pair chosen for searched part q, or -1.
@@ -432,27 +538,72 @@ public sealed class NameScorer
             }
         }
 
+        // Rare-word weighting: each part counts by its letters times a weight for how rare it is on the
+        // list, so a match on a common word (TRADING, MOHAMMED) counts for less than one on a rare word.
+        // Summed separately, so the scores without the weighting stay bit-for-bit the same.
+        var rare = WeighRareWords(query, listed);
+        double listedTotal = listed.TotalLength;
+        if (rare)
+        {
+            listedWeighted = 0;
+            listedTotal = 0;
+            var pairOfListed = new int[listed.Count];
+            for (var l = 0; l < pairOfListed.Length; l++)
+            {
+                pairOfListed[l] = -1;
+            }
+
+            for (var q = 0; q < assigned.Length; q++)
+            {
+                if (assigned[q] >= 0)
+                {
+                    pairOfListed[pairs[assigned[q]].L] = assigned[q];
+                }
+            }
+
+            for (var l = 0; l < listed.Count; l++)
+            {
+                var index = pairOfListed[l];
+                var weight = index >= 0 && pairs[index].Score >= StrongPartScore
+                    ? listed.Tokens[l].Length * RarityMultiplier(Math.Min(listed.Rarity![l], query.Rarity![pairs[index].Q]))
+                    : listed.Tokens[l].Length;
+                listedWeighted += (index >= 0 ? Counted(pairs[index].Score, common) : 0) * weight;
+                listedTotal += weight;
+            }
+        }
+
         double weighted = 0, totalWeight = 0;
         var relaxGivenName = !common && ExactSurnames(query, listed, assigned, pairs);
         var givenDiscounted = false;
+        var weights = rare ? new double[query.Count] : null;
         for (var q = 0; q < query.Count; q++)
         {
             var partScore = assigned[q] >= 0 ? Counted(pairs[assigned[q]].Score, common) : 0;
             double weight = query.Tokens[q].Length;
+            if (rare)
+            {
+                weight *= RarityMultiplier(PartRarity(query, q, listed, assigned[q], pairs));
+            }
+
             if (relaxGivenName && WeakGivenName(listed, assigned[q], pairs))
             {
                 weight *= _options.RelaxedGivenNameWeight;
                 givenDiscounted = true;
             }
 
+            if (weights is not null)
+            {
+                weights[q] = weight;
+            }
+
             weighted += partScore * weight;
             totalWeight += weight;
         }
 
-        // totalWeight above may be reduced by the exact-surname rule; the extra-part rule below
-        // measures unpaired letters against all searched letters.
-        double searchedLetters = relaxGivenName ? query.TotalLength : totalWeight;
-        var composite = weighted / totalWeight;
+        // totalWeight above may be reduced by the exact-surname rule or changed by rare-word weighting;
+        // the extra-part rule below measures unpaired letters against all searched letters.
+        double searchedLetters = relaxGivenName || rare ? query.TotalLength : totalWeight;
+        var composite = totalWeight > 0 ? weighted / totalWeight : 0;
 
         // Small nudge toward listed names that are fully covered, so "John Michael Doe"
         // outranks "John Doe" when both are on the list. Never more than CoverageWeight.
@@ -491,25 +642,44 @@ public sealed class NameScorer
 
             double fromListed;
             var extraPenalized = _options.MiddleExtraWordOnly && !(unpairedParts == 1 && MiddleExtraWord(query, lastUnpaired, assigned, pairs));
+            var listedSide = listedTotal > 0 ? listedWeighted / listedTotal : 0;
             if (extraPenalized)
             {
                 // Extra-word rule: only one extra word between a well-matched first part and a
                 // well-matched last part is cheap (an extra middle name). Any other searched word
                 // with no partner, or more than one, costs OtherExtraWordPenalty per letter.
-                fromListed = (listedWeighted / listed.TotalLength) * (1 - (_options.OtherExtraWordPenalty * unpaired / searchedLetters));
+                fromListed = listedSide * (1 - (_options.OtherExtraWordPenalty * unpaired / searchedLetters));
             }
             else
             {
-                fromListed = (listedWeighted / listed.TotalLength) * (1 - (_options.ExtraPartPenalty * unpaired / searchedLetters));
+                fromListed = listedSide * (1 - (_options.ExtraPartPenalty * unpaired / searchedLetters));
             }
             if (fromListed > score)
             {
-                return (fromListed, assigned, true, extraPenalized, false);
+                return (fromListed, assigned, true, extraPenalized, false, weights);
             }
         }
 
-        return (score, assigned, false, false, givenDiscounted);
+        return (score, assigned, false, false, givenDiscounted, weights);
     }
+
+    // Rare-word weighting applies only when the screener has given both names their rarities.
+    private bool WeighRareWords(NameTokens query, NameTokens listed) =>
+        _options.UseRareWordWeighting && query.Rarity is not null && listed.Rarity is not null;
+
+    // The rarity that sets searched part q's weight. Only a strong match is discounted: for a part that matched
+    // a listed part strongly, the rarity of the more common of the two words (a misspelt searched word is unknown
+    // on the list, and INDUSTRIES matched to the rare INDUSTRIEL is still a common word). A part that matched
+    // weakly or not at all counts in full (rarity 1), however common it is: a given name that differs is
+    // evidence against a match, even when it is a common name.
+    private static double PartRarity(NameTokens query, int q, NameTokens listed, int index, Pair[] pairs) =>
+        index >= 0 && pairs[index].Score >= StrongPartScore
+            ? Math.Min(query.Rarity![q], listed.Rarity![pairs[index].L])
+            : 1;
+
+    // A part's weight per letter: 1 for a rare word, down to 1 - RareWordWeight for a very common one.
+    private double RarityMultiplier(double rarity) =>
+        (1 - _options.RareWordWeight) + (_options.RareWordWeight * rarity);
 
     // Part score at or above which a part counts as a strong match for the common-name rule.
     private const double StrongPartScore = 0.92;
@@ -651,6 +821,8 @@ public sealed class ScoringOptions
     private double _extraPartPenalty = 0.1;
     private double _otherExtraWordPenalty = 0.5;
     private double _relaxedGivenNameWeight = 0.4;
+    private double _rareWordWeight = 1;
+    private double _rareWordHalfEntries = 10;
 
     /// <summary>
     /// Jaro score (0-1) above which the Jaro-Winkler prefix bonus applies. Winkler's original
@@ -785,6 +957,50 @@ public sealed class ScoringOptions
         set => _commonPartCoverageWeight = Guard.InRange(value, 0, 1, nameof(value));
     }
 
+    /// <summary>
+    /// Rare-word weighting, used when screening against a list. When true, each part of a name counts in the
+    /// name-parts score by its letters times a weight for how rare the word is on the list, so a match on a
+    /// common word (ENTERPRISES, CONSULTING) counts for less than a match on a rare one. A word used by n listed parties (counted separately for people
+    /// and for other entries) has a rarity of <see cref="RareWordHalfEntries"/> / (<see cref="RareWordHalfEntries"/> + n - 1);
+    /// a word on no listed name has a rarity of 1. Its weight per letter is 1 - <see cref="RareWordWeight"/> × (1 - rarity).
+    /// Only a strong match (part score 0.92 or more) is discounted; a part that matched weakly or not at all counts in full.
+    /// By default only the names of companies, vessels, aircraft and other entries that are not people are weighted
+    /// (<see cref="RareWordWeightingForPeople"/>). It works alongside the common-name rule (<see cref="CommonPartEntries"/>).
+    /// The weighting needs the list, so it applies when screening, not in <see cref="NameScorer"/> on its own. Set these
+    /// settings before creating the screener and do not change them afterwards: the word counts, and which names are
+    /// weighted, are fixed when the screener is created. Default true since this release; false gives the scores of
+    /// version 2.5.0. The settings were chosen on the development set (docs/tuning-rare-words.md).
+    /// </summary>
+    public bool UseRareWordWeighting { get; set; } = true;
+
+    /// <summary>
+    /// Used by <see cref="UseRareWordWeighting"/>: whether people's names are weighted too. Default false: only the names
+    /// of companies, vessels, aircraft and other entries that are not people are weighted, and people's names score as
+    /// without the weighting. Weighting people's names lowers alerts on ordinary names further, but it also loses some
+    /// listed people searched under a nickname with a common surname (see docs/tuning-rare-words.md).
+    /// </summary>
+    public bool RareWordWeightingForPeople { get; set; }
+
+    /// <summary>
+    /// Used by <see cref="UseRareWordWeighting"/>: how much rarity changes a part's weight (0-1). 0 weights parts by
+    /// their letters only; 1 lets a very common word count for almost nothing. Default 1.
+    /// </summary>
+    public double RareWordWeight
+    {
+        get => _rareWordWeight;
+        set => _rareWordWeight = Guard.InRange(value, 0, 1, nameof(value));
+    }
+
+    /// <summary>
+    /// Used by <see cref="UseRareWordWeighting"/>: a word used by this many listed parties plus one has a rarity of
+    /// one half. Smaller values make common words count for less. At least 1. Default 10.
+    /// </summary>
+    public double RareWordHalfEntries
+    {
+        get => _rareWordHalfEntries;
+        set => _rareWordHalfEntries = Guard.InRange(value, 1, 1_000_000, nameof(value));
+    }
+
     /// <summary>Minimum part score (0-1) used by <see cref="RequireAllPartsForFullName"/>. Default 0.7.</summary>
     public double MinPartScoreForFullName
     {
@@ -830,6 +1046,12 @@ internal sealed class NameTokens
     /// the comma on the list). Set by the screener with <see cref="Common"/>; null otherwise.
     /// </summary>
     public bool[]? Surname { get; set; }
+
+    /// <summary>
+    /// How rare each part is on the list (0-1), for rare-word weighting. Set by the screener, for listed names and
+    /// for each search, when <see cref="ScoringOptions.UseRareWordWeighting"/> is on; null otherwise.
+    /// </summary>
+    public double[]? Rarity { get; set; }
 
     private bool[]? _patronymics;
 

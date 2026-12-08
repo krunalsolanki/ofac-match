@@ -19,19 +19,63 @@ internal static class Lessons
         var list = new List<(string, ScoringOptions)>();
         if (chosenExtraPenalty is null)
         {
-            list.Add(("Extra-word rule off (2.3.0)", new ScoringOptions { MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }));
+            list.Add(("Extra-word rule off (2.3.0)", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }));
             foreach (var p in new[] { 1.0, 0.75, 0.5, 0.3, 0.2 })
             {
-                list.Add(($"Extra-word rule, penalty {p:0.00}", new ScoringOptions { MiddleExtraWordOnly = true, OtherExtraWordPenalty = p, RelaxGivenNameWhenSurnamesExact = false }));
+                list.Add(($"Extra-word rule, penalty {p:0.00}", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = true, OtherExtraWordPenalty = p, RelaxGivenNameWhenSurnamesExact = false }));
             }
         }
         else
         {
             var extraOn = chosenExtraPenalty.Value > 0;
-            list.Add(("Exact-surname rule off", new ScoringOptions { MiddleExtraWordOnly = extraOn, OtherExtraWordPenalty = extraOn ? chosenExtraPenalty.Value : 1.0, RelaxGivenNameWhenSurnamesExact = false }));
+            list.Add(("Exact-surname rule off", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = extraOn, OtherExtraWordPenalty = extraOn ? chosenExtraPenalty.Value : 1.0, RelaxGivenNameWhenSurnamesExact = false }));
             foreach (var w in new[] { 0.6, 0.4, 0.25, 0.15 })
             {
-                list.Add(($"Exact-surname rule, weight {w:0.00}", new ScoringOptions { MiddleExtraWordOnly = extraOn, OtherExtraWordPenalty = extraOn ? chosenExtraPenalty.Value : 1.0, RelaxGivenNameWhenSurnamesExact = true, RelaxedGivenNameWeight = w }));
+                list.Add(($"Exact-surname rule, weight {w:0.00}", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = extraOn, OtherExtraWordPenalty = extraOn ? chosenExtraPenalty.Value : 1.0, RelaxGivenNameWhenSurnamesExact = true, RelaxedGivenNameWeight = w }));
+            }
+        }
+
+        return list.ToArray();
+    }
+
+    /// <summary>
+    /// Candidates for rare-word weighting, all with the other 2.5.0 defaults. First round (--tune-rare-words all), people's
+    /// names weighted too: the weighting off (2.5.0), then each strength and half count with the common-name rule kept,
+    /// then the same without the common-name rule, to decide whether the weighting replaces the rule or works alongside it.
+    /// Second round (--tune-rare-words companies): only names that are not people are weighted.
+    /// </summary>
+    public static (string Name, ScoringOptions Options)[] RareWordCandidates(bool companiesOnly)
+    {
+        var list = new List<(string, ScoringOptions)> { ("Weighting off (2.5.0)", new ScoringOptions { UseRareWordWeighting = false }) };
+        if (companiesOnly)
+        {
+            // Second round: only names that are not people are weighted, with the common-name rule kept.
+            foreach (var half in new[] { 3.0, 10.0, 30.0 })
+            {
+                foreach (var strength in new[] { 1.0, 0.75, 0.5 })
+                {
+                    list.Add(($"Companies only, weighting {strength:0.00}, half at {half:0}",
+                        new ScoringOptions { UseRareWordWeighting = true, RareWordWeightingForPeople = false, RareWordWeight = strength, RareWordHalfEntries = half }));
+                }
+            }
+
+            return list.ToArray();
+        }
+
+        foreach (var commonRule in new[] { true, false })
+        {
+            if (!commonRule)
+            {
+                list.Add(("Common-name rule off, weighting off", new ScoringOptions { CommonPartEntries = 0, UseRareWordWeighting = false }));
+            }
+
+            foreach (var half in new[] { 3.0, 10.0, 30.0 })
+            {
+                foreach (var strength in new[] { 1.0, 0.75, 0.5 })
+                {
+                    list.Add(($"{(commonRule ? string.Empty : "Common-name rule off, ")}weighting {strength:0.00}, half at {half:0}",
+                        new ScoringOptions { CommonPartEntries = commonRule ? 35 : 0, UseRareWordWeighting = true, RareWordWeightingForPeople = true, RareWordWeight = strength, RareWordHalfEntries = half }));
+                }
             }
         }
 
@@ -70,7 +114,7 @@ internal static class Lessons
             foreach (var (name, x) in results)
             {
                 var t = Baselines.ThresholdFor(x.Two.Concat(x.Three).OrderBy(s => s).ToArray(), budget);
-                r.AppendLine($"| {name} | {t.ToString("0.0", CultureInfo.InvariantCulture)} | {x.Recall(x.Original.Concat(x.Hard).ToList(), t)} | {x.Recall(x.Original, t)} | {x.Recall(x.Hard, t)} | {x.Recall(x.Kind(Variation.ExtraMiddleName), t)} | {x.Recall(x.Kind(Variation.Nickname), t)} | {Rate(x.Two, t)} | {Rate(x.Three, t)} | {Rate(x.Company, t)} | {Rate(x.Near, t)} |");
+                r.AppendLine($"| {name} | {t.ToString("0.0", CultureInfo.InvariantCulture)} | {x.Recall(x.Original.Concat(x.Hard).ToList(), t)} ({x.Original.Concat(x.Hard).Count(p => p.Score >= t)}) | {x.Recall(x.Original, t)} | {x.Recall(x.Hard, t)} | {x.Recall(x.Kind(Variation.ExtraMiddleName), t)} | {x.Recall(x.Kind(Variation.Nickname), t)} | {Rate(x.Two, t)} | {Rate(x.Three, t)} | {Rate(x.Company, t)} | {Rate(x.Near, t)} |");
             }
         }
 

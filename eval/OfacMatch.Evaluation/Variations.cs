@@ -177,6 +177,30 @@ internal static class Variations
             "Roux", "Bakker", "Hansen", "Andersen", "Hoang", "Bui", "Doyle", "Quinn",
         });
 
+    /// <summary>
+    /// A fourth held-out vocabulary, for the fourth held-out test after rare-word weighting: names used in none of
+    /// the vocabularies above, from the same mix of cultures.
+    /// </summary>
+    public static readonly NameVocabulary HeldOut4 = new(
+        "fourth held-out",
+        new[]
+        {
+            "Walter", "Joan", "Harold", "Judith", "Roger", "Gloria", "Keith", "Diane", "Russell", "Janet",
+            "Ignacio", "Pilar", "Rodrigo", "Ines", "Mateo", "Camila", "Esteban", "Rocio", "Bo", "Ying", "Kaito",
+            "Sakura", "Dongwoo", "Eunji", "Manish", "Lakshmi", "Varun", "Shreya", "Mikhail", "Yulia", "Pavel", "Oksana",
+            "Bilal", "Hanan", "Mustafa", "Rania", "Burak", "Ayse", "Kwabena", "Adjoa", "Olumide", "Ifeoma", "Julien",
+            "Elodie", "Dieter", "Monika", "Giorgio", "Federica", "Henrik", "Ingeborg", "Marek", "Magdalena", "Tuan", "Ngoc",
+        },
+        new[]
+        {
+            "Bailey", "Cooper", "Richardson", "Cox", "Howard", "Ward", "Peterson", "Gray", "Watson", "Brooks",
+            "Castro", "Vega", "Soto", "Delgado", "Cabrera", "Salazar", "Rocha", "Barbosa", "Tang", "Feng",
+            "Kato", "Yoshida", "Shin", "Lim", "Desai", "Kapoor", "Mishra", "Verma", "Volkov", "Novikova",
+            "Orlov", "Egorov", "Wojcik", "Petrovic", "Ozturk", "Aydin", "Jaber", "Khoury", "Tahan", "Farouk",
+            "Otieno", "Nwosu", "Agyeman", "Keita", "Richter", "Neumann", "Bruno", "Galli", "Dupont", "Mercier",
+            "Visser", "Lindqvist", "Berg", "Phan", "Vo", "Kennedy", "Gallagher",
+        });
+
     public static string Describe(Variation variation) => variation switch
     {
         Variation.Exact => "Exact name",

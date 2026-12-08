@@ -11,12 +11,13 @@ using OfacMatch.Screening;
 // and how often it alerts on ordinary names that are not on the list.
 //
 // Usage: dotnet run -c Release --project eval/OfacMatch.Evaluation -- [--data <folder>] [--out docs/evaluation.md]
-//        [--individuals 400] [--entities 200] [--negatives 2000] [--seed 42] [--baselines] [--split dev|test|test2|test3 --final]
+//        [--individuals 400] [--entities 200] [--negatives 2000] [--seed 42] [--baselines] [--split dev|test|test2|test3|test4 --final]
 // --baselines compares OfacMatch with standard methods and ablations instead (see Baselines.cs).
 // --split dev (default) uses the development set. --split test uses the held-out test set: other
 // listed entries and unseen ordinary names. --split test2 is the second held-out set (after the 2.3 changes):
 // entries and names used in neither. --split test3 is the third held-out set (after the extra-word and
-// exact-surname rules): entries and names used in none of the others. All need --final; see docs/evaluation-protocol.md.
+// exact-surname rules): entries and names used in none of the others. --split test4 is the fourth held-out set (after rare-word
+// weighting): entries and names used in none of the others. All need --final; see docs/evaluation-protocol.md.
 // --sets-only prints the size of each set and stops, without scoring anything.
 // --tune compares candidate extra-part penalties on the development set (docs/evaluation-protocol.md).
 // --tune-rules compares candidate settings for the extra-word rule on the development set; --tune-surname-rule <penalty>
@@ -37,6 +38,8 @@ var tune = false;
 var tuneRules = false;
 double? tuneSurnameRule = null;
 var compareRules = false;
+string? tuneRareWords = null;
+var compareRareWords = false;
 var pipeline = false;
 var screenNonSdn = false;
 for (var i = 0; i < args.Length; i++)
@@ -57,6 +60,8 @@ for (var i = 0; i < args.Length; i++)
         case "--tune-rules": tuneRules = true; break;
         case "--tune-surname-rule": tuneSurnameRule = double.Parse(Value(args, ref i), CultureInfo.InvariantCulture); break;
         case "--compare-rules": compareRules = true; break;
+        case "--tune-rare-words": tuneRareWords = Value(args, ref i); break;
+        case "--compare-rare-words": compareRareWords = true; break;
         case "--pipeline": pipeline = true; break;
         case "--screen-non-sdn": screenNonSdn = true; break;
         default:
@@ -65,9 +70,9 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
-if (split != "dev" && split != "test" && split != "test2" && split != "test3")
+if (split != "dev" && split != "test" && split != "test2" && split != "test3" && split != "test4")
 {
-    Console.Error.WriteLine("--split must be dev, test, test2 or test3.");
+    Console.Error.WriteLine("--split must be dev, test, test2, test3 or test4.");
     return 1;
 }
 
@@ -122,7 +127,7 @@ var threePartNames = Variations.ThreePartNames(negatives / 2, hardRandom, Variat
 var companyNames = Variations.CompanyNames(negatives / 2, new Random(seed + 2), Variations.Development);
 var setLabel = $"development set (seed {seed})";
 
-if (split == "test" || split == "test2" || split == "test3")
+if (split == "test" || split == "test2" || split == "test3" || split == "test4")
 {
     // Held-out test set: listed entries not used in development (nickname cases included),
     // a separate seed, and a vocabulary of ordinary names never used in development.
@@ -140,7 +145,7 @@ if (split == "test" || split == "test2" || split == "test3")
     sampledEntities = testEntities;
     setLabel = $"held-out test set (seed {seed + 1000}, entries and ordinary names not used in development)";
 
-    if (split == "test2" || split == "test3")
+    if (split == "test2" || split == "test3" || split == "test4")
     {
         // Second held-out test set, after the method changed in version 2.3 (docs/evaluation-protocol.md,
         // rule 5): entries used neither in development nor in the first held-out test, a new seed and a
@@ -159,7 +164,7 @@ if (split == "test" || split == "test2" || split == "test3")
         sampledEntities = test2Entities;
         setLabel = $"second held-out test set (seed {seed + 2000}, entries and ordinary names used neither in development nor in the first held-out test)";
 
-        if (split == "test3")
+        if (split == "test3" || split == "test4")
         {
             // Third held-out test set, after the extra-word and exact-surname rules (docs/evaluation-protocol.md,
             // rule 5): entries used in none of the sets above, a new seed and a new vocabulary of ordinary names.
@@ -176,6 +181,25 @@ if (split == "test" || split == "test2" || split == "test3")
             sampledIndividuals = test3Individuals;
             sampledEntities = test3Entities;
             setLabel = $"third held-out test set (seed {seed + 3000}, entries and ordinary names used in none of the development, first and second held-out sets)";
+
+            if (split == "test4")
+            {
+                // Fourth held-out test set, after rare-word weighting (docs/evaluation-protocol.md, rule 5): entries used
+                // in none of the sets above, a new seed and a new vocabulary of ordinary names.
+                used.UnionWith(test3Individuals.Concat(test3Entities).Select(e => e.Id).Concat(hardCases.Select(c => c.EntryId)));
+                var test4Random = new Random(seed + 4000);
+                var test4Individuals = Sample(eligibleIndividuals.Where(e => !used.Contains(e.Id)), individuals, test4Random);
+                var test4Entities = Sample(eligibleEntities.Where(e => !used.Contains(e.Id)), entities, test4Random);
+                cases = Variations.ForIndividuals(test4Individuals, test4Random).Concat(Variations.ForEntities(test4Entities, test4Random)).ToList();
+                negativeNames = Variations.CommonNames(negatives, test4Random, Variations.HeldOut4);
+                hardCases = Variations.Harder(test4Individuals, test4Entities, list, 200, test4Random, used).ToList();
+                nearMisses = Variations.NearMisses(test4Individuals, negatives / 2, test4Random, Variations.HeldOut4);
+                threePartNames = Variations.ThreePartNames(negatives / 2, test4Random, Variations.HeldOut4);
+                companyNames = Variations.CompanyNames(negatives / 2, new Random(seed + 4002), Variations.HeldOut4);
+                sampledIndividuals = test4Individuals;
+                sampledEntities = test4Entities;
+                setLabel = $"fourth held-out test set (seed {seed + 4000}, entries and ordinary names used in none of the development, first, second and third held-out sets)";
+            }
         }
     }
 }
@@ -215,15 +239,55 @@ if (tuneRules || tuneSurnameRule is not null)
     return 0;
 }
 
+if (tuneRareWords is not null || compareRareWords)
+{
+    if (tuneRareWords is not null && tuneRareWords != "all" && tuneRareWords != "companies")
+    {
+        Console.Error.WriteLine("--tune-rare-words must be all or companies.");
+        return 1;
+    }
+
+    if (tuneRareWords is not null && split != "dev")
+    {
+        Console.Error.WriteLine("Tuning uses the development set only.");
+        return 1;
+    }
+
+    // --compare-rare-words measures the chosen settings (the defaults of ScoringOptions) with the weighting off and on.
+    var chosen = new ScoringOptions();
+    var rareConfigurations = tuneRareWords is not null
+        ? Lessons.RareWordCandidates(tuneRareWords == "companies")
+        : new (string, ScoringOptions)[]
+        {
+            ("Weighting off (2.5.0)", new ScoringOptions { UseRareWordWeighting = false }),
+            ("Weighting on, companies only", new ScoringOptions { UseRareWordWeighting = true, RareWordWeightingForPeople = false, RareWordWeight = chosen.RareWordWeight, RareWordHalfEntries = chosen.RareWordHalfEntries }),
+            ("Weighting on, people too", new ScoringOptions { UseRareWordWeighting = true, RareWordWeightingForPeople = true, RareWordWeight = chosen.RareWordWeight, RareWordHalfEntries = chosen.RareWordHalfEntries }),
+        };
+    var rareReport = Lessons.Compare(screenList, rareConfigurations, cases, hardCases, negativeNames, threePartNames, nearMisses, companyNames,
+        $"Generated by `eval/OfacMatch.Evaluation {(tuneRareWords is not null ? $"--tune-rare-words {tuneRareWords}" : "--compare-rare-words")}` against the SDN list downloaded {listDate:yyyy-MM-dd} ({list.Entries.Count:N0} entries), on the {setLabel}: {cases.Count:N0} variations, {hardCases.Count:N0} harder variations, {negativeNames.Count:N0} two-part and {threePartNames.Count:N0} three-part ordinary names, {nearMisses.Count:N0} near-miss names and {companyNames.Count:N0} company names."
+        + (tuneRareWords is not null ? string.Empty : $" Weighting strength {chosen.RareWordWeight.ToString("0.00", CultureInfo.InvariantCulture)}, half at {chosen.RareWordHalfEntries.ToString("0", CultureInfo.InvariantCulture)} listed parties."));
+    if (output is not null)
+    {
+        File.WriteAllText(output, rareReport, new UTF8Encoding(false));
+        Console.WriteLine($"Wrote {output}");
+    }
+    else
+    {
+        Console.WriteLine(rareReport);
+    }
+
+    return 0;
+}
+
 if (compareRules)
 {
     var defaults = new ScoringOptions();
     var compareReport = Lessons.Compare(list, new (string, ScoringOptions)[]
         {
-            ("Version 2.3.0 (neither new rule)", new ScoringOptions { MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }),
-            ("Extra-word rule only", new ScoringOptions { MiddleExtraWordOnly = true, OtherExtraWordPenalty = defaults.OtherExtraWordPenalty, RelaxGivenNameWhenSurnamesExact = false }),
-            ("Exact-surname rule only", new ScoringOptions { MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = true, RelaxedGivenNameWeight = defaults.RelaxedGivenNameWeight }),
-            ("Both rules", new ScoringOptions { MiddleExtraWordOnly = true, OtherExtraWordPenalty = defaults.OtherExtraWordPenalty, RelaxGivenNameWhenSurnamesExact = true, RelaxedGivenNameWeight = defaults.RelaxedGivenNameWeight }),
+            ("Version 2.3.0 (neither new rule)", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }),
+            ("Extra-word rule only", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = true, OtherExtraWordPenalty = defaults.OtherExtraWordPenalty, RelaxGivenNameWhenSurnamesExact = false }),
+            ("Exact-surname rule only", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = true, RelaxedGivenNameWeight = defaults.RelaxedGivenNameWeight }),
+            ("Both rules", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = true, OtherExtraWordPenalty = defaults.OtherExtraWordPenalty, RelaxGivenNameWhenSurnamesExact = true, RelaxedGivenNameWeight = defaults.RelaxedGivenNameWeight }),
         },
         cases, hardCases, negativeNames, threePartNames, nearMisses, companyNames,
         $"Generated by `eval/OfacMatch.Evaluation --compare-rules` against the SDN list downloaded {listDate:yyyy-MM-dd} ({list.Entries.Count:N0} entries), on the {setLabel}: {cases.Count:N0} variations, {hardCases.Count:N0} harder variations, {negativeNames.Count:N0} two-part and {threePartNames.Count:N0} three-part ordinary names, {nearMisses.Count:N0} near-miss names and {companyNames.Count:N0} company names. Extra-word penalty {defaults.OtherExtraWordPenalty.ToString("0.00", CultureInfo.InvariantCulture)}, given-name weight {defaults.RelaxedGivenNameWeight.ToString("0.00", CultureInfo.InvariantCulture)}.");
@@ -265,7 +329,7 @@ if (tune)
         {
             MinScore = 50,
             MaxResults = 100_000,
-            Scoring = new ScoringOptions { ExtraPartPenalty = penalty, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false },
+            Scoring = new ScoringOptions { UseRareWordWeighting = false, ExtraPartPenalty = penalty, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false },
         });
         var positive = allPositive.AsParallel().AsOrdered()
             .Select(c => (Case: c, Score: screener.Screen(new ScreeningRequest(c.Query) { Type = c.Type }).FirstOrDefault(m => m.Entry.Id == c.EntryId)?.Score ?? 0.0))
@@ -340,8 +404,9 @@ var configurations = new (string Name, ScoringOptions Options)[]
     ("Without the common-name rule", new ScoringOptions { CommonPartEntries = 0 }),
     ("Without the extra-word rule", new ScoringOptions { MiddleExtraWordOnly = false }),
     ("Without the exact-surname rule", new ScoringOptions { RelaxGivenNameWhenSurnamesExact = false }),
-    ("Version 2.3.0 behaviour (neither new rule)", new ScoringOptions { MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }),
-    ("Version 2.2.0 behaviour (none of the 2.3 rules)", new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false, CommonPartEntries = 0, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }),
+    ("Without rare-word weighting (version 2.5.0 behaviour)", new ScoringOptions { UseRareWordWeighting = false }),
+    ("Version 2.3.0 behaviour (neither 2.4 rule)", new ScoringOptions { UseRareWordWeighting = false, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false }),
+    ("Version 2.2.0 behaviour (none of the 2.3 rules)", new ScoringOptions { UseNameEquivalents = false, PatronymicAware = false, CommonPartEntries = 0, MiddleExtraWordOnly = false, RelaxGivenNameWhenSurnamesExact = false, UseRareWordWeighting = false }),
 };
 var thresholds = new[] { 80.0, 85.0, 90.0, 95.0 };
 
@@ -357,7 +422,7 @@ if (screenNonSdn)
 
 report.AppendLine();
 report.AppendLine($"- **Positive cases:** {cases.Count:N0} variations of {individuals} individuals and {entities} entities sampled from the list. A case passes when the original entry is returned at or above the threshold.");
-report.AppendLine($"- **Negative cases:** {negativeNames.Count:N0} two-part and {threePartNames.Count:N0} three-part ordinary names built from common first names and surnames across many cultures ({(split == "test3" ? Variations.HeldOut3.Label : split == "test2" ? Variations.HeldOut2.Label : split == "test" ? Variations.HeldOut.Label : Variations.Development.Label)} vocabulary). The alert rate is the share that return any match at or above the threshold. Some alerts are expected: a common name can genuinely resemble a listed name, and those still need a person's review.");
+report.AppendLine($"- **Negative cases:** {negativeNames.Count:N0} two-part and {threePartNames.Count:N0} three-part ordinary names built from common first names and surnames across many cultures ({(split == "test4" ? Variations.HeldOut4.Label : split == "test3" ? Variations.HeldOut3.Label : split == "test2" ? Variations.HeldOut2.Label : split == "test" ? Variations.HeldOut.Label : Variations.Development.Label)} vocabulary). The alert rate is the share that return any match at or above the threshold. Some alerts are expected: a common name can genuinely resemble a listed name, and those still need a person's review.");
 report.AppendLine();
 
 foreach (var (configName, scoring) in configurations)
