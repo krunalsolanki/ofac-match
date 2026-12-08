@@ -119,6 +119,21 @@ Identifier match; name score 36.4 via NameParts against Primary name "YOULI TECH
   Email sales@yolimachine.com has the same domain as listed Website www.yolimachine.com
 ```
 
+### A record for the examiner
+
+This is in the next release (2.5.0) and is on the main branch now. A screening can return a record to keep as evidence: the list copy and settings used, what was searched, every match with its explanation, and the reviews (who, in what role, what they decided, why and when). Each part is sealed with a SHA-256 hash, and each review is chained to the one before it. The hashes use no key, so keep `check.RecordHash` outside the record after each review and compare it when you check: together they show a changed value, a changed decision, a removed review or an older copy of the record.
+
+```csharp
+string json = screener.ScreenWithRecord(request).ToJson();
+json = ScreeningRecord.AddReview(json, new ScreeningReview("J. Smith", "OFAC Officer", "cleared", DateTimeOffset.UtcNow)
+{
+    Reason = "No match after review of the date of birth and country.",
+});
+var check = ScreeningRecordVerifier.Verify(json);   // check.IsValid, check.Problems, check.RecordHash
+```
+
+The REST API does the same with `"record": true` on `/v1/screen` and the `/v1/records/review`, `/verify` and `/rescreen` endpoints. Step-by-step instructions and a five-minute test are in [How to use](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md#keep-a-screening-record-for-audit), and a script that tests the whole flow against the REST API is in the [REST API guide](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md#test-the-whole-flow).
+
 ### Offline use
 
 ```csharp
@@ -241,7 +256,7 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | Guide | What it covers |
 |---|---|
 | [Why OfacMatch](https://github.com/krunalsolanki/ofac-match/blob/main/docs/why-ofacmatch.md) | Benefits and comparison with other options |
-| [How to use](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md) | Loading the list, screening names and identifiers, keeping the list current, the command line |
+| [How to use](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md) | Loading the list, screening names and identifiers, keeping the list current, screening records for audit, the command line |
 | [How scoring works](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-scoring-works.md) | Every step, with a worked example |
 | [Article: I tested 9 name-matching methods on the OFAC sanctions list](https://dev.to/krunal_solanki_f19a805b67/how-fuzzy-name-matching-against-the-ofac-sanctions-list-actually-works-9fl) | A readable walkthrough of the method, the test results and picking a threshold |
 | [API and configuration reference](https://github.com/krunalsolanki/ofac-match/blob/main/docs/reference.md) | Types, options and defaults |

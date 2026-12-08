@@ -41,7 +41,7 @@ The service has no TLS of its own. Put it behind your usual reverse proxy or kee
 
 ## Endpoints
 
-The full OpenAPI description is at `GET /openapi/v1.json`; import it into Postman, Insomnia or a code generator.
+The full OpenAPI description is at `GET /openapi/v1.json`; import it into an API client or a code generator.
 
 | Method and path | What it does |
 |---|---|
@@ -127,7 +127,7 @@ curl -X POST http://localhost:8080/v1/records/review -H "Content-Type: applicati
   -d '{"record": <stored record>, "reviewer": "A. Jones", "role": "Analyst", "decision": "escalated"}'
 curl -X POST http://localhost:8080/v1/records/review -H "Content-Type: application/json" \
   -d '{"record": <record from the last call>, "reviewer": "J. Smith", "role": "OFAC Officer", "decision": "cleared",
-       "reason": "Date of birth 1985 differs from the listed 1970.", "entryIds": [100]}'
+       "reason": "Date of birth 1985 differs from the listed 1970.", "entryIds": [<entryId of a match in the record>]}'
 
 # Check a stored record against the recordHash kept after the last review:
 # {"valid": true, "problems": [], "screeningHash": "...", "recordHash": "...", "reviewCount": 2}
@@ -141,8 +141,60 @@ curl -X POST http://localhost:8080/v1/records/rescreen -H "Content-Type: applica
 
 - **review:** `reviewer`, `role` and `decision` are required; `reason`, `entryIds` (the matches the decision covers; empty means the whole result) and `reviewedAtUtc` are optional. `reviewedAtUtc` is when the decision was made, as an ISO 8601 time with `Z` or an offset such as `+05:30` (for example `2026-12-08T14:30:00Z`); it may not be before the screening or more than 5 minutes ahead of the server's clock, and it defaults to the server's time now (or the screening time, when the record was screened up to 5 minutes ahead of this server's clock). Each review also stores `recordedAtUtc`, the server's time when the review was added, which the caller cannot set, so a decision time given as much earlier shows. The stored record is verified first (422 if it was changed), and an entry number that is not among the matches is refused (400). The response has the new `record`, its `recordHash` and `reviewCount`.
 - **Who reviewed:** the API stores `reviewer` and `role` as given; it does not check who sent the request. An API key shows only that the caller may use the API. Send the name of the signed-in user from your own system, and keep the API behind that system.
-- **verify:** recomputes the screening hash and every review hash. The hashes use no key, so they show a change but do not prevent one. After every review, keep the returned `recordHash` outside the record, where the people who handle alerts cannot change it, and send it as `expectedRecordHash` when you verify: then an older copy of the record, one with its last review removed, or a different record is reported as not valid.
+- **verify:** recomputes the screening hash and every review hash, and finds a value or review changed without recomputing the hashes, and a review removed from the middle, inserted or moved. The hashes use no key, so someone who can edit the record can also recompute them. After every review, keep the returned `recordHash` outside the record, where the people who handle alerts cannot change it, and send it as `expectedRecordHash` when you verify: then an older copy of the record, one with its last review removed, a different record, or a record whose hashes were recomputed is reported as not valid.
 - **rescreen:** takes the same fields as `/v1/screen` plus the earlier `record`, and returns the matches and a new `record` whose `rescreen` block has the earlier record's hashes, `listChanged`, `sameQuery`, and the entry numbers in `matchesAdded`, `matchesRemoved`, `matchesChanged` and `matchesUnchanged`. The new record hashes the searched details the same way as the earlier one, so leave out `hashQuery`. A `hashQuery` that differs from the earlier record is refused (400), as is a rescreen of a record hashed with a key (`HMAC-SHA256`) after `OFACMATCH_RECORD_KEY` was removed, or the other way round, because the two could not be compared. A changed key is not found: a record hashed with one `OFACMATCH_RECORD_KEY` and rescreened with another gives `sameQuery: false`, so keep the key as long as you keep the records.
+
+#### Test the whole flow
+
+This script for Windows PowerShell 5.1 (the PowerShell built into Windows) screens a listed name with a record, adds two reviews, checks the record, changes a decision to show that the check finds it, checks an older copy against the kept hash, and rescreens. Start the API first; if it requires a key, add `-Headers @{ "X-Api-Key" = "<your key>" }` to `Invoke-RestMethod`.
+
+```powershell
+$api = "http://localhost:8080"
+function Send-Post($path, $body) {
+    Invoke-RestMethod -Method Post -Uri "$api$path" -ContentType "application/json" -Body ($body | ConvertTo-Json -Depth 64 -Compress)
+}
+
+# 1. Screen with a record.
+$screen = Send-Post "/v1/screen" @{ name = "Aymen Zawahri"; yearOfBirth = 1951; record = $true }
+$record = $screen.record
+$entry = $record.matches[0].entryId
+"Potential matches: $($screen.potentialMatches); first entry $entry"
+
+# 2. An analyst escalates, then an OFAC Officer decides. Keep the last recordHash outside the record.
+$first = Send-Post "/v1/records/review" @{ record = $record; reviewer = "A. Jones"; role = "Analyst"; decision = "escalated" }
+$second = Send-Post "/v1/records/review" @{ record = $first.record; reviewer = "J. Smith"; role = "OFAC Officer"; decision = "blocked"; reason = "Same name and year of birth."; entryIds = @($entry) }
+$kept = $second.recordHash
+"Reviews: $($second.reviewCount); kept record hash $kept"
+
+# 3. The stored record checks out against the kept hash.
+$check = Send-Post "/v1/records/verify" @{ record = $second.record; expectedRecordHash = $kept }
+"Unchanged record valid: $($check.valid)"
+
+# 4. Change the decision: the record no longer verifies.
+$changed = ($second.record | ConvertTo-Json -Depth 64 -Compress).Replace('"decision":"blocked"', '"decision":"cleared"') | ConvertFrom-Json
+$check = Send-Post "/v1/records/verify" @{ record = $changed; expectedRecordHash = $kept }
+"Changed decision valid: $($check.valid); $($check.problems -join ' ')"
+
+# 5. The copy from before the second review verifies alone, but not against the kept hash.
+$check = Send-Post "/v1/records/verify" @{ record = $first.record; expectedRecordHash = $kept }
+"Older copy valid: $($check.valid); $($check.problems -join ' ')"
+
+# 6. Rescreen and link the new record to the earlier one.
+$again = Send-Post "/v1/records/rescreen" @{ record = $second.record; name = "Aymen Zawahri"; yearOfBirth = 1951 }
+$r = $again.record.rescreen
+"Rescreen: list changed $($r.listChanged), same details $($r.sameQuery), earlier reviews $($r.previousReviewCount)"
+```
+
+On the list copy of 4 December 2026 it prints the following. The hash is shortened here, and it differs on every run, because each review stores the time it was added.
+
+```text
+Potential matches: 1; first entry 2676
+Reviews: 2; kept record hash 0cee4436...
+Unchanged record valid: True
+Changed decision valid: False; Review 2 was changed after it was added (its hash does not match).
+Older copy valid: False; The record hash is not the one kept outside the record: this is an older copy, a review was removed, or it is a different record.
+Rescreen: list changed False, same details True, earlier reviews 2
+```
 
 The library documents every field of the record: [reference](../../docs/reference.md#a-record-for-audit-screeningrecord).
 

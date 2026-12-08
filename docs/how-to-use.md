@@ -217,6 +217,80 @@ foreach (var entry in diff.EntriesToRescreen)
 
 Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and identifiers added or removed, and `Describe()` gives them in plain English. A summary made this way is published in [docs/sdn-changes](sdn-changes/README.md) on each day the list changes.
 
+## Keep a screening record for audit
+
+This is in the next release (2.5.0) and is on the main branch now.
+
+An examiner asks what was screened, against which copy of the list, with which settings, what was found, who reviewed it, what they decided and why, and whether the record was changed afterwards. A `ScreeningRecord` holds all of that in one JSON document. Making one never changes the matches or the scores.
+
+### 1. Screen with a record and store it
+
+```csharp
+var request = new ScreeningRequest("John Doe") { YearOfBirth = 1985, Country = "Freedonia" };
+var options = new ScreeningRecordOptions
+{
+    ListDate = listDownloadedAt,   // when your copy of the list was downloaded
+    DataSources = { ["name"] = "account opening form", ["yearOfBirth"] = "passport" },
+};
+
+ScreeningRecord record = screener.ScreenWithRecord(request, recordOptions: options);
+string json = record.ToJson();   // store this with the customer file
+```
+
+The record has the list fingerprint, the settings, the searched details, every match with its explanation and the fields compared, and a `screeningHash` that seals all of it. To keep the searched details out of the record, pass a `QueryHashing` (see the [reference](reference.md#keeping-personal-data-out-of-the-record-queryhashing)).
+
+### 2. Add the reviews
+
+Each decision is a review, chained to the record and to the review before it. Escalation and a second review are two reviews:
+
+```csharp
+json = ScreeningRecord.AddReview(json, new ScreeningReview("A. Jones", "Analyst", "escalated", DateTimeOffset.UtcNow));
+json = ScreeningRecord.AddReview(json, new ScreeningReview("J. Smith", "OFAC Officer", "cleared", DateTimeOffset.UtcNow)
+{
+    Reason = "Date of birth 1985 differs from the listed 1970.",
+    EntryIds = { record.Matches[0].EntryId },   // the matches this decision covers; leave it empty for the whole result
+});
+
+// Keep this outside the record, where the people who handle alerts cannot change it.
+string recordHash = ScreeningRecordVerifier.Verify(json).RecordHash!;
+```
+
+The time you give is when the decision was made; a time before the screening is refused. Each review also stores `recordedAtUtc`, when it was added, which the caller cannot set, so a decision dated much earlier than it was entered shows. An entry number that is not among the matches is refused. The library stores the reviewer's name as given: take it from your own sign-in, not from a text box.
+
+### 3. Check a stored record
+
+```csharp
+var check = ScreeningRecordVerifier.Verify(json);
+bool ok = check.IsValid && check.RecordHash == recordHash;
+foreach (var problem in check.Problems)
+{
+    Console.WriteLine(problem);   // for example: "Review 2 was changed after it was added (its hash does not match)."
+}
+```
+
+`Verify` finds a value or a review that was changed without recomputing the hashes, and a review removed from the middle, inserted or moved. Because the hashes use no key, someone who can edit the record can also recompute them, and `Verify` alone then passes. Comparing with the `recordHash` you kept outside the record finds that too, as well as an older copy of the record and a removed or replaced last review. So replace the kept hash after every review, and keep it where the people who handle alerts cannot change it.
+
+### 4. Rescreen after a list update
+
+```csharp
+// Check the stored record against the kept hash first (step 3); Rescreen itself runs Verify only.
+ScreeningRecord again = screener.Rescreen(json, request);
+var changes = again.Rescreen!;
+Console.WriteLine($"List changed: {changes.ListChanged}, same details: {changes.SameQuery}");
+Console.WriteLine($"New matches: {string.Join(", ", changes.MatchesAdded)}; changed: {string.Join(", ", changes.MatchesChanged)}");
+```
+
+The new record's `rescreen` block holds the earlier record's screening hash and record hash, so each rescreen points back to the record before it. Store the new record and keep its record hash, as in steps 1 to 3.
+
+### Try it in five minutes
+
+1. Run steps 1 to 3 with a name you know is listed, for example "Aymen Zawahri", and check that `ok` is true.
+2. Change one value in the stored JSON, for example a score or the decision `cleared` to `blocked`, and run step 3 again: `IsValid` is false and `Problems` says which part was changed.
+3. Remove the last review from the JSON (and the comma before it) and run step 3 again: `Verify` alone still passes, but `check.RecordHash == recordHash` is false.
+4. Run step 4 with the same request: `SameQuery` is true and, on the same list, `ListChanged` is false.
+
+The REST API does the same with `"record": true` on `/v1/screen` and the `/v1/records/review`, `/v1/records/verify` and `/v1/records/rescreen` endpoints; its [guide](../src/OfacMatch.Api/README.md#test-the-whole-flow) has a PowerShell script that runs this whole test against a running API. Every field is described in the [reference](reference.md#a-record-for-audit-screeningrecord), and what an examiner looks for is in [Using OfacMatch responsibly](compliance-notes.md).
+
 ## Choose a threshold
 
 The default minimum score is 85. OFAC does not recommend a threshold; choose one from your own risk assessment. The [held-out evaluation](evaluation-heldout.md) shows, for each threshold, how many name variations are found and how many ordinary names alert. For example, at 85 every tested variation was found, while more than a third of ordinary two-part names alerted; at 90, 98.4% of the harder variations were still found and alerts on those names fell by about three quarters. [Using OfacMatch responsibly](compliance-notes.md) has more on thresholds, review and record keeping.
