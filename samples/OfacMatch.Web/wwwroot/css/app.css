@@ -364,3 +364,9 @@ label.inline { display: inline-flex; gap: 6px; align-items: center; font-size: 0
 .record-facts th { width: 12em; }
 .hash, .record-download code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
 .record-download { margin: 0 0 12px; }
+.guide { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 8px 14px; margin: 0 0 8px; }
+.guide summary { cursor: pointer; font-weight: 600; }
+.guide h3 { margin: 14px 0 4px; font-size: 1rem; }
+.guide ol { margin: 4px 0; padding-left: 22px; }
+.guide li { margin: 2px 0; }
+.sample-note { border-left: 3px solid var(--accent); padding: 4px 10px; margin: 6px 0 12px; }

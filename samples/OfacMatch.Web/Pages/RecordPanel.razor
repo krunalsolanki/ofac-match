@@ -1,4 +1,7 @@
 @* Checks a stored screening record in the browser. The record is read here and never sent anywhere. *@
+@using OfacMatch.Screening
+@inject SanctionsData Data
+@inject IJSRuntime JS
 
 <section class="batch record-check">
     <p>
@@ -7,6 +10,50 @@
     </p>
     <p class="private">The record is checked in your browser and is never sent anywhere. It works offline.</p>
 
+    <details class="guide" open>
+        <summary>What a screening record is for, and how to use it</summary>
+        <p>
+            After a name is screened, an examiner or auditor may ask what was checked, against which copy of the OFAC list,
+            and who decided what. A screening record answers that. It is a small JSON file that records which copy of the list and which settings were used,
+            what was searched, every potential match with the reason for it, and the reviews. Each part is sealed with a hash,
+            so if anyone changes a value or a decision later, this check shows it.
+        </p>
+        <h3>For one name, on this page</h3>
+        <ol>
+            <li>Screen the name under "One name".</li>
+            <li>Click "Download the screening record" under the result heading, and save the JSON file with the customer's records.</li>
+            <li>Copy the record hash shown next to the button, and keep it somewhere else, for example in your case notes or customer system.</li>
+            <li>Later, open the file here and paste the record hash. "Valid" means that this is the file you saved and that nothing in it was changed.</li>
+        </ol>
+        <h3>For many names, or to add reviews</h3>
+        <p>
+            This page does not add reviews to a record, and the list view gives one CSV audit file rather than a record for each name.
+            To keep a record for every customer, to add reviews (who decided, in what role and why), or to screen a customer again and
+            link the new record to the earlier one, use the <a href="https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md#screening-records-review-verify-rescreen" target="_blank" rel="noopener">REST API</a>
+            or the .NET library. The <a href="https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md#keep-a-screening-record-for-audit" target="_blank" rel="noopener">step-by-step guide</a>
+            shows how. A record made there can be checked here too.
+        </p>
+    </details>
+
+    <h2>Try it with a sample</h2>
+    <p>
+        The sample screens "@RecordSample.Name, born @RecordSample.YearOfBirth": a name close to a listed person, but born in another year.
+        An analyst escalates the match, and an OFAC Officer clears it. The record is made here in your browser, and the record hash you would
+        have kept is filled in for you. Then change the file and see what the check finds.
+    </p>
+    <p class="examples">
+        <button type="button" class="primary" @onclick="LoadSampleAsync" disabled="@_sampleBusy">@(_sampleBusy ? "Making the sample…" : "1. Load the sample record")</button>
+        <button type="button" @onclick="ChangeDecision" disabled="@(_sampleJson is null || _sampleBusy)">2. Change a decision in it</button>
+        <button type="button" @onclick="RemoveReview" disabled="@(_sampleJson is null || _sampleBusy)">3. Remove its last review</button>
+        <button type="button" @onclick="DownloadSampleAsync" disabled="@(!_showingSample || _sampleBusy)">Download the sample shown</button>
+    </p>
+    @if (_sampleNote is not null)
+    {
+        <p class="sample-note">@_sampleNote</p>
+    }
+
+    <h2>Check your own record</h2>
+
     <div class="batch-controls">
         <label class="file">
             Record file
@@ -14,7 +61,7 @@
         </label>
         <label class="file">
             Record JSON
-            <textarea @bind="_json" @bind:event="oninput" @bind:after="Reset" rows="8" spellcheck="false" placeholder="Paste the stored screening record here"></textarea>
+            <textarea @bind="_json" @bind:event="oninput" @bind:after="NewRecord" rows="8" spellcheck="false" placeholder="Paste the stored screening record here"></textarea>
         </label>
         <label class="file">
             <span>Expected record hash <span class="optional">optional: the record hash you kept outside the record</span></span>
@@ -132,9 +179,7 @@
 
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {
-        _error = null;
-        _result = null;
-        _fileName = null;
+        NewRecord();
         var file = e.File;
         if (file.Size > RecordCheck.MaxBytes)
         {
@@ -163,6 +208,77 @@
         _result = null;
         _fileName = null;
         _error = null;
+        _sampleNote = null;
+        _showingSample = false;
+    }
+
+    // A different record: the sample's record hash, if it was filled in for the sample, does not belong to it.
+    private void NewRecord()
+    {
+        if (_showingSample && _expectedHash == _sampleHash)
+        {
+            _expectedHash = "";
+        }
+
+        Reset();
+    }
+
+    private string? _sampleJson;
+    private string? _sampleHash;
+    private string? _sampleNote;
+    private bool _sampleBusy;
+    private bool _showingSample;
+
+    private async Task LoadSampleAsync()
+    {
+        Reset();
+        _sampleBusy = true;
+        _sampleNote = Data.Entries == 0 ? "Loading the OFAC list to make the sample…" : null;
+        StateHasChanged();
+        await Task.Delay(1);
+        try
+        {
+            var record = RecordSample.Create(await Data.GetAsync(), Data.DownloadedUtc);
+            _sampleJson = record.ToJson();
+            _sampleHash = record.RecordHash;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException)
+        {
+            _sampleNote = null;
+            _error = "The OFAC list could not be loaded, so the sample could not be made. Reload the page to try again.";
+            return;
+        }
+        finally
+        {
+            _sampleBusy = false;
+        }
+
+        ShowSample(_sampleJson,
+            "This is the sample record, with the record hash you would have kept. The check finds nothing wrong, and the reviews are listed below.");
+    }
+
+    private void ChangeDecision() => ShowSample(RecordSample.ChangeLastDecision(_sampleJson!),
+        "In this copy, the last decision was changed from \"Cleared: not the listed person\" to \"Escalated\", as if someone edited the stored file. The check finds that the review no longer matches its hash.");
+
+    private void RemoveReview() => ShowSample(RecordSample.RemoveLastReview(_sampleJson!),
+        "In this copy, the last review was removed. Everything left in the file still checks out, so only the record hash you kept shows that a review is missing. This is why the record hash should be kept outside the file.");
+
+    private void ShowSample(string json, string note)
+    {
+        _json = json;
+        _expectedHash = _sampleHash ?? "";
+        _fileName = null;
+        Check();
+        _sampleNote = note;
+        _showingSample = true;
+    }
+
+    private async Task DownloadSampleAsync()
+    {
+        if (_showingSample)
+        {
+            await JS.InvokeVoidAsync("ofacMatchDownload", "ofacmatch-sample-record.json", _json, "application/json");
+        }
     }
 
     private void Check()
