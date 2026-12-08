@@ -1,0 +1,135 @@
+using System.Text.Json;
+using OfacMatch.Screening;
+
+namespace OfacMatch.Web;
+
+/// <summary>
+/// Checks a stored screening record in the browser with <see cref="ScreeningRecordVerifier.Verify"/>, the same check
+/// as the REST API's /v1/records/verify. Nothing is uploaded.
+/// </summary>
+public static class RecordCheck
+{
+    /// <summary>The largest record the page reads, in bytes. A record is usually a few kilobytes.</summary>
+    public const int MaxBytes = 5 * 1024 * 1024;
+
+    /// <summary>The longest expected record hash accepted, as in the REST API.</summary>
+    public const int MaxExpectedHashLength = 200;
+
+    /// <summary>
+    /// Verifies the record and, when <paramref name="expectedRecordHash"/> is given, compares it with the record hash.
+    /// A mismatch is a problem, so the record is shown as not valid.
+    /// </summary>
+    public static RecordCheckResult Check(string recordJson, string? expectedRecordHash)
+    {
+        // A file saved with a byte order mark still reads as the same record.
+        var json = recordJson.TrimStart('﻿');
+        var expected = string.IsNullOrWhiteSpace(expectedRecordHash) ? null : expectedRecordHash.Trim();
+        if (expected is { Length: > MaxExpectedHashLength })
+        {
+            return new RecordCheckResult(
+                [$"The expected record hash is longer than {MaxExpectedHashLength} characters."], null, null, 0, [], null, null, null, null);
+        }
+
+        var check = ScreeningRecordVerifier.Verify(json);
+        var problems = check.Problems.ToList();
+
+        // The record hash kept outside the record: a removed last review, or a record swapped for an older copy, shows here.
+        if (expected is not null && check.RecordHash is not null
+            && !string.Equals(expected, check.RecordHash, StringComparison.OrdinalIgnoreCase))
+        {
+            problems.Add("The record hash is not the one kept outside the record: this is an older copy, a review was removed, or it is a different record.");
+        }
+
+        // The reviews and a few facts are read for display only; the verifier above decides whether the record is valid.
+        var reviews = new List<RecordCheckReview>();
+        string? screenedAt = null, name = null, nameHashMethod = null;
+        int? matches = null;
+        if (check.ScreeningHash is not null)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                var root = document.RootElement;
+                screenedAt = Text(root, "screenedAtUtc");
+                if (root.TryGetProperty("query", out var query) && query.ValueKind == JsonValueKind.Object)
+                {
+                    name = Text(query, "name");
+                    nameHashMethod = Text(query, "hashMethod");
+                }
+
+                if (root.TryGetProperty("matches", out var found) && found.ValueKind == JsonValueKind.Array)
+                {
+                    matches = found.GetArrayLength();
+                }
+
+                if (root.TryGetProperty("reviews", out var list) && list.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var review in list.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object))
+                    {
+                        reviews.Add(new RecordCheckReview(
+                            Text(review, "sequence"),
+                            Text(review, "reviewer"),
+                            Text(review, "role"),
+                            Text(review, "decision"),
+                            Text(review, "reason"),
+                            review.TryGetProperty("entryIds", out var ids) && ids.ValueKind == JsonValueKind.Array
+                                ? string.Join(", ", ids.EnumerateArray().Select(i => i.ToString()))
+                                : null,
+                            Text(review, "reviewedAtUtc"),
+                            Text(review, "recordedAtUtc")));
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+                // ArgumentException: text the library's parser accepts but System.Text.Json does not, such as a lone surrogate.
+                // The verifier read it, so this is unlikely; the result still shows its problems and hashes.
+            }
+        }
+
+        return new RecordCheckResult(problems, check.ScreeningHash, check.RecordHash, check.ReviewCount, reviews, screenedAt, name, nameHashMethod, matches);
+    }
+
+    private static string? Text(JsonElement element, string property)
+    {
+        if (!element.TryGetProperty(property, out var value))
+        {
+            return null;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number => value.GetRawText(),
+            JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+            _ => null,
+        };
+    }
+}
+
+/// <summary>The result of checking a stored screening record.</summary>
+public sealed record RecordCheckResult(
+    IReadOnlyList<string> Problems,
+    string? ScreeningHash,
+    string? RecordHash,
+    int ReviewCount,
+    IReadOnlyList<RecordCheckReview> Reviews,
+    string? ScreenedAtUtc,
+    string? ScreenedName,
+    string? ScreenedNameHashMethod,
+    int? MatchCount)
+{
+    /// <summary>True when every hash and link checks out, and the expected record hash, if given, matches.</summary>
+    public bool IsValid => Problems.Count == 0;
+}
+
+/// <summary>One review as stored in the record, for display.</summary>
+public sealed record RecordCheckReview(
+    string? Sequence,
+    string? Reviewer,
+    string? Role,
+    string? Decision,
+    string? Reason,
+    string? EntryIds,
+    string? ReviewedAtUtc,
+    string? RecordedAtUtc);

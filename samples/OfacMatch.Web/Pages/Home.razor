@@ -24,10 +24,17 @@
     }
 
     <nav class="modes" aria-label="Screening mode">
-        <button type="button" class="@(_batch ? "" : "active")" aria-pressed="@(!_batch)" @onclick="ShowOneName">One name</button>
+        <button type="button" class="@(_batch || _record ? "" : "active")" aria-pressed="@(!_batch && !_record)" @onclick="ShowOneName">One name</button>
         <button type="button" class="@(_batch ? "active" : "")" aria-pressed="@_batch" @onclick="ShowList">A list of names (CSV)</button>
+        <button type="button" class="@(_record ? "active" : "")" aria-pressed="@_record" @onclick="ShowRecord">Check a screening record</button>
     </nav>
 
+    @if (_record)
+    {
+        <RecordPanel />
+    }
+    else
+    {
     <fieldset class="lists">
         <legend>Lists to screen</legend>
         <label class="check">
@@ -154,6 +161,16 @@
         @if (_matches is not null)
         {
             <h2>@ResultTitle</h2>
+            @if (_recordJson is not null)
+            {
+                <p class="examples record-download">
+                    <button type="button" @onclick="DownloadRecordAsync">Download the screening record</button>
+                    <span>
+                        A JSON record of this screening to store as evidence: the list copy, settings, matches and their reasons.
+                        Keep its record hash, <code>@_recordHash</code>, outside the file; check the file later under "Check a screening record".
+                    </span>
+                </p>
+            }
             @if (_matches.Count == 0)
             {
                 <p class="clear">No listed name scored @_usedMinScore or higher@(_usedIdentifiers ? ", and none of the details you gave is listed" : "").</p>
@@ -246,6 +263,8 @@
         }
     }
 
+    }
+
     <section class="notice">
         <p>
             Potential matches only. A score measures how alike two names are written, not whether they are the same party.
@@ -274,6 +293,7 @@
 
 @code {
     private bool _batch;
+    private bool _record;
     private bool _runComparison;
 
     // Each mode has its own address (?mode=list, ?test=compare), so the browser's Back and
@@ -281,6 +301,8 @@
     private void ShowOneName() => Navigation.NavigateTo("./");
 
     private void ShowList() => Navigation.NavigateTo("./?mode=list");
+
+    private void ShowRecord() => Navigation.NavigateTo("./?mode=record");
 
     private void StartComparison() => Navigation.NavigateTo("./?test=compare");
 
@@ -306,6 +328,7 @@
         var query = new Uri(address).Query;
         _runComparison = query.Contains("test=compare", StringComparison.OrdinalIgnoreCase);
         _batch = _runComparison || query.Contains("mode=list", StringComparison.OrdinalIgnoreCase);
+        _record = !_batch && query.Contains("mode=record", StringComparison.OrdinalIgnoreCase);
     }
 
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
@@ -326,6 +349,7 @@
     {
         Data.IncludeNonSdnLists = e.Value is true;
         _matches = null;
+        _recordJson = null;
         _error = null;
         _busy = true;
         _status = Data.IncludeNonSdnLists ? "Loading the non-SDN lists…" : "Loading the SDN list on its own…";
@@ -353,6 +377,9 @@
     private string? _error;
     private string? _screenedName;
     private IReadOnlyList<ScreeningMatch>? _matches;
+    private string? _recordJson;
+    private string? _recordHash;
+    private DateTimeOffset _recordTime;
 
     private string ResultTitle => _matches!.Count == 1
         ? $"1 potential match for “{_screenedName}”"
@@ -402,6 +429,7 @@
     {
         _error = null;
         _matches = null;
+        _recordJson = null;
 
         ScreeningRequest request;
         try
@@ -439,6 +467,20 @@
             var screener = await Data.GetAsync();
             _status = null;
             _matches = screener.Screen(request);
+
+            // The screening record, made now so its time and list copy are those of this screening.
+            // If it cannot be made, the results still show, without the download button.
+            try
+            {
+                var record = screener.CreateRecord(request, _matches, recordOptions: new ScreeningRecordOptions { ListDate = Data.DownloadedUtc });
+                _recordJson = record.ToJson();
+                _recordHash = record.RecordHash;
+                _recordTime = record.ScreenedAtUtc;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                _recordJson = null;
+            }
             _screenedName = request.Name;
             _usedMinScore = _minScore;
             _usedIdentifiers = request.Email is not null || request.Phone is not null || request.Website is not null || request.CryptoAddress is not null;
@@ -452,6 +494,17 @@
         {
             _busy = false;
         }
+    }
+
+    private async Task DownloadRecordAsync()
+    {
+        if (_recordJson is null)
+        {
+            return;
+        }
+
+        var name = $"ofacmatch-record-{_recordTime:yyyyMMdd-HHmmss}.json";
+        await JS.InvokeVoidAsync("ofacMatchDownload", name, _recordJson, "application/json");
     }
 
     private static string ScoreClass(double score) => score >= 95 ? "high" : score >= 90 ? "medium" : "low";

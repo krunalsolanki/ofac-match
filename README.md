@@ -16,7 +16,7 @@ Built for the teams who screen customers and can't justify a vendor: title and e
 
 ### **[▶ Try it in your browser](https://krunalsolanki.github.io/ofac-match/)** · no install, no sign-up
 
-Screen one name, or upload a customer list (CSV, or Excel saved as CSV) and download an audit file with every potential match, the reason for it, and columns for the reviewer's decision.
+Screen one name, or upload a customer list (CSV, or Excel saved as CSV) and download an audit file with every potential match, the reason for it, and columns for the reviewer's decision. For a name you screen, you can also download a screening record (JSON) to keep as evidence, and the page checks a stored record, showing whether it was changed since it was written, its hashes and its reviews. The record is checked in your browser and is never uploaded.
 
 ![OfacMatch finding a misspelled listed name and explaining why, finding a renamed company by its listed email, and scoring the 25-name comparison test](https://raw.githubusercontent.com/krunalsolanki/ofac-match/main/docs/images/demo.gif)
 

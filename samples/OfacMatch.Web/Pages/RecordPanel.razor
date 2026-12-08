@@ -1,0 +1,181 @@
+@* Checks a stored screening record in the browser. The record is read here and never sent anywhere. *@
+
+<section class="batch record-check">
+    <p>
+        Check that a stored screening record was not changed since it was written. Paste the record, or open its JSON file.
+        The page recomputes the screening hash and every review hash, the same check as the REST API's <code>/v1/records/verify</code>.
+    </p>
+    <p class="private">The record is checked in your browser and is never sent anywhere. It works offline.</p>
+
+    <div class="batch-controls">
+        <label class="file">
+            Record file
+            <InputFile OnChange="LoadFileAsync" accept=".json,application/json,.txt" />
+        </label>
+        <label class="file">
+            Record JSON
+            <textarea @bind="_json" @bind:event="oninput" @bind:after="Reset" rows="8" spellcheck="false" placeholder="Paste the stored screening record here"></textarea>
+        </label>
+        <label class="file">
+            <span>Expected record hash <span class="optional">optional: the record hash you kept outside the record</span></span>
+            <input @bind="_expectedHash" @bind:event="oninput" @bind:after="Reset" maxlength="@RecordCheck.MaxExpectedHashLength" spellcheck="false" placeholder="For example 3f7a…, 64 letters and digits" />
+        </label>
+    </div>
+    <p class="examples">
+        <button type="button" class="primary" @onclick="Check" disabled="@string.IsNullOrWhiteSpace(_json)">Check the record</button>
+        @if (_fileName is not null)
+        {
+            <span>The record from @_fileName is loaded.</span>
+        }
+    </p>
+    <p class="meta">
+        The hashes use no key, so they show a change but do not prevent one. Keep each record's latest record hash outside the record:
+        given here, it also shows a removed last review or an older copy of the record.
+    </p>
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+
+    <div role="status" aria-live="polite">
+        @if (_result is { } verdict)
+        {
+            <h2>
+                @if (verdict.IsValid)
+                {
+                    <span class="clear">Valid: the record was not changed@(_checkedExpected ? " and its record hash is the one you kept" : "").</span>
+                }
+                else
+                {
+                    <span class="bad-record">Not valid: @(verdict.Problems.Count == 1 ? "1 problem" : $"{verdict.Problems.Count} problems") found.</span>
+                }
+            </h2>
+        }
+    </div>
+
+    @if (_result is { } result)
+    {
+
+        @if (!result.IsValid)
+        {
+            <ul class="error problems">
+                @foreach (var problem in result.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        }
+
+        <table class="record-facts">
+            <tbody>
+                @if (result.ScreenedName is not null)
+                {
+                    <tr><th>Screened name@(result.ScreenedNameHashMethod is { } method ? $" (stored as a {method} hash)" : "")</th><td class="@(result.ScreenedNameHashMethod is null ? "" : "hash")">@result.ScreenedName</td></tr>
+                }
+                @if (result.ScreenedAtUtc is not null)
+                {
+                    <tr><th>Screened at (UTC)</th><td>@result.ScreenedAtUtc</td></tr>
+                }
+                @if (result.MatchCount is { } count)
+                {
+                    <tr><th>Potential matches</th><td>@count</td></tr>
+                }
+                <tr><th>Screening hash</th><td class="hash">@(result.ScreeningHash ?? "none")</td></tr>
+                <tr><th>Record hash</th><td class="hash">@(result.RecordHash ?? "none")</td></tr>
+                <tr><th>Reviews</th><td>@result.ReviewCount</td></tr>
+            </tbody>
+        </table>
+
+        @if (result.Reviews.Count > 0)
+        {
+            <h2>Reviews</h2>
+            @if (!result.IsValid)
+            {
+                <p class="conflict">These reviews are shown as stored. The record did not verify, so do not rely on them.</p>
+            }
+            <table class="batch-results">
+                <thead>
+                    <tr><th>#</th><th>Reviewer</th><th>Role</th><th>Decision</th><th>Reason</th><th>Entries</th><th>Reviewed at (UTC)</th><th>Recorded at (UTC)</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var review in result.Reviews)
+                    {
+                        <tr>
+                            <td>@review.Sequence</td>
+                            <td>@review.Reviewer</td>
+                            <td>@review.Role</td>
+                            <td>@review.Decision</td>
+                            <td>@review.Reason</td>
+                            <td>@(string.IsNullOrEmpty(review.EntryIds) ? "all" : review.EntryIds)</td>
+                            <td>@review.ReviewedAtUtc</td>
+                            <td>@review.RecordedAtUtc</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="meta">
+                "Recorded at" is when the review was added to the record, by the clock of the system that added it.
+                A review whose decision time is much earlier than its recorded time was entered later.
+            </p>
+        }
+    }
+</section>
+
+@code {
+    private string _json = "";
+    private string _expectedHash = "";
+    private string? _fileName;
+    private string? _error;
+    private RecordCheckResult? _result;
+    private bool _checkedExpected;
+
+    private async Task LoadFileAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _result = null;
+        _fileName = null;
+        var file = e.File;
+        if (file.Size > RecordCheck.MaxBytes)
+        {
+            _error = $"That file is larger than {RecordCheck.MaxBytes / 1024 / 1024} MB. A screening record is usually a few kilobytes.";
+            return;
+        }
+
+        try
+        {
+            using var reader = new StreamReader(file.OpenReadStream(RecordCheck.MaxBytes));
+            _json = await reader.ReadToEndAsync();
+            _fileName = file.Name;
+        }
+        catch (IOException)
+        {
+            _error = "The file could not be read.";
+            return;
+        }
+
+        Check();
+    }
+
+    // Any edit makes the shown result out of date, so it is cleared until the record is checked again.
+    private void Reset()
+    {
+        _result = null;
+        _fileName = null;
+        _error = null;
+    }
+
+    private void Check()
+    {
+        _error = null;
+        _result = null;
+        if (string.IsNullOrWhiteSpace(_json))
+        {
+            _error = "Paste a screening record or open its file first.";
+            return;
+        }
+
+        _result = RecordCheck.Check(_json, _expectedHash);
+        _checkedExpected = !string.IsNullOrWhiteSpace(_expectedHash);
+    }
+}

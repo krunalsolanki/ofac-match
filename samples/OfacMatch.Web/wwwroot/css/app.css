@@ -356,3 +356,11 @@ label.inline { display: inline-flex; gap: 6px; align-items: center; font-size: 0
     margin: 0 0 16px;
 }
 .test-bar p { margin: 0; }
+
+/* Check a screening record */
+.batch-controls textarea { font: 0.85rem ui-monospace, SFMono-Regular, Consolas, monospace; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); resize: vertical; }
+.bad-record { color: var(--conflict); font-weight: 600; }
+.problems { padding: 10px 12px 10px 30px; }
+.record-facts th { width: 12em; }
+.hash, .record-download code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
+.record-download { margin: 0 0 12px; }

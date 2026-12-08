@@ -29,9 +29,12 @@
     </div>
     <script>
         // Saves text as a file on the user's computer. Nothing is sent anywhere.
-        // The byte order mark makes Excel read the file as UTF-8, so accented names stay correct.
-        window.ofacMatchDownload = function (fileName, text) {
-            const blob = new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" });
+        // For CSV, the byte order mark makes Excel read the file as UTF-8, so accented names stay correct.
+        // Other files (a JSON screening record) are saved exactly as given.
+        window.ofacMatchDownload = function (fileName, text, type) {
+            const blob = type
+                ? new Blob([text], { type: type + ";charset=utf-8" })
+                : new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
