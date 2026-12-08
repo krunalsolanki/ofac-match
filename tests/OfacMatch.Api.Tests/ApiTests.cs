@@ -319,7 +319,9 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(body.GetProperty("list").GetProperty("fingerprint").GetString(), record.GetProperty("list").GetProperty("fingerprint").GetString());
         Assert.Equal("John Doe", record.GetProperty("query").GetProperty("name").GetString());
         Assert.Equal(fingerprint, record.GetProperty("matches")[0].GetProperty("fingerprint").GetString());
-        Assert.Equal(JsonValueKind.Null, record.GetProperty("review").GetProperty("decision").ValueKind);
+        Assert.Equal(0, record.GetProperty("reviews").GetArrayLength());
+        // The record still verifies after the API has written it out again.
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(record.GetRawText()).IsValid);
     }
 
     [Fact]

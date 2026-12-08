@@ -141,24 +141,65 @@ The scores, weights and thresholds must be between 0 and 1; `CommonPartEntries` 
 ## A record for audit: `ScreeningRecord`
 
 ```csharp
-ScreeningRecord record = screener.ScreenWithRecord(request);   // or screener.CreateRecord(request, matches)
-record.ListDate = downloadedAt;                                 // optional: OFAC's CSV files carry no date
-string json = record.ToJson();                                  // store it with the customer file
+var options = new ScreeningRecordOptions
+{
+    ListDate = downloadedAt,                                                // OFAC's CSV files carry no date
+    DataSources = { ["name"] = "account opening form", ["yearOfBirth"] = "passport" },
+    ThresholdApproval = new ThresholdApproval("BSA Officer, J. Smith", approvedAt, "Risk committee minutes, item 4"),
+    PreviousRecordHash = lastRecordHash,                                    // optional: chain records in a log
+};
+ScreeningRecord record = screener.ScreenWithRecord(request, recordOptions: options);
+string json = record.ToJson();                                              // store it with the customer file
+
+// Later: an analyst escalates, an OFAC Officer clears. Each review is chained to the record.
+json = ScreeningRecord.AddReview(json, new ScreeningReview("A. Analyst", "Analyst", "escalated", DateTimeOffset.UtcNow));
+json = ScreeningRecord.AddReview(json, new ScreeningReview("J. Smith", "OFAC Officer", "cleared", DateTimeOffset.UtcNow)
+{
+    Reason = "Date of birth 1985 differs from the listed 1970.",
+    EntryIds = { 100 },
+});
+
+bool unchanged = ScreeningRecordVerifier.Verify(json).IsValid;
 ```
 
-A small record of one screening to keep as evidence. It never changes scores: `ScreenWithRecord` returns the same matches as `Screen`.
+A record of one screening to keep as evidence. It never changes scores: `ScreenWithRecord` returns the same matches as `Screen`.
 
 | Member | Description |
 |---|---|
 | `ScreenedAtUtc`, `OfacMatchVersion` | When it ran, and the library version. |
 | `ListFingerprint`, `ListFileHashes`, `ListLoadedAtUtc`, `IncludesNonSdnLists` | Which copy of the list was used. |
-| `ListDate` | The list's date as your application knows it (download or publication date). Set it yourself; empty by default. |
+| `ListDate` | The list's date as your application knows it (download or publication date), from `ScreeningRecordOptions.ListDate`. |
 | `Options` | Every screening and scoring setting, by name (`MinScore`, `MaxResults`, `ScreenWeakAliases`, `Scoring.ExtraPartPenalty` …), as invariant text. `MinScore` and `MaxResults` include a request override. |
+| `ThresholdApproval`, `ExcludedNames` | Who approved the threshold and settings, when and where it is documented; the names or terms your organization excludes, each with its reason and approval. Both as you gave them. In the JSON, under `policy`, with `builtInExclusions`: the honorifics and legal-form words the library always drops, and whether weak aliases were screened. |
+| `DataSources` | Where each searched field came from, as you gave it (`name`, `yearOfBirth`, `country`, `email`, `phone`, `website`, `cryptoAddress`, `idNumber`). |
 | `Query` | What was searched: name, type, year of birth, country, email, phone, website, crypto address, ID number. |
-| `Matches` | Each `ScreeningRecordMatch`: entry number, listed name, type, lists, `IsOnSdnList`, programs, score (three decimals), `MatchedBy`, matched name, `NameKind`, `MatchedWeakAlias`, the conflict flags, identifier matches, the explanation and the fingerprint. |
-| `Decision`, `Reviewer`, `ReviewedAtUtc`, `Note` | Empty. The library decides nothing; your application fills these in. |
-| `Matches[i].ClearingReason` | Empty. The reviewer's reason for clearing that match, for example "date of birth differs", filled in by your application. |
+| `Matches` | Each `ScreeningRecordMatch`: entry number, listed name, type, lists, `IsOnSdnList`, programs, score (three decimals), `MatchedBy`, matched name, `NameKind`, `MatchedWeakAlias`, the conflict flags, identifier matches, `ComparedFields`, the explanation and the fingerprint. |
+| `Matches[i].ComparedFields` | Each field compared: `Field`, `Result` ("score 92.5" for the name; otherwise `matched`, `matched (same domain)`, `matched (same number ending)` or `matched (same bank)` for a partial identifier match, `agrees` (the same year or country is listed), `within tolerance (N years)` (no listed year is the same, but one is within `YearOfBirthTolerance`), `conflict`, `differs` or `not listed`), `SearchedSource` (from `DataSources`) and `ListedSource`, the OFAC file the listed value comes from, for example `SDN.CSV (primary name)`, `ALT.CSV (aka)`, `ADD.CSV (address country)` or `remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)`. |
+| `PreviousRecordHash` | The screening hash of the record before this one in your log, when given. |
+| `Rescreen` | For a record from `Rescreen` (below): the earlier record and what changed. Null otherwise. |
+| `ScreeningHash` | SHA-256 of the screening part: everything except this hash and the reviews. It seals the screening when the record is made. |
+| `Reviews` | The reviews, in order. Each has `Sequence`, `Reviewer`, `Role`, `Decision`, `Reason`, `EntryIds` (empty = the whole result), `ReviewedAtUtc`, `PreviousHash` (the screening hash for the first review, then the hash of the review before) and its own `Hash`. |
+| `RecordHash` | The hash of the latest review, or the screening hash when there is none. |
+| `AddReview(review)` | Adds a review to this record. `ScreeningRecord.AddReview(json, review)` does the same for a stored record and returns the new JSON; it refuses a record that does not verify. Both refuse a review that names an entry that is not among the matches. |
 | `ToJson(indented = true)` | The record as JSON, with camelCase names and UTC times in ISO 8601. |
+
+**Escalation and second review** are two reviews: for example an analyst with decision `escalated`, then an OFAC Officer with decision `cleared` or `blocked`. The library decides nothing: it stores the reviews your system adds.
+
+### Showing that a record was not changed: `ScreeningRecordVerifier`
+
+`ScreeningRecordVerifier.Verify(json)` checks that the record is well formed, recomputes the screening hash and every review hash, and checks that each review links to the one before it. `IsValid` is true when all of them check out; `Problems` says in plain words what did not: a changed value, a changed review, or a review removed, added or moved before the last one. `ReviewCount` and `RecordHash` give what the record holds now. `VerifyChain(jsons)` checks a log of records, oldest first: each record verifies, and each one's `previousRecordHash` is the screening hash of the record before it, so a removed or inserted record shows. No key is needed.
+
+**What the hashes alone cannot show.** Removing the *last* reviews (or all of them) leaves a chain that still verifies; only the `RecordHash` changes. `VerifyChain` links the screening parts of records, not their reviews. And anyone who can rewrite a record can also recompute its hashes, because no key is used. So after every review, store the new `RecordHash` outside the record, somewhere the people who can edit records cannot change it (a write-once store, a separate audit database, or a daily list of hashes sent to your auditor), and compare it with `Verify(json).RecordHash` when you check. A rescreen also anchors the earlier record: `Rescreen.PreviousRecordHash` is the earlier record's `RecordHash` at that time.
+
+The hashes are computed over a canonical form of the JSON: object properties in ordinal order, no whitespace, strings escaped as the record writes them (an unpaired surrogate as `\uXXXX`), numbers exactly as written, UTF-8. So a store that re-indents the JSON or reorders properties (as some databases do) keeps the record valid, while any change of a name or value inside the sealed parts is found. The reader accepts strict JSON only (RFC 8259) and refuses nesting deeper than 64 levels. A hash shows a change; it does not stop one.
+
+### Rescreening after a list update: `Rescreen`
+
+```csharp
+ScreeningRecord again = screener.Rescreen(previousJson, request);   // the same QueryHashing as before, if any
+```
+
+Screens the request again (usually after a list update) and returns a new record whose `Rescreen` says what changed since the earlier record: `PreviousScreeningHash`, `PreviousRecordHash` and `PreviousReviewCount` (the earlier record's reviews at that time), `PreviousScreenedAtUtc`, `PreviousListFingerprint`, `ListChanged`, `SameQuery` (the searched data is the same, compared as stored or as hashes), and the entry numbers in `MatchesAdded`, `MatchesRemoved`, `MatchesChanged` (the match fingerprint changed: the listed entry or the searched data changed) and `MatchesUnchanged`. The earlier record is verified first. Use it with `SanctionsListDiff.EntriesToRescreen` to find the customers to screen again.
 
 By default the record contains the searched data, so store it as you store the customer data itself.
 

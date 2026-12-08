@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using System.Text;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 
@@ -8,32 +7,70 @@ namespace OfacMatch.Screening;
 
 /// <summary>
 /// A record of one screening, to store as evidence: which copy of the list was used, the OfacMatch version and settings,
-/// when it ran, what was searched, and every potential match with its explanation and fingerprint. Get it from
-/// <see cref="SanctionsScreener.ScreenWithRecord"/> or <see cref="SanctionsScreener.CreateRecord"/>,
-/// and save <see cref="ToJson"/>.
+/// the screening policy (threshold approval, excluded names), when it ran, what was searched and where that data came
+/// from, every potential match with the fields compared and their sources, and the review history. Get it from
+/// <see cref="SanctionsScreener.ScreenWithRecord"/>, <see cref="SanctionsScreener.CreateRecord"/> or
+/// <see cref="SanctionsScreener.Rescreen"/>, and save <see cref="ToJson"/>.
 /// </summary>
 /// <remarks>
-/// The library decides nothing. <see cref="Decision"/>, <see cref="Reviewer"/>, <see cref="ReviewedAtUtc"/>,
-/// <see cref="Note"/> and each match's <see cref="ScreeningRecordMatch.ClearingReason"/> are left empty for your
-/// application to fill in. By default the record contains the searched data (name, email, ID number and so on), so store
-/// it as you store the customer data itself; with a <see cref="QueryHashing"/>, it holds hashes of those details instead.
+/// <para>
+/// The library decides nothing. Reviews (who, in what role, what decision, why, when) are added by your application
+/// with <see cref="AddReview(ScreeningReview)"/>, or with <see cref="AddReview(string, ScreeningReview, bool)"/> for a stored
+/// record.
+/// </para>
+/// <para>
+/// The record shows any later change. The screening part is sealed when the record is made
+/// (<see cref="ScreeningHash"/>), each review is chained to the one before it, and
+/// <see cref="ScreeningRecordVerifier.Verify"/> recomputes every hash. Storing the record safely, for as long as the
+/// rules require, stays with your own system.
+/// </para>
+/// <para>
+/// By default the record contains the searched data (name, email, ID number and so on), so store it as you store the
+/// customer data itself; with a <see cref="QueryHashing"/>, it holds hashes of those details instead.
+/// </para>
 /// </remarks>
 public sealed class ScreeningRecord
 {
     /// <summary>The version of this record's layout. It changes only if fields are renamed or removed.</summary>
     public const string SchemaVersion = "1";
 
-    internal ScreeningRecord(SanctionsList list, ScreeningOptions options, ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset screenedAt, QueryHashing? hashing)
+    private readonly JsonObject _screening;
+    private readonly List<ScreeningRecordReview> _reviews = new();
+
+    internal ScreeningRecord(
+        SanctionsList list,
+        ScreeningOptions options,
+        ScreeningRequest request,
+        IReadOnlyList<ScreeningMatch> matches,
+        DateTimeOffset screenedAt,
+        QueryHashing? hashing,
+        ScreeningRecordOptions? recordOptions,
+        Func<ScreeningRecord, ScreeningRecordRescreen>? rescreen = null)
     {
+        recordOptions ??= new ScreeningRecordOptions();
         ScreenedAtUtc = screenedAt.ToUniversalTime();
         OfacMatchVersion = typeof(ScreeningRecord).Assembly.GetName().Version?.ToString(3) ?? "unknown";
         ListFingerprint = list.Fingerprint;
         ListFileHashes = new SortedDictionary<string, string>(list.FileHashes.ToDictionary(h => h.Key, h => h.Value), StringComparer.Ordinal);
         ListLoadedAtUtc = list.LoadedAt.ToUniversalTime();
+        ListDate = recordOptions.ListDate?.ToUniversalTime();
         IncludesNonSdnLists = list.IncludesNonSdnLists;
         Options = DescribeOptions(options, request);
+        ThresholdApproval = recordOptions.ThresholdApproval;
+        // Copies, so a later change to the caller's objects cannot make the record differ from its sealed JSON.
+        ExcludedNames = recordOptions.ExcludedNames
+            .Select(e => new ExcludedName(e.Name, e.Reason) { ApprovedBy = e.ApprovedBy, ApprovedAtUtc = e.ApprovedAtUtc?.ToUniversalTime() })
+            .ToList();
+        ScreenWeakAliases = options.ScreenWeakAliases;
+        DataSources = new SortedDictionary<string, string>(
+            recordOptions.DataSources.Where(p => !string.IsNullOrWhiteSpace(p.Value)).ToDictionary(p => p.Key, p => p.Value),
+            StringComparer.Ordinal);
+        PreviousRecordHash = recordOptions.PreviousRecordHash;
         Query = ScreeningRecordQuery.Create(request, hashing);
-        Matches = matches.Select(m => new ScreeningRecordMatch(m, hashing)).ToList();
+        Matches = matches.Select(m => new ScreeningRecordMatch(m, hashing, DataSources, options.YearOfBirthTolerance)).ToList();
+        Rescreen = rescreen?.Invoke(this);
+        _screening = BuildScreening();
+        ScreeningHash = _screening.CanonicalHash();
     }
 
     /// <summary>When the screening ran, in UTC.</summary>
@@ -52,10 +89,10 @@ public sealed class ScreeningRecord
     public DateTimeOffset ListLoadedAtUtc { get; }
 
     /// <summary>
-    /// The date of the list, as your application knows it: when it was downloaded, or the publication date OFAC shows.
-    /// OFAC's CSV files carry no date, so set this yourself. Empty by default.
+    /// The date of the list, as your application knows it (<see cref="ScreeningRecordOptions.ListDate"/>): when it was
+    /// downloaded, or the publication date OFAC shows. OFAC's CSV files carry no date. Null when not given.
     /// </summary>
-    public DateTimeOffset? ListDate { get; set; }
+    public DateTimeOffset? ListDate { get; }
 
     /// <summary>Whether the non-SDN lists were screened too.</summary>
     public bool IncludesNonSdnLists { get; }
@@ -67,102 +104,163 @@ public sealed class ScreeningRecord
     /// </summary>
     public IReadOnlyDictionary<string, string> Options { get; }
 
+    /// <summary>Who approved the threshold and settings in use, and when; null when not given.</summary>
+    public ThresholdApproval? ThresholdApproval { get; }
+
+    /// <summary>Names or terms your organization excludes from screening or alerts, as you gave them; empty when none.</summary>
+    public IReadOnlyList<ExcludedName> ExcludedNames { get; }
+
+    /// <summary>Whether the aliases OFAC marks as weak were screened.</summary>
+    public bool ScreenWeakAliases { get; }
+
+    /// <summary>
+    /// Where each searched field came from, as your application gave it (<see cref="ScreeningRecordOptions.DataSources"/>),
+    /// for example "name" → "account opening form".
+    /// </summary>
+    public IReadOnlyDictionary<string, string> DataSources { get; }
+
+    /// <summary>The <see cref="ScreeningHash"/> of the record before this one in your log, when given; null otherwise.</summary>
+    public string? PreviousRecordHash { get; }
+
     /// <summary>What was searched.</summary>
     public ScreeningRecordQuery Query { get; }
 
     /// <summary>The potential matches returned, best first. Empty when nothing matched.</summary>
     public IReadOnlyList<ScreeningRecordMatch> Matches { get; }
 
-    /// <summary>Your decision, for example "cleared" or "escalated". Not set by the library.</summary>
-    public string? Decision { get; set; }
+    /// <summary>For a rescreening (<see cref="SanctionsScreener.Rescreen"/>): the earlier record and what changed; null otherwise.</summary>
+    public ScreeningRecordRescreen? Rescreen { get; }
 
-    /// <summary>Who reviewed the result. Not set by the library.</summary>
-    public string? Reviewer { get; set; }
+    /// <summary>
+    /// SHA-256 (lower-case hex) of the screening part of the record: everything except this hash and the reviews, in the
+    /// canonical form described in the reference. It seals the screening when the record is made.
+    /// </summary>
+    public string ScreeningHash { get; }
 
-    /// <summary>When it was reviewed. Not set by the library.</summary>
-    public DateTimeOffset? ReviewedAtUtc { get; set; }
+    /// <summary>The reviews, in the order they were added. Each is chained to the one before it.</summary>
+    public IReadOnlyList<ScreeningRecordReview> Reviews => _reviews;
 
-    /// <summary>The reviewer's reason or note. Not set by the library.</summary>
-    public string? Note { get; set; }
+    /// <summary>The hash of the latest review, or <see cref="ScreeningHash"/> when there is none. It covers the whole record.</summary>
+    public string RecordHash => _reviews.Count > 0 ? _reviews[_reviews.Count - 1].Hash : ScreeningHash;
+
+    /// <summary>
+    /// Adds a review to the record: a decision by one person in one role, for example an analyst who escalates and then
+    /// an OFAC Officer who clears. The review is chained to the record and to the review before it.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="review"/> is null.</exception>
+    /// <exception cref="ArgumentException">The review names an entry that is not among the matches.</exception>
+    public ScreeningRecordReview AddReview(ScreeningReview review)
+    {
+        Guard.NotNull(review, nameof(review));
+        var unknown = review.EntryIds.Where(id => Matches.All(m => m.EntryId != id)).ToList();
+        if (unknown.Count > 0)
+        {
+            throw new ArgumentException("The review names entries that are not among the matches: " + string.Join(", ", unknown) + ".", nameof(review));
+        }
+
+        var added = ScreeningRecordReview.Create(review, _reviews.Count + 1, RecordHash);
+        _reviews.Add(added);
+        return added;
+    }
+
+    /// <summary>
+    /// Adds a review to a stored record (<paramref name="recordJson"/>) and returns the new JSON to store. The stored
+    /// record is verified first, so a review is never added to a record that was changed.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="FormatException"><paramref name="recordJson"/> is not a screening record.</exception>
+    /// <exception cref="InvalidOperationException">The stored record does not verify.</exception>
+    /// <exception cref="ArgumentException">The review names an entry that is not among the matches.</exception>
+    public static string AddReview(string recordJson, ScreeningReview review, bool indented = true)
+    {
+        Guard.NotNull(recordJson, nameof(recordJson));
+        Guard.NotNull(review, nameof(review));
+        var check = ScreeningRecordVerifier.Verify(recordJson);
+        if (!check.IsValid)
+        {
+            throw new InvalidOperationException("The stored record does not verify, so no review was added: " + string.Join(" ", check.Problems));
+        }
+
+        var root = (JsonObject)JsonNode.Parse(recordJson);
+        var matchIds = ((JsonArray)root["matches"]!).Items.OfType<JsonObject>()
+            .Select(m => m["entryId"] is JsonValue v ? v.Text : null).ToList();
+        var unknown = review.EntryIds.Where(id => !matchIds.Contains(id.ToString(CultureInfo.InvariantCulture))).ToList();
+        if (unknown.Count > 0)
+        {
+            throw new ArgumentException("The review names entries that are not among the matches: " + string.Join(", ", unknown) + ".", nameof(review));
+        }
+
+        var reviews = (JsonArray)root["reviews"]!;
+        var added = ScreeningRecordReview.Create(review, reviews.Items.Count + 1, check.RecordHash!);
+        reviews.Items.Add(added.ToNode());
+        return root.ToJson(indented);
+    }
 
     /// <summary>The record as JSON (camelCase names, UTC times in ISO 8601), indented unless <paramref name="indented"/> is false.</summary>
     public string ToJson(bool indented = true)
     {
-        var w = new JsonWriter(indented);
-        w.BeginObject();
-        w.Property("schemaVersion", SchemaVersion);
-        w.Property("screenedAtUtc", ScreenedAtUtc);
-        w.Property("ofacMatchVersion", OfacMatchVersion);
-
-        w.Name("list");
-        w.BeginObject();
-        w.Property("fingerprint", ListFingerprint);
-        w.Name("fileHashes");
-        w.Map(ListFileHashes);
-        w.Property("loadedAtUtc", ListLoadedAtUtc);
-        w.Property("listDate", ListDate);
-        w.Property("includesNonSdnLists", IncludesNonSdnLists);
-        w.EndObject();
-
-        w.Name("options");
-        w.Map(Options);
-
-        w.Name("query");
-        w.BeginObject();
-        w.Property("hashMethod", Query.HashMethod);
-        w.Property("name", Query.Name);
-        w.Property("type", Query.Type);
-        w.Property("yearOfBirth", Query.YearOfBirth);
-        w.Property("yearOfBirthHash", Query.YearOfBirthHash);
-        w.Property("country", Query.Country);
-        w.Property("email", Query.Email);
-        w.Property("phone", Query.Phone);
-        w.Property("website", Query.Website);
-        w.Property("cryptoAddress", Query.CryptoAddress);
-        w.Property("idNumber", Query.IdNumber);
-        w.EndObject();
-
-        w.Name("matches");
-        w.BeginArray();
-        foreach (var m in Matches)
-        {
-            w.BeginObject();
-            w.Property("entryId", m.EntryId);
-            w.Property("listedName", m.ListedName);
-            w.Property("entryType", m.EntryType);
-            w.Name("lists");
-            w.Strings(m.Lists);
-            w.Property("isOnSdnList", m.IsOnSdnList);
-            w.Name("programs");
-            w.Strings(m.Programs);
-            w.Property("score", m.Score);
-            w.Property("matchedBy", m.MatchedBy);
-            w.Property("matchedName", m.MatchedName);
-            w.Property("nameKind", m.NameKind);
-            w.Property("matchedWeakAlias", m.MatchedWeakAlias);
-            w.Property("dateOfBirthConflict", m.DateOfBirthConflict);
-            w.Property("countryConflict", m.CountryConflict);
-            w.Name("identifierMatches");
-            w.Strings(m.IdentifierMatches);
-            w.Property("explanation", m.Explanation);
-            w.Property("fingerprint", m.Fingerprint);
-            w.Property("clearingReason", m.ClearingReason);
-            w.EndObject();
-        }
-
-        w.EndArray();
-
-        w.Name("review");
-        w.BeginObject();
-        w.Property("decision", Decision);
-        w.Property("reviewer", Reviewer);
-        w.Property("reviewedAtUtc", ReviewedAtUtc);
-        w.Property("note", Note);
-        w.EndObject();
-
-        w.EndObject();
-        return w.ToString();
+        var root = _screening.Without();
+        root.Add("screeningHash", ScreeningHash);
+        root.Add("reviews", new JsonArray(_reviews.Select(r => r.ToNode())));
+        return root.ToJson(indented);
     }
+
+    private JsonObject BuildScreening()
+    {
+        var root = new JsonObject()
+            .Add("schemaVersion", SchemaVersion)
+            .Add("screenedAtUtc", ScreenedAtUtc)
+            .Add("ofacMatchVersion", OfacMatchVersion)
+            .Add("previousRecordHash", PreviousRecordHash);
+
+        root.Add("list", new JsonObject()
+            .Add("fingerprint", ListFingerprint)
+            .Add("fileHashes", JsonObject.Map(ListFileHashes))
+            .Add("loadedAtUtc", ListLoadedAtUtc)
+            .Add("listDate", ListDate)
+            .Add("includesNonSdnLists", IncludesNonSdnLists));
+
+        root.Add("options", JsonObject.Map(Options));
+
+        var policy = new JsonObject();
+        policy.Add("thresholdApproval", ThresholdApproval is null
+            ? JsonValue.Null
+            : new JsonObject()
+                .Add("approvedBy", ThresholdApproval.ApprovedBy)
+                .Add("approvedAtUtc", ThresholdApproval.ApprovedAtUtc)
+                .Add("reference", ThresholdApproval.Reference));
+        policy.Add("excludedNames", new JsonArray(ExcludedNames.Select(e => (JsonNode)new JsonObject()
+            .Add("name", e.Name)
+            .Add("reason", e.Reason)
+            .Add("approvedBy", e.ApprovedBy)
+            .Add("approvedAtUtc", e.ApprovedAtUtc))));
+        policy.Add("builtInExclusions", new JsonObject()
+            .Add("honorificsRemoved", JsonArray.Strings(NameNormalizer.HonorificWords))
+            .Add("legalFormsRemovedFromCompanyNames", JsonArray.Strings(NameNormalizer.LegalFormWords))
+            .Add("weakAliasesScreened", ScreenWeakAliases));
+        root.Add("policy", policy);
+
+        root.Add("dataSources", JsonObject.Map(DataSources));
+
+        root.Add("query", QueryNode(Query));
+
+        root.Add("matches", new JsonArray(Matches.Select(m => (JsonNode)m.ToNode())));
+        root.Add("rescreen", (JsonNode?)Rescreen?.ToNode() ?? JsonValue.Null);
+        return root;
+    }
+
+    internal static JsonObject QueryNode(ScreeningRecordQuery query) => new JsonObject()
+        .Add("hashMethod", query.HashMethod)
+        .Add("name", query.Name)
+        .Add("type", query.Type)
+        .Add("yearOfBirth", query.YearOfBirth)
+        .Add("yearOfBirthHash", query.YearOfBirthHash)
+        .Add("country", query.Country)
+        .Add("email", query.Email)
+        .Add("phone", query.Phone)
+        .Add("website", query.Website)
+        .Add("cryptoAddress", query.CryptoAddress)
+        .Add("idNumber", query.IdNumber);
 
     // Every public setting, read by reflection so a new setting is recorded without changing this code.
     private static IReadOnlyDictionary<string, string> DescribeOptions(ScreeningOptions options, ScreeningRequest request)
@@ -278,7 +376,7 @@ public sealed class ScreeningRecordQuery
 /// <summary>One potential match in a <see cref="ScreeningRecord"/>.</summary>
 public sealed class ScreeningRecordMatch
 {
-    internal ScreeningRecordMatch(ScreeningMatch match, QueryHashing? hashing)
+    internal ScreeningRecordMatch(ScreeningMatch match, QueryHashing? hashing, IReadOnlyDictionary<string, string> dataSources, int yearOfBirthTolerance)
     {
         var hide = hashing is not null;
         EntryId = match.Entry.Id;
@@ -298,6 +396,7 @@ public sealed class ScreeningRecordMatch
         IdentifierMatches = match.IdentifierMatches.Select(i => i.Describe(hide)).ToList();
         Explanation = match.Explain(hide).Replace("\r\n", "\n").TrimEnd();
         Fingerprint = hashing is null ? match.Fingerprint : hashing.ProtectFingerprint(match.Fingerprint);
+        ComparedFields = ComparedField.For(match, dataSources, yearOfBirthTolerance);
     }
 
     /// <summary>OFAC's entry number.</summary>
@@ -351,192 +450,29 @@ public sealed class ScreeningRecordMatch
     /// </summary>
     public string Fingerprint { get; }
 
-    /// <summary>
-    /// The reviewer's reason for clearing this match, for example "date of birth differs". Not set by the library;
-    /// your application fills it in.
-    /// </summary>
-    public string? ClearingReason { get; set; }
-}
+    /// <summary>Each field compared for this match, with the result and where both sides came from.</summary>
+    public IReadOnlyList<ComparedField> ComparedFields { get; }
 
-// A small JSON writer, because the library has no dependencies (System.Text.Json is not part of .NET Framework).
-internal sealed class JsonWriter
-{
-    private readonly StringBuilder _b = new();
-    private readonly bool _indented;
-    private readonly Stack<bool> _first = new();
-    private bool _afterName;
-
-    public JsonWriter(bool indented) => _indented = indented;
-
-    public void BeginObject() => Begin('{');
-
-    public void EndObject() => End('}');
-
-    public void BeginArray() => Begin('[');
-
-    public void EndArray() => End(']');
-
-    public void Name(string name)
-    {
-        Separator();
-        String(name);
-        _b.Append(_indented ? ": " : ":");
-        _afterName = true;
-    }
-
-    public void Property(string name, string? value)
-    {
-        Name(name);
-        Value(value);
-    }
-
-    public void Property(string name, bool value)
-    {
-        Name(name);
-        Raw(value ? "true" : "false");
-    }
-
-    public void Property(string name, int value) => Property(name, (int?)value);
-
-    public void Property(string name, int? value)
-    {
-        Name(name);
-        Raw(value?.ToString(CultureInfo.InvariantCulture) ?? "null");
-    }
-
-    public void Property(string name, double value)
-    {
-        Name(name);
-        Raw(value.ToString("R", CultureInfo.InvariantCulture));
-    }
-
-    public void Property(string name, DateTimeOffset? value)
-    {
-        Name(name);
-        Value(value?.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
-    }
-
-    public void Strings(IEnumerable<string> values)
-    {
-        BeginArray();
-        foreach (var v in values)
-        {
-            Value(v);
-        }
-
-        EndArray();
-    }
-
-    public void Map(IReadOnlyDictionary<string, string> map)
-    {
-        BeginObject();
-        foreach (var pair in map)
-        {
-            Property(pair.Key, pair.Value);
-        }
-
-        EndObject();
-    }
-
-    public override string ToString() => _b.ToString();
-
-    private void Value(string? value)
-    {
-        if (value is null)
-        {
-            Raw("null");
-            return;
-        }
-
-        Separator();
-        String(value);
-    }
-
-    private void Raw(string text)
-    {
-        Separator();
-        _b.Append(text);
-    }
-
-    private void Begin(char open)
-    {
-        Separator();
-        _b.Append(open);
-        _first.Push(true);
-    }
-
-    private void End(char close)
-    {
-        var empty = _first.Pop();
-        if (!empty)
-        {
-            NewLine();
-        }
-
-        _b.Append(close);
-    }
-
-    // Writes the comma and line break before a value, unless it follows a property name.
-    private void Separator()
-    {
-        if (_afterName)
-        {
-            _afterName = false;
-            return;
-        }
-
-        if (_first.Count == 0)
-        {
-            return;
-        }
-
-        if (!_first.Peek())
-        {
-            _b.Append(',');
-        }
-        else
-        {
-            _first.Pop();
-            _first.Push(false);
-        }
-
-        NewLine();
-    }
-
-    private void NewLine()
-    {
-        if (_indented)
-        {
-            _b.Append('\n').Append(' ', _first.Count * 2);
-        }
-    }
-
-    private void String(string value)
-    {
-        _b.Append('"');
-        foreach (var ch in value)
-        {
-            switch (ch)
-            {
-                case '"': _b.Append("\\\""); break;
-                case '\\': _b.Append("\\\\"); break;
-                case '\n': _b.Append("\\n"); break;
-                case '\r': _b.Append("\\r"); break;
-                case '\t': _b.Append("\\t"); break;
-                default:
-                    if (ch < ' ')
-                    {
-                        _b.Append("\\u").Append(((int)ch).ToString("x4", CultureInfo.InvariantCulture));
-                    }
-                    else
-                    {
-                        _b.Append(ch);
-                    }
-
-                    break;
-            }
-        }
-
-        _b.Append('"');
-    }
+    internal JsonObject ToNode() => new JsonObject()
+        .Add("entryId", EntryId)
+        .Add("listedName", ListedName)
+        .Add("entryType", EntryType)
+        .Add("lists", JsonArray.Strings(Lists))
+        .Add("isOnSdnList", IsOnSdnList)
+        .Add("programs", JsonArray.Strings(Programs))
+        .Add("score", Score)
+        .Add("matchedBy", MatchedBy)
+        .Add("matchedName", MatchedName)
+        .Add("nameKind", NameKind)
+        .Add("matchedWeakAlias", MatchedWeakAlias)
+        .Add("dateOfBirthConflict", DateOfBirthConflict)
+        .Add("countryConflict", CountryConflict)
+        .Add("identifierMatches", JsonArray.Strings(IdentifierMatches))
+        .Add("comparedFields", new JsonArray(ComparedFields.Select(f => (JsonNode)new JsonObject()
+            .Add("field", f.Field)
+            .Add("result", f.Result)
+            .Add("searchedSource", f.SearchedSource)
+            .Add("listedSource", f.ListedSource))))
+        .Add("explanation", Explanation)
+        .Add("fingerprint", Fingerprint);
 }

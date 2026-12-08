@@ -69,8 +69,8 @@ public static class Endpoints
                 var hashing = body.HashQuery == true
                     ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
                     : null;
-                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing);
-                screening.ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc));
+                var recordOptions = new ScreeningRecordOptions { ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc)) };
+                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing, recordOptions: recordOptions);
                 using var document = JsonDocument.Parse(screening.ToJson(indented: false));
                 record = document.RootElement.Clone();
             }

@@ -1,0 +1,547 @@
+using System.Globalization;
+using OfacMatch.Data;
+
+namespace OfacMatch.Screening;
+
+/// <summary>What your application adds to a <see cref="ScreeningRecord"/> when it is made. Everything is optional.</summary>
+public sealed class ScreeningRecordOptions
+{
+    /// <summary>The date of the list as your application knows it, for example when it was downloaded.</summary>
+    public DateTimeOffset? ListDate { get; set; }
+
+    /// <summary>
+    /// Where each searched field came from, keyed by field: "name", "yearOfBirth", "country", "email", "phone",
+    /// "website", "cryptoAddress" or "idNumber". For example "name" → "account opening form", "yearOfBirth" →
+    /// "passport". Empty values are left out.
+    /// </summary>
+    public IDictionary<string, string> DataSources { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Who approved the threshold and settings in use, and when.</summary>
+    public ThresholdApproval? ThresholdApproval { get; set; }
+
+    /// <summary>Names or terms your organization excludes from screening or alerts, with the reason and approval.</summary>
+    public IList<ExcludedName> ExcludedNames { get; set; } = new List<ExcludedName>();
+
+    /// <summary>
+    /// The <see cref="ScreeningRecord.ScreeningHash"/> of the record before this one in your log, to chain records so a
+    /// removed or replaced record shows (<see cref="ScreeningRecordVerifier.VerifyChain"/>).
+    /// </summary>
+    public string? PreviousRecordHash { get; set; }
+}
+
+/// <summary>Who approved the threshold and settings in use, and when.</summary>
+public sealed class ThresholdApproval
+{
+    /// <summary>Creates an approval.</summary>
+    /// <exception cref="ArgumentException"><paramref name="approvedBy"/> is null or empty.</exception>
+    public ThresholdApproval(string approvedBy, DateTimeOffset approvedAtUtc, string? reference = null)
+    {
+        ApprovedBy = Guard.NotEmpty(approvedBy, nameof(approvedBy));
+        ApprovedAtUtc = approvedAtUtc.ToUniversalTime();
+        Reference = reference;
+    }
+
+    /// <summary>Who approved, for example "BSA Officer, J. Smith".</summary>
+    public string ApprovedBy { get; }
+
+    /// <summary>When, in UTC.</summary>
+    public DateTimeOffset ApprovedAtUtc { get; }
+
+    /// <summary>Where the approval is documented, for example "Risk committee minutes 2026-11-30, item 4".</summary>
+    public string? Reference { get; }
+}
+
+/// <summary>A name or term your organization excludes from screening or alerts.</summary>
+public sealed class ExcludedName
+{
+    /// <summary>Creates an excluded name.</summary>
+    /// <exception cref="ArgumentException"><paramref name="name"/> or <paramref name="reason"/> is null or empty.</exception>
+    public ExcludedName(string name, string reason)
+    {
+        Name = Guard.NotEmpty(name, nameof(name));
+        Reason = Guard.NotEmpty(reason, nameof(reason));
+    }
+
+    /// <summary>The name or term.</summary>
+    public string Name { get; }
+
+    /// <summary>Why it is excluded.</summary>
+    public string Reason { get; }
+
+    /// <summary>Who approved the exclusion.</summary>
+    public string? ApprovedBy { get; set; }
+
+    /// <summary>When it was approved.</summary>
+    public DateTimeOffset? ApprovedAtUtc { get; set; }
+}
+
+/// <summary>
+/// One review of a screening result, to add with <see cref="ScreeningRecord.AddReview(ScreeningReview)"/>. Escalation
+/// and second review are two reviews: for example an analyst with decision "escalated", then an OFAC Officer with
+/// decision "cleared".
+/// </summary>
+public sealed class ScreeningReview
+{
+    /// <summary>Creates a review.</summary>
+    /// <param name="reviewer">Who reviewed, for example a name or staff number.</param>
+    /// <param name="role">Their role, for example "Analyst", "BSA Officer" or "OFAC Officer".</param>
+    /// <param name="decision">The decision, for example "cleared", "escalated", "confirmed match", "blocked" or "rejected".</param>
+    /// <param name="reviewedAtUtc">When the decision was made.</param>
+    /// <exception cref="ArgumentException">A text argument is null or empty.</exception>
+    public ScreeningReview(string reviewer, string role, string decision, DateTimeOffset reviewedAtUtc)
+    {
+        Reviewer = Guard.NotEmpty(reviewer, nameof(reviewer));
+        Role = Guard.NotEmpty(role, nameof(role));
+        Decision = Guard.NotEmpty(decision, nameof(decision));
+        ReviewedAtUtc = reviewedAtUtc.ToUniversalTime();
+    }
+
+    /// <summary>Who reviewed.</summary>
+    public string Reviewer { get; }
+
+    /// <summary>Their role.</summary>
+    public string Role { get; }
+
+    /// <summary>The decision.</summary>
+    public string Decision { get; }
+
+    /// <summary>When, in UTC.</summary>
+    public DateTimeOffset ReviewedAtUtc { get; }
+
+    /// <summary>The reason, in the reviewer's own words, for example "Date of birth 1985 differs from listed 1962".</summary>
+    public string? Reason { get; set; }
+
+    /// <summary>The entry numbers this decision covers. Empty means the whole result.</summary>
+    public IList<int> EntryIds { get; set; } = new List<int>();
+}
+
+/// <summary>A review as stored in a <see cref="ScreeningRecord"/>, with its place in the chain.</summary>
+public sealed class ScreeningRecordReview
+{
+    private ScreeningRecordReview(ScreeningReview review, int sequence, string previousHash)
+    {
+        Sequence = sequence;
+        Reviewer = review.Reviewer;
+        Role = review.Role;
+        Decision = review.Decision;
+        Reason = review.Reason;
+        EntryIds = review.EntryIds.Distinct().OrderBy(i => i).ToList();
+        ReviewedAtUtc = review.ReviewedAtUtc;
+        PreviousHash = previousHash;
+        Hash = BuildNode().CanonicalHash();
+    }
+
+    /// <summary>1 for the first review, 2 for the second and so on.</summary>
+    public int Sequence { get; }
+
+    /// <summary>Who reviewed.</summary>
+    public string Reviewer { get; }
+
+    /// <summary>Their role.</summary>
+    public string Role { get; }
+
+    /// <summary>The decision.</summary>
+    public string Decision { get; }
+
+    /// <summary>The reason, in the reviewer's own words.</summary>
+    public string? Reason { get; }
+
+    /// <summary>The entry numbers this decision covers. Empty means the whole result.</summary>
+    public IReadOnlyList<int> EntryIds { get; }
+
+    /// <summary>When, in UTC.</summary>
+    public DateTimeOffset ReviewedAtUtc { get; }
+
+    /// <summary>The record's screening hash for the first review, otherwise the hash of the review before.</summary>
+    public string PreviousHash { get; }
+
+    /// <summary>SHA-256 of this review (all fields above) in canonical form.</summary>
+    public string Hash { get; }
+
+    internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash) =>
+        new(review, sequence, previousHash);
+
+    internal JsonObject ToNode() => BuildNode().Add("hash", Hash);
+
+    private JsonObject BuildNode() => new JsonObject()
+        .Add("sequence", Sequence)
+        .Add("reviewer", Reviewer)
+        .Add("role", Role)
+        .Add("decision", Decision)
+        .Add("reason", Reason)
+        .Add("entryIds", new JsonArray(EntryIds.Select(i => JsonValue.From(i))))
+        .Add("reviewedAtUtc", ReviewedAtUtc)
+        .Add("previousHash", PreviousHash);
+}
+
+/// <summary>One field compared for a match, with the result and where both sides came from.</summary>
+public sealed class ComparedField
+{
+    private ComparedField(string field, string result, string? searchedSource, string listedSource)
+    {
+        Field = field;
+        Result = result;
+        SearchedSource = searchedSource;
+        ListedSource = listedSource;
+    }
+
+    /// <summary>"name", "yearOfBirth", "country", "email", "phone", "website", "cryptoAddress" or "idNumber".</summary>
+    public string Field { get; }
+
+    /// <summary>
+    /// For the name, "score" and the score; otherwise "matched", "agrees", "conflict", "differs" or "not listed"
+    /// (the entry has no such detail on the list).
+    /// </summary>
+    public string Result { get; }
+
+    /// <summary>Where the searched value came from, as your application gave it; null when not given.</summary>
+    public string? SearchedSource { get; }
+
+    /// <summary>The OFAC file the listed value comes from, for example "ALT.CSV (a.k.a.)" or "ADD.CSV (address country)".</summary>
+    public string ListedSource { get; }
+
+    internal static IReadOnlyList<ComparedField> For(ScreeningMatch match, IReadOnlyDictionary<string, string> sources, int yearOfBirthTolerance)
+    {
+        var entry = match.Entry;
+        var request = match.Request;
+        var sdn = entry.IsOnSdnList;
+        var remarks = sdn ? "remarks in SDN.CSV and SDN_COMMENTS.CSV" : "remarks in CONS_PRIM.CSV and CONS_COMMENTS.CSV";
+        var address = sdn ? "ADD.CSV" : "CONS_ADD.CSV";
+        string? Source(string field) => sources.TryGetValue(field, out var s) ? s : null;
+        var fields = new List<ComparedField>();
+
+        var nameSource = match.MatchedWeakAlias ? remarks + " (weak alias)"
+            : match.NameKind == NameKind.Primary ? (sdn ? "SDN.CSV" : "CONS_PRIM.CSV") + " (primary name)"
+            : (sdn ? "ALT.CSV" : "CONS_ALT.CSV") + " (" + match.NameKind.ToString().ToLowerInvariant() + ")";
+        fields.Add(new ComparedField("name", "score " + Math.Round(match.Score, 3).ToString("0.###", CultureInfo.InvariantCulture), Source("name"), nameSource));
+
+        if (request.YearOfBirth is not null)
+        {
+            var result = entry.DatesOfBirth.Count == 0 ? "not listed"
+                : match.DateOfBirthConflict ? "conflict"
+                : entry.DatesOfBirth.Any(d => d.Year == request.YearOfBirth) ? "agrees"
+                : "within tolerance (" + yearOfBirthTolerance.ToString(CultureInfo.InvariantCulture) + " years)";
+            fields.Add(new ComparedField("yearOfBirth", result, Source("yearOfBirth"), remarks + " (date of birth)"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Country))
+        {
+            var result = !entry.Countries.Any() ? "not listed" : match.CountryConflict ? "conflict" : "agrees";
+            fields.Add(new ComparedField("country", result, Source("country"), address + " (address country)"));
+        }
+
+        void Identifier(string field, string? value, Func<IdentifierType, bool> isType, IEnumerable<SanctionsIdentifier> listed, Func<IdentifierType, bool>? listedType = null)
+        {
+            var isListed = listedType ?? isType;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return;
+            }
+
+            var levels = match.IdentifierMatches.Where(i => isType(i.QueryType)).Select(i => i.Level).ToList();
+            var result = levels.Contains(IdentifierMatchLevel.Exact) ? "matched"
+                : levels.Count > 0 ? "matched (" + Level(levels.Min()) + ")"
+                : listed.Any(i => isListed(i.Type)) ? "differs"
+                : "not listed";
+            fields.Add(new ComparedField(field, result, Source(field), remarks));
+        }
+
+        // An email's domain is also compared with the listed websites, so both count as listed for an email.
+        Identifier("email", request.Email, t => t == IdentifierType.Email, entry.Identifiers, t => t == IdentifierType.Email || t == IdentifierType.Website);
+        Identifier("phone", request.Phone, t => t == IdentifierType.Phone, entry.Identifiers);
+        Identifier("website", request.Website, t => t == IdentifierType.Website, entry.Identifiers);
+        Identifier("cryptoAddress", request.CryptoAddress, t => t == IdentifierType.CryptoAddress, entry.Identifiers);
+        Identifier("idNumber", request.IdNumber, t => t >= IdentifierType.IdNumber, entry.IdNumbers);
+        return fields;
+    }
+
+    private static string Level(IdentifierMatchLevel level) => level switch
+    {
+        IdentifierMatchLevel.SameDomain => "same domain",
+        IdentifierMatchLevel.SameNumberEnding => "same number ending",
+        IdentifierMatchLevel.SameBank => "same bank",
+        _ => level.ToString(),
+    };
+}
+
+/// <summary>
+/// For a rescreening (<see cref="SanctionsScreener.Rescreen"/>): the earlier record it follows, and what changed since.
+/// Matches are compared by entry number and match fingerprint.
+/// </summary>
+public sealed class ScreeningRecordRescreen
+{
+    private ScreeningRecordRescreen(JsonObject previous, string previousRecordHash, int previousReviewCount, ScreeningRecord current)
+    {
+        PreviousScreeningHash = previous.GetString("screeningHash")!;
+        PreviousRecordHash = previousRecordHash;
+        PreviousReviewCount = previousReviewCount;
+        ScreeningRecordVerifier.TryParseTime(previous.GetString("screenedAtUtc"), out var previousTime);
+        PreviousScreenedAtUtc = previousTime;
+        PreviousListFingerprint = (previous["list"] as JsonObject)?.GetString("fingerprint") ?? string.Empty;
+        ListChanged = PreviousListFingerprint != current.ListFingerprint;
+        SameQuery = previous["query"]?.ToCanonicalJson() == ScreeningRecord.QueryNode(current.Query).ToCanonicalJson();
+
+        var before = ((JsonArray)previous["matches"]!).Items.OfType<JsonObject>()
+            .ToDictionary(m => int.Parse(((JsonValue)m["entryId"]!).Text, CultureInfo.InvariantCulture), m => m.GetString("fingerprint"));
+        var now = current.Matches.ToDictionary(m => m.EntryId, m => m.Fingerprint);
+        MatchesAdded = now.Keys.Where(id => !before.ContainsKey(id)).OrderBy(i => i).ToList();
+        MatchesRemoved = before.Keys.Where(id => !now.ContainsKey(id)).OrderBy(i => i).ToList();
+        MatchesChanged = now.Where(p => before.TryGetValue(p.Key, out var f) && f != p.Value).Select(p => p.Key).OrderBy(i => i).ToList();
+        MatchesUnchanged = now.Where(p => before.TryGetValue(p.Key, out var f) && f == p.Value).Select(p => p.Key).OrderBy(i => i).ToList();
+    }
+
+    /// <summary>The <see cref="ScreeningRecord.ScreeningHash"/> of the earlier record.</summary>
+    public string PreviousScreeningHash { get; }
+
+    /// <summary>
+    /// The earlier record's <see cref="ScreeningRecord.RecordHash"/> when it was rescreened: the hash of its last
+    /// review, or its screening hash if it had none. It anchors the earlier record's reviews up to then.
+    /// </summary>
+    public string PreviousRecordHash { get; }
+
+    /// <summary>How many reviews the earlier record had when it was rescreened.</summary>
+    public int PreviousReviewCount { get; }
+
+    /// <summary>When the earlier screening ran, in UTC.</summary>
+    public DateTimeOffset PreviousScreenedAtUtc { get; }
+
+    /// <summary>The list fingerprint the earlier screening used.</summary>
+    public string PreviousListFingerprint { get; }
+
+    /// <summary>Whether the list differs from the one the earlier screening used.</summary>
+    public bool ListChanged { get; }
+
+    /// <summary>Whether the searched data is the same as in the earlier record (compared as stored, or as hashes).</summary>
+    public bool SameQuery { get; }
+
+    /// <summary>Entries that match now but did not before.</summary>
+    public IReadOnlyList<int> MatchesAdded { get; }
+
+    /// <summary>Entries that matched before but not now.</summary>
+    public IReadOnlyList<int> MatchesRemoved { get; }
+
+    /// <summary>Entries that match both times, but whose match fingerprint changed (the listed entry or the searched data changed).</summary>
+    public IReadOnlyList<int> MatchesChanged { get; }
+
+    /// <summary>Entries that match both times with the same fingerprint.</summary>
+    public IReadOnlyList<int> MatchesUnchanged { get; }
+
+    internal static ScreeningRecordRescreen Create(JsonObject previous, ScreeningRecordVerification check, ScreeningRecord current) =>
+        new(previous, check.RecordHash!, check.ReviewCount, current);
+
+    internal JsonObject ToNode()
+    {
+        static JsonArray Ids(IEnumerable<int> ids) => new(ids.Select(i => JsonValue.From(i)));
+        return new JsonObject()
+            .Add("previousScreeningHash", PreviousScreeningHash)
+            .Add("previousRecordHash", PreviousRecordHash)
+            .Add("previousReviewCount", PreviousReviewCount)
+            .Add("previousScreenedAtUtc", PreviousScreenedAtUtc)
+            .Add("previousListFingerprint", PreviousListFingerprint)
+            .Add("listChanged", ListChanged)
+            .Add("sameQuery", SameQuery)
+            .Add("matchesAdded", Ids(MatchesAdded))
+            .Add("matchesRemoved", Ids(MatchesRemoved))
+            .Add("matchesChanged", Ids(MatchesChanged))
+            .Add("matchesUnchanged", Ids(MatchesUnchanged));
+    }
+}
+
+/// <summary>The result of checking a stored screening record, or a chain of them.</summary>
+public sealed class ScreeningRecordVerification
+{
+    internal ScreeningRecordVerification(IReadOnlyList<string> problems, string? screeningHash, string? recordHash, int reviews)
+    {
+        Problems = problems;
+        ScreeningHash = screeningHash;
+        RecordHash = recordHash;
+        ReviewCount = reviews;
+    }
+
+    /// <summary>True when every hash and link checks out.</summary>
+    public bool IsValid => Problems.Count == 0;
+
+    /// <summary>What did not check out, in plain words. Empty when valid.</summary>
+    public IReadOnlyList<string> Problems { get; }
+
+    /// <summary>The screening hash stored in the (last) record.</summary>
+    public string? ScreeningHash { get; }
+
+    /// <summary>The hash of the last review, or the screening hash when there is none.</summary>
+    public string? RecordHash { get; }
+
+    /// <summary>How many reviews the (last) record has.</summary>
+    public int ReviewCount { get; }
+}
+
+/// <summary>
+/// Checks stored screening records: that the screening part and every review are unchanged since they were written,
+/// and that records chained with <see cref="ScreeningRecordOptions.PreviousRecordHash"/> link up. No key is needed.
+/// </summary>
+public static class ScreeningRecordVerifier
+{
+    /// <summary>Checks one stored record (its JSON as written by <see cref="ScreeningRecord.ToJson"/>).</summary>
+    /// <remarks>
+    /// Indentation and the order of properties may change in storage; any change of a name or value is found.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="recordJson"/> is null.</exception>
+    public static ScreeningRecordVerification Verify(string recordJson)
+    {
+        Guard.NotNull(recordJson, nameof(recordJson));
+        var problems = new List<string>();
+        JsonObject root;
+        try
+        {
+            root = JsonNode.Parse(recordJson) as JsonObject ?? throw new FormatException("The record is not a JSON object.");
+        }
+        catch (FormatException ex)
+        {
+            return new ScreeningRecordVerification(new[] { "The record is not valid JSON: " + ex.Message }, null, null, 0);
+        }
+
+        var stored = root.GetString("screeningHash");
+        if (stored is null || root["reviews"] is not JsonArray reviews || root.GetString("schemaVersion") is null)
+        {
+            return new ScreeningRecordVerification(new[] { "The record has no screening hash or reviews list, so it is not a sealed screening record." }, stored, null, 0);
+        }
+
+        // The hashes cover any content, so first check that the content is shaped like a record. Otherwise a record
+        // with recomputed hashes but odd content could make Rescreen or AddReview fail in unexpected ways.
+        var shape = ShapeProblem(root);
+        if (shape is not null)
+        {
+            return new ScreeningRecordVerification(new[] { "The record is not well formed: " + shape }, stored, null, 0);
+        }
+
+        if (root.Without("screeningHash", "reviews").CanonicalHash() != stored)
+        {
+            problems.Add("The screening part was changed after it was sealed (the screening hash does not match).");
+        }
+
+        var previous = stored;
+        for (var i = 0; i < reviews.Items.Count; i++)
+        {
+            if (reviews.Items[i] is not JsonObject review)
+            {
+                problems.Add($"Review {i + 1} is not an object.");
+                continue;
+            }
+
+            if (review["sequence"] is not JsonValue seq || seq.Text != (i + 1).ToString(CultureInfo.InvariantCulture))
+            {
+                problems.Add($"Review {i + 1} has the wrong sequence number, so a review was removed, added or moved.");
+            }
+
+            if (review.GetString("previousHash") != previous)
+            {
+                problems.Add($"Review {i + 1} does not link to the {(i == 0 ? "screening" : "review before it")}, so a review was removed, added or moved.");
+            }
+
+            var hash = review.GetString("hash");
+            if (review.Without("hash").CanonicalHash() != hash)
+            {
+                problems.Add($"Review {i + 1} was changed after it was added (its hash does not match).");
+            }
+
+            previous = hash ?? string.Empty;
+        }
+
+        return new ScreeningRecordVerification(problems, stored, previous, reviews.Items.Count);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex EntryNumber = new("^[0-9]{1,9}$");
+
+    internal static bool TryParseTime(string? text, out DateTimeOffset value) =>
+        DateTimeOffset.TryParseExact(text, "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out value);
+
+    private static string? ShapeProblem(JsonObject root)
+    {
+        if (!TryParseTime(root.GetString("screenedAtUtc"), out _))
+        {
+            return "\"screenedAtUtc\" is missing or not a UTC time.";
+        }
+
+        if (root["list"] is not JsonObject list || list.GetString("fingerprint") is null)
+        {
+            return "\"list.fingerprint\" is missing.";
+        }
+
+        if (root["query"] is not JsonObject)
+        {
+            return "\"query\" is missing.";
+        }
+
+        if (root["matches"] is not JsonArray matches)
+        {
+            return "\"matches\" is missing.";
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in matches.Items)
+        {
+            if (item is not JsonObject m || m["entryId"] is not JsonValue { Kind: JsonValueKind.Number } id
+                || !EntryNumber.IsMatch(id.Text) || m.GetString("fingerprint") is null)
+            {
+                return "a match has no entry number or fingerprint.";
+            }
+
+            if (!ids.Add(id.Text))
+            {
+                return "entry " + id.Text + " appears twice among the matches.";
+            }
+        }
+
+        foreach (var item in ((JsonArray)root["reviews"]!).Items)
+        {
+            if (item is JsonObject r && r["entryIds"] is JsonArray reviewIds
+                && reviewIds.Items.Any(i => i is not JsonValue { Kind: JsonValueKind.Number } v || !EntryNumber.IsMatch(v.Text)))
+            {
+                return "a review lists an entry number that is not a whole number.";
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Checks a log of stored records, oldest first: each record verifies, and each record's
+    /// <see cref="ScreeningRecord.PreviousRecordHash"/> is the screening hash of the record before it. A removed,
+    /// added or reordered record shows as a broken link.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="recordJsons"/> is null.</exception>
+    public static ScreeningRecordVerification VerifyChain(IEnumerable<string> recordJsons)
+    {
+        Guard.NotNull(recordJsons, nameof(recordJsons));
+        var problems = new List<string>();
+        string? previous = null;
+        ScreeningRecordVerification? last = null;
+        var n = 0;
+        foreach (var json in recordJsons)
+        {
+            n++;
+            last = Verify(json);
+            problems.AddRange(last.Problems.Select(p => $"Record {n}: {p}"));
+            if (n > 1)
+            {
+                string? link = null;
+                try
+                {
+                    link = (JsonNode.Parse(json) as JsonObject)?.GetString("previousRecordHash");
+                }
+                catch (FormatException)
+                {
+                    // Already reported by Verify.
+                }
+
+                if (link != previous)
+                {
+                    problems.Add($"Record {n} does not link to record {n - 1}, so a record was removed, added or moved.");
+                }
+            }
+
+            previous = last.ScreeningHash;
+        }
+
+        return new ScreeningRecordVerification(problems, last?.ScreeningHash, last?.RecordHash, last?.ReviewCount ?? 0);
+    }
+}

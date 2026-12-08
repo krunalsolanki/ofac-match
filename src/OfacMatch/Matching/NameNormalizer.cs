@@ -18,6 +18,12 @@ public static class NameNormalizer
         "OOO", "ZAO", "OAO", "FZE", "FZCO", "DMCC", "PTE", "PVT", "BHD", "SDN",
     };
 
+    /// <summary>The honorifics always removed from names, in ordinal order (recorded in screening records).</summary>
+    internal static IReadOnlyList<string> HonorificWords { get; } = Honorifics.OrderBy(w => w, StringComparer.Ordinal).ToList();
+
+    /// <summary>The legal-form words removed from company names, in ordinal order (recorded in screening records).</summary>
+    internal static IReadOnlyList<string> LegalFormWords { get; } = LegalSuffixes.OrderBy(w => w, StringComparer.Ordinal).ToList();
+
     /// <summary>
     /// Normalizes a name into upper-case ASCII tokens: accents removed, apostrophes dropped,
     /// other punctuation treated as spaces, and honorifics such as "Dr." removed.

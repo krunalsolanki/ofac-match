@@ -537,19 +537,49 @@ public sealed class SanctionsScreener
     /// When given, the record stores the searched details as hashes, not as plain text, and leaves the searched name
     /// parts and identifiers out of the explanations (see <see cref="QueryHashing"/>). Null keeps them as given.
     /// </param>
-    public ScreeningRecord ScreenWithRecord(ScreeningRequest request, QueryHashing? hashQuery = null) =>
-        CreateRecord(request, Screen(request), hashQuery: hashQuery);
+    /// <param name="recordOptions">What your application adds: list date, data sources, threshold approval, excluded names, previous record hash.</param>
+    public ScreeningRecord ScreenWithRecord(ScreeningRequest request, QueryHashing? hashQuery = null, ScreeningRecordOptions? recordOptions = null) =>
+        CreateRecord(request, Screen(request), hashQuery: hashQuery, recordOptions: recordOptions);
 
     /// <summary>
     /// Builds a <see cref="ScreeningRecord"/> for matches this screener returned for <paramref name="request"/>.
     /// <paramref name="screenedAt"/> defaults to now. With <paramref name="hashQuery"/>, the searched details are stored as hashes.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public ScreeningRecord CreateRecord(ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset? screenedAt = null, QueryHashing? hashQuery = null)
+    public ScreeningRecord CreateRecord(ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, DateTimeOffset? screenedAt = null, QueryHashing? hashQuery = null, ScreeningRecordOptions? recordOptions = null)
     {
         Guard.NotNull(request, nameof(request));
         Guard.NotNull(matches, nameof(matches));
-        return new ScreeningRecord(_list, _options, request, matches, screenedAt ?? DateTimeOffset.UtcNow, hashQuery);
+        return new ScreeningRecord(_list, _options, request, matches, screenedAt ?? DateTimeOffset.UtcNow, hashQuery, recordOptions);
+    }
+
+    /// <summary>
+    /// Screens <paramref name="request"/> again, for example after a list update, and returns a record that points to
+    /// the earlier record and says what changed: whether the list changed, and which matches are new, gone or changed
+    /// (<see cref="ScreeningRecord.Rescreen"/>). The earlier record is verified first. Use the same
+    /// <paramref name="hashQuery"/> key as before, so the hashes and fingerprints can be compared.
+    /// </summary>
+    /// <param name="previousRecordJson">The earlier record for the same customer, as stored.</param>
+    /// <param name="request">What to screen; usually the same data as before.</param>
+    /// <param name="hashQuery">As for <see cref="ScreenWithRecord"/>.</param>
+    /// <param name="recordOptions">As for <see cref="ScreenWithRecord"/>.</param>
+    /// <param name="screenedAt">Defaults to now.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="previousRecordJson"/> or <paramref name="request"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The earlier record does not verify.</exception>
+    public ScreeningRecord Rescreen(string previousRecordJson, ScreeningRequest request, QueryHashing? hashQuery = null, ScreeningRecordOptions? recordOptions = null, DateTimeOffset? screenedAt = null)
+    {
+        Guard.NotNull(previousRecordJson, nameof(previousRecordJson));
+        Guard.NotNull(request, nameof(request));
+        var check = ScreeningRecordVerifier.Verify(previousRecordJson);
+        if (!check.IsValid)
+        {
+            throw new InvalidOperationException("The earlier record does not verify: " + string.Join(" ", check.Problems));
+        }
+
+        var previous = (JsonObject)JsonNode.Parse(previousRecordJson);
+        return new ScreeningRecord(
+            _list, _options, request, Screen(request), screenedAt ?? DateTimeOffset.UtcNow, hashQuery, recordOptions,
+            current => ScreeningRecordRescreen.Create(previous, check, current));
     }
 
     /// <summary>Screens a name. Throws <see cref="ArgumentException"/> for a name <see cref="ScreeningRequest"/> rejects.</summary>

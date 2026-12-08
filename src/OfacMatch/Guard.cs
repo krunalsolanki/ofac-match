@@ -7,6 +7,9 @@ internal static class Guard
         where T : class =>
         value ?? throw new ArgumentNullException(paramName);
 
+    public static string NotEmpty(string? value, string paramName) =>
+        string.IsNullOrWhiteSpace(value) ? throw new ArgumentException("Value must not be null or empty.", paramName) : value!;
+
     public static double InRange(double value, double min, double max, string paramName)
     {
         // NaN fails both comparisons, so test for the valid range rather than the invalid one.

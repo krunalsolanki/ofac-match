@@ -119,8 +119,8 @@ public class RecordAndFingerprintTests
         Assert.Equal(live.Fingerprint, m.Fingerprint);
         Assert.Contains("Entry 100", m.Explanation);
 
-        Assert.Null(record.Decision);
-        Assert.Null(record.Reviewer);
+        Assert.Empty(record.Reviews);
+        Assert.Equal(record.ScreeningHash, record.RecordHash);
         Assert.Null(record.ListDate);
     }
 
@@ -144,13 +144,13 @@ public class RecordAndFingerprintTests
     public void Record_json_has_the_fields_and_the_review_left_to_the_user()
     {
         var screener = new SanctionsScreener(TestList.Load(), new ScreeningOptions { ScreenWeakAliases = true });
-        var record = screener.ScreenWithRecord(new ScreeningRequest("ETC") { Email = "a\"b@example.test" });
-        record.Decision = "cleared";
-        record.Reviewer = "Analyst 7";
-        record.Note = "Different company.\nChecked the registry.";
-        record.ListDate = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
-        Assert.All(record.Matches, m => Assert.Null(m.ClearingReason));
-        record.Matches[0].ClearingReason = "Registration number differs";
+        var options = new ScreeningRecordOptions { ListDate = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero) };
+        var record = screener.ScreenWithRecord(new ScreeningRequest("ETC") { Email = "a\"b@example.test" }, recordOptions: options);
+        record.AddReview(new ScreeningReview("Analyst 7", "Analyst", "cleared", new DateTimeOffset(2026, 12, 2, 9, 0, 0, TimeSpan.Zero))
+        {
+            Reason = "Different company.\nChecked the registry.",
+            EntryIds = { record.Matches[0].EntryId },
+        });
 
         var json = record.ToJson();
 
@@ -161,9 +161,9 @@ public class RecordAndFingerprintTests
         Assert.Contains("\"matchedWeakAlias\": true", json);
         Assert.Contains("\"nameKind\": \"Aka\"", json);
         Assert.Contains("\"decision\": \"cleared\"", json);
-        Assert.Contains("\"note\": \"Different company.\\nChecked the registry.\"", json);
-        Assert.Contains("\"reviewedAtUtc\": null", json);
-        Assert.Contains("\"clearingReason\": \"Registration number differs\"", json);
+        Assert.Contains("\"reason\": \"Different company.\\nChecked the registry.\"", json);
+        Assert.Contains("\"reviewedAtUtc\": \"2026-12-02T09:00:00.000Z\"", json);
+        Assert.Contains("\"previousHash\": \"" + record.ScreeningHash + "\"", json);
         Assert.Contains("\"phone\": null", json);
         Assert.DoesNotContain("\n", record.ToJson(indented: false));
         Assert.Equal(0, Balance(json));
