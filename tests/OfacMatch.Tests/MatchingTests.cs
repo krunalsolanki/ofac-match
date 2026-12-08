@@ -101,6 +101,18 @@ public class MatchingTests
         Assert.True(score.Score >= 85, $"score {score.Score}");
     }
 
+    [Theory]
+    [InlineData("1234", "5678")]
+    [InlineData("Иван", "Петр")]
+    public void Parts_without_latin_letters_do_not_sound_alike(string searched, string listed)
+    {
+        // Soundex gives no code for a part with no A-Z letters, and two missing codes are not a match.
+        var score = new NameScorer().Score(searched, listed);
+
+        Assert.All(score.Parts, p => Assert.False(p.SoundsAlike));
+        Assert.Equal(0, score.Score);
+    }
+
     [Fact]
     public void Scorer_does_not_let_a_shared_first_name_carry_the_score()
     {

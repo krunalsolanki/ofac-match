@@ -361,8 +361,11 @@ public sealed class NameScorer
         return group >= 0 && group == listed.Groups[l] && query.Tokens[q] != listed.Tokens[l];
     }
 
+    // A part with no A-Z letters (digits, non-Latin script) has no Soundex code; two such parts
+    // do not sound alike just because both codes are empty.
     private bool SoundsAlike(NameTokens query, int q, NameTokens listed, int l) =>
-        query.Tokens[q].Length > 1 && listed.Tokens[l].Length > 1 && query.Codes[q] == listed.Codes[l]
+        query.Tokens[q].Length > 1 && listed.Tokens[l].Length > 1
+        && query.Codes[q].Length > 0 && query.Codes[q] == listed.Codes[l]
         && !PatronymicMismatch(query, q, listed, l);
 
     private Pair[] ScorePairs(NameTokens query, NameTokens listed, TokenSimilarityCache? cache)

@@ -22,6 +22,10 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - **Defaults:** `DownloadAsync(http, …)` and `LoadFromDirectory(folder)` include the non-SDN lists (see above). Downloads now fetch eight files instead of four, and fail if CONS_PRIM.CSV cannot be downloaded. The command-line sample's `changes` command and the evaluation stay on the SDN list alone, so the SDN change history and the published test sets keep their scope. The evaluation has a new `--screen-non-sdn` option, which screens the same test sets against both lists.
 - `SanctionsEntryChange.Describe()` now names a new or removed weak alias ("New weak alias: BNC") instead of "Other details changed (title or remarks)", so the daily SDN change summaries are more exact. `NamesAdded`, `AffectsScreening` and `EntriesToRescreen` are unchanged for SDN-only lists.
 
+### Fixed
+
+- **Scores change only in one edge case.** Two name parts with no letters A–Z (digits only, or a non-Latin script such as Cyrillic) were treated as sounding alike, because Soundex gives neither of them a code and two empty codes counted as equal. Such a pair got a part score of 0.5 instead of 0 (for example "1234" against "5678", or "ИВАН" against "ПЕТР"); it now gets 0. An empty code now never sounds alike. On the development set the results are the same, line for line, as before the fix.
+
 ## [2.4.0] - 2026-12-03
 
 **Scores change.** Two new name rules are on by default. Each has a setting that gives the 2.3.0 scores back. The settings were chosen on the development set ([tuning](docs/tuning-extra-word-and-surname.md)), and the rules were then measured once on a new, third held-out test set (600 listed parties and 5,000 ordinary names never used before, SDN list of 1 Dec 2026; [results](docs/evaluation-heldout-3.md)). At threshold 85, compared with 2.3.0 on the same set: ordinary three-part names alerting **2.6% (9.9%)**, ordinary company names alerting **45.7% (61.1%)**, two-part names 35.3% (35.3%), near-miss names 42.3% (42.3%), variations found 99.9% (100.0%), harder variations found 99.6% (99.7%), nicknames found 98.5% (98.0%).
