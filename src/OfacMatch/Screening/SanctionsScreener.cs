@@ -566,10 +566,20 @@ public sealed class SanctionsScreener
     /// <param name="screenedAt">Defaults to now.</param>
     /// <exception cref="ArgumentNullException"><paramref name="previousRecordJson"/> or <paramref name="request"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The earlier record does not verify.</exception>
-    public ScreeningRecord Rescreen(string previousRecordJson, ScreeningRequest request, QueryHashing? hashQuery = null, ScreeningRecordOptions? recordOptions = null, DateTimeOffset? screenedAt = null)
+    public ScreeningRecord Rescreen(string previousRecordJson, ScreeningRequest request, QueryHashing? hashQuery = null, ScreeningRecordOptions? recordOptions = null, DateTimeOffset? screenedAt = null) =>
+        RescreenWithMatches(previousRecordJson, request, Screen(Guard.NotNull(request, nameof(request))), hashQuery, recordOptions, screenedAt);
+
+    /// <summary>
+    /// As <see cref="Rescreen(string, ScreeningRequest, QueryHashing?, ScreeningRecordOptions?, DateTimeOffset?)"/>, for
+    /// matches this screener already returned for <paramref name="request"/> (so the request is not screened twice).
+    /// </summary>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="InvalidOperationException">The earlier record does not verify.</exception>
+    public ScreeningRecord RescreenWithMatches(string previousRecordJson, ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, QueryHashing? hashQuery = null, ScreeningRecordOptions? recordOptions = null, DateTimeOffset? screenedAt = null)
     {
         Guard.NotNull(previousRecordJson, nameof(previousRecordJson));
         Guard.NotNull(request, nameof(request));
+        Guard.NotNull(matches, nameof(matches));
         var check = ScreeningRecordVerifier.Verify(previousRecordJson);
         if (!check.IsValid)
         {
@@ -578,7 +588,7 @@ public sealed class SanctionsScreener
 
         var previous = (JsonObject)JsonNode.Parse(previousRecordJson);
         return new ScreeningRecord(
-            _list, _options, request, Screen(request), screenedAt ?? DateTimeOffset.UtcNow, hashQuery, recordOptions,
+            _list, _options, request, matches, screenedAt ?? DateTimeOffset.UtcNow, hashQuery, recordOptions,
             current => ScreeningRecordRescreen.Create(previous, check, current));
     }
 

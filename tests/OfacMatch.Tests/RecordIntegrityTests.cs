@@ -373,4 +373,110 @@ public class RecordIntegrityTests
 
         Assert.Equal("J. Smith", record.ExcludedNames.Single().ApprovedBy);
     }
+
+    [Fact]
+    public void A_review_time_before_the_screening_is_refused_on_both_paths()
+    {
+        var record = DoeRecord();
+        var early = new ScreeningReview("A. Jones", "Analyst", "cleared", Screened.AddMinutes(-1));
+
+        var ex = Assert.Throws<ArgumentException>(() => record.AddReview(early));
+        Assert.StartsWith("The review time is before the screening time.", ex.Message);
+        Assert.Throws<ArgumentException>(() => ScreeningRecord.AddReview(record.ToJson(), early));
+        Assert.Empty(record.Reviews);
+
+        // The screening time itself is allowed.
+        record.AddReview(new ScreeningReview("A. Jones", "Analyst", "cleared", Screened));
+        Assert.Single(record.Reviews);
+    }
+
+    [Fact]
+    public void Each_review_keeps_when_it_was_added_apart_from_the_decision_time()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var record = DoeRecord();
+        var review = record.AddReview(Review("Analyst", "escalated", 9));
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 9, 0, 0, TimeSpan.Zero), review.ReviewedAtUtc);
+        Assert.InRange(review.RecordedAtUtc, before.AddMilliseconds(-1), after.AddMilliseconds(1));
+        Assert.Equal(TimeSpan.Zero, review.RecordedAtUtc.Offset);
+
+        // The time added is in the record and covered by the review hash.
+        var json = record.ToJson(indented: false);
+        Assert.Contains("\"recordedAtUtc\":\"", json);
+        var stamp = "\"recordedAtUtc\":\"" + review.RecordedAtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture) + "\"";
+        var changed = json.Replace(stamp, "\"recordedAtUtc\":\"2026-12-05T09:00:00.000Z\"");
+        Assert.NotEqual(json, changed);
+        Assert.Contains("Review 1 was changed", ScreeningRecordVerifier.Verify(changed).Problems.Single());
+
+        // The JSON path adds it too.
+        var again = ScreeningRecord.AddReview(json, Review("OFAC Officer", "cleared", 11));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(again, "\"recordedAtUtc\"").Count);
+        Assert.True(ScreeningRecordVerifier.Verify(again).IsValid);
+    }
+
+    [Fact]
+    public void Rescreen_with_matches_given_gives_the_same_record_as_rescreen_alone()
+    {
+        var before = DoeRecord();
+        var screener = new SanctionsScreener(TestList.Load());
+        var request = new ScreeningRequest("John Doe") { YearOfBirth = 1985, Country = "Freedonia", Email = "jd@example.test" };
+        var at = Screened.AddDays(30);
+
+        var alone = screener.Rescreen(before.ToJson(), request, screenedAt: at);
+        var given = screener.RescreenWithMatches(before.ToJson(), request, screener.Screen(request), screenedAt: at);
+
+        Assert.Equal(alone.ToJson(), given.ToJson());
+        Assert.True(given.Rescreen!.SameQuery);
+        Assert.Throws<ArgumentNullException>(() => screener.RescreenWithMatches(before.ToJson(), request, null!));
+    }
+
+    [Fact]
+    public void A_resealed_record_with_an_unknown_hash_method_does_not_verify()
+    {
+        var root = (JsonObject)JsonNode.Parse(DoeRecord(hashing: new QueryHashing()).ToJson());
+        var query = (JsonObject)root["query"]!;
+        root = root.Without("query").Add("query", query.Without("hashMethod").Add("hashMethod", "MD5"));
+        var resealed = root.Without("screeningHash").Add("screeningHash", root.Without("screeningHash", "reviews").CanonicalHash());
+
+        var check = ScreeningRecordVerifier.Verify(resealed.ToJson(true));
+
+        Assert.False(check.IsValid);
+        Assert.Contains("hashMethod", check.Problems.Single());
+    }
+
+    [Fact]
+    public void Both_review_paths_compare_times_to_the_millisecond_the_record_stores()
+    {
+        var screener = new SanctionsScreener(TestList.Load());
+        var request = new ScreeningRequest("John Doe") { YearOfBirth = 1985 };
+        var screened = Screened.AddTicks(5000); // 0.5 ms after the whole second; the JSON shows .000
+        var record = screener.CreateRecord(request, screener.Screen(request), screened);
+        var json = record.ToJson();
+
+        record.AddReview(new ScreeningReview("A", "Analyst", "cleared", Screened));
+        ScreeningRecord.AddReview(json, new ScreeningReview("A", "Analyst", "cleared", Screened));
+        Assert.Throws<ArgumentException>(() => ScreeningRecord.AddReview(json, new ScreeningReview("A", "Analyst", "cleared", Screened.AddMilliseconds(-1))));
+        Assert.Throws<ArgumentException>(() => record.AddReview(new ScreeningReview("A", "Analyst", "cleared", Screened.AddMilliseconds(-1))));
+    }
+
+    [Fact]
+    public void A_record_made_before_reviews_kept_their_added_time_still_verifies_and_takes_reviews()
+    {
+        // The format before RecordedAtUtc: a review without the field, sealed as the library then sealed it.
+        var record = DoeRecord();
+        record.AddReview(Review("Analyst", "escalated", 9));
+        var root = (JsonObject)JsonNode.Parse(record.ToJson());
+        var reviews = (JsonArray)root["reviews"]!;
+        var oldReview = ((JsonObject)reviews.Items[0]).Without("recordedAtUtc", "hash");
+        reviews.Items[0] = oldReview.Add("hash", oldReview.CanonicalHash());
+        var old = root.ToJson(true);
+        Assert.DoesNotContain("recordedAtUtc", old);
+        Assert.True(ScreeningRecordVerifier.Verify(old).IsValid);
+
+        var more = ScreeningRecord.AddReview(old, Review("OFAC Officer", "cleared", 11));
+        Assert.True(ScreeningRecordVerifier.Verify(more).IsValid);
+        Assert.Equal(2, new SanctionsScreener(TestList.Load()).Rescreen(more, new ScreeningRequest("John Doe")).Rescreen!.PreviousReviewCount);
+    }
 }

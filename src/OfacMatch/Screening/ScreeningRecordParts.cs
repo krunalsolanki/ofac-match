@@ -118,8 +118,9 @@ public sealed class ScreeningReview
 /// <summary>A review as stored in a <see cref="ScreeningRecord"/>, with its place in the chain.</summary>
 public sealed class ScreeningRecordReview
 {
-    private ScreeningRecordReview(ScreeningReview review, int sequence, string previousHash)
+    private ScreeningRecordReview(ScreeningReview review, int sequence, string previousHash, DateTimeOffset recordedAtUtc)
     {
+        RecordedAtUtc = recordedAtUtc.ToUniversalTime();
         Sequence = sequence;
         Reviewer = review.Reviewer;
         Role = review.Role;
@@ -152,14 +153,29 @@ public sealed class ScreeningRecordReview
     /// <summary>When, in UTC.</summary>
     public DateTimeOffset ReviewedAtUtc { get; }
 
+    /// <summary>
+    /// When the review was added to the record, by the clock of the system that added it (UTC). It is set by the library,
+    /// not by the caller, so a decision time given as much earlier (<see cref="ReviewedAtUtc"/>) shows.
+    /// </summary>
+    public DateTimeOffset RecordedAtUtc { get; }
+
     /// <summary>The record's screening hash for the first review, otherwise the hash of the review before.</summary>
     public string PreviousHash { get; }
 
     /// <summary>SHA-256 of this review (all fields above) in canonical form.</summary>
     public string Hash { get; }
 
-    internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash) =>
-        new(review, sequence, previousHash);
+    internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash, DateTimeOffset screenedAtUtc)
+    {
+        // Both times as the record stores them (to the millisecond), so the object and JSON paths agree.
+        static long Millis(DateTimeOffset t) => t.UtcTicks / TimeSpan.TicksPerMillisecond;
+        if (Millis(review.ReviewedAtUtc) < Millis(screenedAtUtc))
+        {
+            throw new ArgumentException("The review time is before the screening time.", nameof(review));
+        }
+
+        return new(review, sequence, previousHash, DateTimeOffset.UtcNow);
+    }
 
     internal JsonObject ToNode() => BuildNode().Add("hash", Hash);
 
@@ -171,6 +187,7 @@ public sealed class ScreeningRecordReview
         .Add("reason", Reason)
         .Add("entryIds", new JsonArray(EntryIds.Select(i => JsonValue.From(i))))
         .Add("reviewedAtUtc", ReviewedAtUtc)
+        .Add("recordedAtUtc", RecordedAtUtc)
         .Add("previousHash", PreviousHash);
 }
 
@@ -466,9 +483,19 @@ public static class ScreeningRecordVerifier
             return "\"list.fingerprint\" is missing.";
         }
 
-        if (root["query"] is not JsonObject)
+        if (root["query"] is not JsonObject query)
         {
             return "\"query\" is missing.";
+        }
+
+        // Absent or null when the query is kept as given; otherwise one of the two methods QueryHashing uses.
+        var method = query["hashMethod"];
+        var knownMethod = method is null
+            || method is JsonValue { Kind: JsonValueKind.Null }
+            || (method is JsonValue { Kind: JsonValueKind.String } && query.GetString("hashMethod") is "SHA-256" or "HMAC-SHA256");
+        if (!knownMethod)
+        {
+            return "\"query.hashMethod\" is not SHA-256 or HMAC-SHA256.";
         }
 
         if (root["matches"] is not JsonArray matches)

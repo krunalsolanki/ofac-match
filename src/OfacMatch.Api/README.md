@@ -129,17 +129,20 @@ curl -X POST http://localhost:8080/v1/records/review -H "Content-Type: applicati
   -d '{"record": <record from the last call>, "reviewer": "J. Smith", "role": "OFAC Officer", "decision": "cleared",
        "reason": "Date of birth 1985 differs from the listed 1970.", "entryIds": [100]}'
 
-# Check a stored record: {"valid": true, "problems": [], "screeningHash": "...", "recordHash": "...", "reviewCount": 2}
-curl -X POST http://localhost:8080/v1/records/verify -H "Content-Type: application/json" -d '{"record": <stored record>}'
+# Check a stored record against the recordHash kept after the last review:
+# {"valid": true, "problems": [], "screeningHash": "...", "recordHash": "...", "reviewCount": 2}
+curl -X POST http://localhost:8080/v1/records/verify -H "Content-Type: application/json" \
+  -d '{"record": <stored record>, "expectedRecordHash": "<recordHash kept outside the record>"}'
 
 # Screen the same customer again after a list update; the new record says what changed.
 curl -X POST http://localhost:8080/v1/records/rescreen -H "Content-Type: application/json" \
   -d '{"record": <stored record>, "name": "John Doe", "yearOfBirth": 1985}'
 ```
 
-- **review:** `reviewer`, `role` and `decision` are required; `reason`, `entryIds` (the matches the decision covers; empty means the whole result) and `reviewedAtUtc` (default: the server's time now) are optional. The stored record is verified first (422 if it was changed), and an entry number that is not among the matches is refused (400). The response has the new `record`, its `recordHash` and `reviewCount`.
-- **verify:** recomputes the screening hash and every review hash. The hashes use no key, so they show a change but do not prevent one. After every review, keep the returned `recordHash` outside the record, where the people who handle alerts cannot change it; that also shows a removed last review.
-- **rescreen:** takes the same fields as `/v1/screen` plus the earlier `record`, and returns the matches and a new `record` whose `rescreen` block has the earlier record's hashes, `listChanged`, `sameQuery`, and the entry numbers in `matchesAdded`, `matchesRemoved`, `matchesChanged` and `matchesUnchanged`. Send `"hashQuery": true` when the earlier record was hashed.
+- **review:** `reviewer`, `role` and `decision` are required; `reason`, `entryIds` (the matches the decision covers; empty means the whole result) and `reviewedAtUtc` are optional. `reviewedAtUtc` is when the decision was made, as an ISO 8601 time with `Z` or an offset such as `+05:30` (for example `2026-12-08T14:30:00Z`); it may not be before the screening or more than 5 minutes ahead of the server's clock, and it defaults to the server's time now (or the screening time, when the record was screened up to 5 minutes ahead of this server's clock). Each review also stores `recordedAtUtc`, the server's time when the review was added, which the caller cannot set, so a decision time given as much earlier shows. The stored record is verified first (422 if it was changed), and an entry number that is not among the matches is refused (400). The response has the new `record`, its `recordHash` and `reviewCount`.
+- **Who reviewed:** the API stores `reviewer` and `role` as given; it does not check who sent the request. An API key shows only that the caller may use the API. Send the name of the signed-in user from your own system, and keep the API behind that system.
+- **verify:** recomputes the screening hash and every review hash. The hashes use no key, so they show a change but do not prevent one. After every review, keep the returned `recordHash` outside the record, where the people who handle alerts cannot change it, and send it as `expectedRecordHash` when you verify: then an older copy of the record, one with its last review removed, or a different record is reported as not valid.
+- **rescreen:** takes the same fields as `/v1/screen` plus the earlier `record`, and returns the matches and a new `record` whose `rescreen` block has the earlier record's hashes, `listChanged`, `sameQuery`, and the entry numbers in `matchesAdded`, `matchesRemoved`, `matchesChanged` and `matchesUnchanged`. The new record hashes the searched details the same way as the earlier one, so leave out `hashQuery`. A `hashQuery` that differs from the earlier record is refused (400), as is a rescreen of a record hashed with a key (`HMAC-SHA256`) after `OFACMATCH_RECORD_KEY` was removed, or the other way round, because the two could not be compared. A changed key is not found: a record hashed with one `OFACMATCH_RECORD_KEY` and rescreened with another gives `sameQuery: false`, so keep the key as long as you keep the records.
 
 The library documents every field of the record: [reference](../../docs/reference.md#a-record-for-audit-screeningrecord).
 

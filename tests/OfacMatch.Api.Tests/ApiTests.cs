@@ -24,6 +24,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "ofacmatch-api-tests-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>The folder with the test list, to make records with the library directly.</summary>
+    public string Folder => _folder;
+
     public ApiFactory()
     {
         Directory.CreateDirectory(_folder);
@@ -39,6 +42,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public string? ApiKey { get; init; }
 
+    /// <summary>Sets OFACMATCH_RECORD_KEY (base64 of this text).</summary>
+    public string? RecordKey { get; init; }
+
     /// <summary>Leaves CONS_PRIM.CSV out of the data folder.</summary>
     public bool WithoutConsFiles { get; init; }
 
@@ -51,6 +57,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("OFACMATCH_DATA_DIR", _folder);
+        if (RecordKey is not null)
+        {
+            builder.UseSetting("OFACMATCH_RECORD_KEY", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(RecordKey)));
+        }
 
         // The non-SDN lists are loaded by default when the folder has CONS_PRIM.CSV.
         if (!WithoutConsFiles)
@@ -366,6 +376,9 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         var record = await ScreenRecordAsync();
         var entryId = record.GetProperty("matches")[0].GetProperty("entryId").GetInt32();
+        // A decision time after the screening, given with an offset (+01:00), stored in UTC.
+        var at = DateTimeOffset.UtcNow.AddMinutes(1);
+        var decided = at.ToOffset(TimeSpan.FromHours(1)).ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
 
         var first = await (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A. Jones", role = "Analyst", decision = "escalated" }))
             .Content.ReadFromJsonAsync<JsonElement>();
@@ -377,13 +390,14 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
             decision = "cleared",
             reason = "Date of birth 1985 differs from the listed 1970.",
             entryIds = new[] { entryId },
-            reviewedAtUtc = "2026-12-08T09:00:00Z",
+            reviewedAtUtc = decided,
         })).Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal(2, second.GetProperty("reviewCount").GetInt32());
         var reviews = second.GetProperty("record").GetProperty("reviews");
         Assert.Equal(first.GetProperty("recordHash").GetString(), reviews[1].GetProperty("previousHash").GetString());
-        Assert.Equal("2026-12-08T09:00:00.000Z", reviews[1].GetProperty("reviewedAtUtc").GetString());
+        Assert.Equal(at.ToString("yyyy-MM-dd'T'HH:mm:ss'.000Z'", System.Globalization.CultureInfo.InvariantCulture), reviews[1].GetProperty("reviewedAtUtc").GetString());
+        Assert.NotNull(reviews[1].GetProperty("recordedAtUtc").GetString());
         var check = OfacMatch.Screening.ScreeningRecordVerifier.Verify(second.GetProperty("record").GetRawText());
         Assert.True(check.IsValid);
         Assert.Equal(second.GetProperty("recordHash").GetString(), check.RecordHash);
@@ -425,6 +439,168 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var changed = JsonDocument.Parse(record.GetRawText().Replace("\"yearOfBirth\":1985", "\"yearOfBirth\":1970")).RootElement;
         var refused = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = changed, name = "John Doe" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+    }
+
+    private JsonElement RecordScreenedAt(DateTimeOffset screenedAt)
+    {
+        var screener = new OfacMatch.Screening.SanctionsScreener(OfacMatch.Data.SanctionsList.LoadFromDirectory(factory.Folder));
+        var request = new OfacMatch.Screening.ScreeningRequest("John Doe") { YearOfBirth = 1985 };
+        return JsonDocument.Parse(screener.CreateRecord(request, screener.Screen(request), screenedAt).ToJson()).RootElement;
+    }
+
+    [Fact]
+    public async Task ReviewWithoutATimeAllowsAServerClockSlightlyBehindTheScreening()
+    {
+        var screened = DateTimeOffset.UtcNow.AddMinutes(2);
+        var ahead = RecordScreenedAt(screened);
+
+        var response = await _client.PostAsJsonAsync("/v1/records/review", new { record = ahead, reviewer = "A", role = "Analyst", decision = "cleared" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var review = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("record").GetProperty("reviews")[0];
+        Assert.Equal(ahead.GetProperty("screenedAtUtc").GetString(), review.GetProperty("reviewedAtUtc").GetString());
+
+        // Further apart than 5 minutes: refused, with a message about the clocks rather than a field the caller did not send.
+        var far = RecordScreenedAt(DateTimeOffset.UtcNow.AddMinutes(10));
+        var refused = await _client.PostAsJsonAsync("/v1/records/review", new { record = far, reviewer = "A", role = "Analyst", decision = "cleared" });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("clock", await refused.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("Tue, 08 Dec 2026 09:00:00 +0100")]
+    [InlineData("2026-12-08 T 09:00 -05:00")]
+    [InlineData("12/08/2026 09:00:00 +01:00")]
+    public async Task ReviewRefusesATimeThatIsNotIso8601(string time)
+    {
+        var record = await ScreenRecordAsync();
+
+        var response = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", reviewedAtUtc = time });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("ISO 8601", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task ReviewAcceptsATimeJustWithinTheClockTolerance()
+    {
+        var record = await ScreenRecordAsync();
+        var soon = DateTimeOffset.UtcNow.AddMinutes(4).ToString("yyyy-MM-dd'T'HH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
+        var late = DateTimeOffset.UtcNow.AddMinutes(6).ToString("yyyy-MM-dd'T'HH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", reviewedAtUtc = soon })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", reviewedAtUtc = late })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("2026-12-08T09:00:00", "with Z or an offset")]
+    [InlineData("yesterday", "with Z or an offset")]
+    [InlineData("2026-12-08", "with Z or an offset")]
+    [InlineData("2999-01-01T00:00:00Z", "in the future")]
+    [InlineData("2020-01-01T00:00:00Z", "before the screening")]
+    public async Task ReviewRefusesATimeWithoutOffsetInTheFutureOrBeforeTheScreening(string time, string expected)
+    {
+        var record = await ScreenRecordAsync();
+
+        var response = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", reviewedAtUtc = time });
+        var text = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("reviewedAtUtc", text);
+        Assert.Contains(expected, text);
+        Assert.DoesNotContain("(Parameter", text);
+    }
+
+    [Fact]
+    public async Task ReviewErrorsDoNotShowTheParameterName()
+    {
+        var record = await ScreenRecordAsync();
+
+        var unknown = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", entryIds = new[] { 999999 } });
+        var text = await unknown.Content.ReadAsStringAsync();
+
+        Assert.Contains("999999", text);
+        Assert.DoesNotContain("(Parameter", text);
+    }
+
+    [Fact]
+    public async Task VerifyComparesTheRecordHashKeptOutsideTheRecord()
+    {
+        var record = await ScreenRecordAsync();
+        var reviewed = await (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A. Jones", role = "Analyst", decision = "escalated" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var latest = reviewed.GetProperty("recordHash").GetString();
+
+        var ok = await (await _client.PostAsJsonAsync("/v1/records/verify", new { record = reviewed.GetProperty("record"), expectedRecordHash = latest }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(ok.GetProperty("valid").GetBoolean());
+
+        // The copy from before the review verifies on its own, but not against the hash kept after the review.
+        var older = await (await _client.PostAsJsonAsync("/v1/records/verify", new { record, expectedRecordHash = latest }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(older.GetProperty("valid").GetBoolean());
+        Assert.Contains("not the one kept outside the record", older.GetProperty("problems")[0].GetString());
+
+        // Upper case matches; a blank value does not count as "not given".
+        var upper = await (await _client.PostAsJsonAsync("/v1/records/verify", new { record = reviewed.GetProperty("record"), expectedRecordHash = latest!.ToUpperInvariant() }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(upper.GetProperty("valid").GetBoolean());
+        var blank = await (await _client.PostAsJsonAsync("/v1/records/verify", new { record = reviewed.GetProperty("record"), expectedRecordHash = "  " }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(blank.GetProperty("valid").GetBoolean());
+        var tooLong = await _client.PostAsJsonAsync("/v1/records/verify", new { record = reviewed.GetProperty("record"), expectedRecordHash = new string('a', 201) });
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [Fact]
+    public async Task RescreenHashesTheQueryAsTheEarlierRecordDid()
+    {
+        var hashed = (await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1985, record = true, hashQuery = true }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("record");
+
+        // hashQuery left out: the new record is hashed like the earlier one, so the queries can be compared.
+        var again = await (await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = hashed, name = "John Doe", yearOfBirth = 1985 }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("SHA-256", again.GetProperty("record").GetProperty("query").GetProperty("hashMethod").GetString());
+        Assert.True(again.GetProperty("record").GetProperty("rescreen").GetProperty("sameQuery").GetBoolean());
+
+        // A setting that differs from the earlier record is refused, both ways.
+        var plainForHashed = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = hashed, name = "John Doe", hashQuery = false });
+        Assert.Equal(HttpStatusCode.BadRequest, plainForHashed.StatusCode);
+        Assert.Contains("hashQuery", await plainForHashed.Content.ReadAsStringAsync());
+
+        var plain = await ScreenRecordAsync();
+        var hashedForPlain = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = plain, name = "John Doe", hashQuery = true });
+        Assert.Equal(HttpStatusCode.BadRequest, hashedForPlain.StatusCode);
+
+        // A changed hash method is a changed record (422), not a setting problem.
+        var tampered = JsonDocument.Parse(hashed.GetRawText().Replace("\"hashMethod\":\"SHA-256\"", "\"hashMethod\":\"MD5\"")).RootElement;
+        Assert.NotEqual(hashed.GetRawText(), tampered.GetRawText());
+        var refused = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = tampered, name = "John Doe" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.DoesNotContain("MD5", await refused.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task RescreenOfAKeyedRecordIsRefusedWhenTheServerHasNoKeyAndTheOtherWayRound()
+    {
+        using var keyed = new ApiFactory { RecordKey = "0123456789abcdef0123456789abcdef" };
+        var keyedClient = keyed.CreateClient();
+        var withKey = (await (await keyedClient.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1985, record = true, hashQuery = true }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("record");
+        Assert.Equal("HMAC-SHA256", withKey.GetProperty("query").GetProperty("hashMethod").GetString());
+        var noKey = (await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1985, record = true, hashQuery = true }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("record");
+
+        var onPlainServer = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = withKey, name = "John Doe", yearOfBirth = 1985 });
+        Assert.Equal(HttpStatusCode.BadRequest, onPlainServer.StatusCode);
+        Assert.Contains("OFACMATCH_RECORD_KEY", await onPlainServer.Content.ReadAsStringAsync());
+
+        var onKeyedServer = await keyedClient.PostAsJsonAsync("/v1/records/rescreen", new { record = noKey, name = "John Doe", yearOfBirth = 1985 });
+        Assert.Equal(HttpStatusCode.BadRequest, onKeyedServer.StatusCode);
+
+        var same = await (await keyedClient.PostAsJsonAsync("/v1/records/rescreen", new { record = withKey, name = "John Doe", yearOfBirth = 1985 }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(same.GetProperty("record").GetProperty("rescreen").GetProperty("sameQuery").GetBoolean());
     }
 }
 

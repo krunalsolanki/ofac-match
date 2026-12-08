@@ -148,7 +148,7 @@ public sealed class ScreeningRecord
     /// an OFAC Officer who clears. The review is chained to the record and to the review before it.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="review"/> is null.</exception>
-    /// <exception cref="ArgumentException">The review names an entry that is not among the matches.</exception>
+    /// <exception cref="ArgumentException">The review names an entry that is not among the matches, or its time is before the screening.</exception>
     public ScreeningRecordReview AddReview(ScreeningReview review)
     {
         Guard.NotNull(review, nameof(review));
@@ -158,7 +158,7 @@ public sealed class ScreeningRecord
             throw new ArgumentException("The review names entries that are not among the matches: " + string.Join(", ", unknown) + ".", nameof(review));
         }
 
-        var added = ScreeningRecordReview.Create(review, _reviews.Count + 1, RecordHash);
+        var added = ScreeningRecordReview.Create(review, _reviews.Count + 1, RecordHash, ScreenedAtUtc);
         _reviews.Add(added);
         return added;
     }
@@ -170,7 +170,7 @@ public sealed class ScreeningRecord
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="FormatException"><paramref name="recordJson"/> is not a screening record.</exception>
     /// <exception cref="InvalidOperationException">The stored record does not verify.</exception>
-    /// <exception cref="ArgumentException">The review names an entry that is not among the matches.</exception>
+    /// <exception cref="ArgumentException">The review names an entry that is not among the matches, or its time is before the screening.</exception>
     public static string AddReview(string recordJson, ScreeningReview review, bool indented = true)
     {
         Guard.NotNull(recordJson, nameof(recordJson));
@@ -191,7 +191,8 @@ public sealed class ScreeningRecord
         }
 
         var reviews = (JsonArray)root["reviews"]!;
-        var added = ScreeningRecordReview.Create(review, reviews.Items.Count + 1, check.RecordHash!);
+        ScreeningRecordVerifier.TryParseTime(root.GetString("screenedAtUtc"), out var screenedAt);
+        var added = ScreeningRecordReview.Create(review, reviews.Items.Count + 1, check.RecordHash!, screenedAt);
         reviews.Items.Add(added.ToNode());
         return root.ToJson(indented);
     }

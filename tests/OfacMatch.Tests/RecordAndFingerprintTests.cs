@@ -145,7 +145,9 @@ public class RecordAndFingerprintTests
     {
         var screener = new SanctionsScreener(TestList.Load(), new ScreeningOptions { ScreenWeakAliases = true });
         var options = new ScreeningRecordOptions { ListDate = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero) };
-        var record = screener.ScreenWithRecord(new ScreeningRequest("ETC") { Email = "a\"b@example.test" }, recordOptions: options);
+        var request = new ScreeningRequest("ETC") { Email = "a\"b@example.test" };
+        var screened = new DateTimeOffset(2026, 12, 2, 8, 0, 0, TimeSpan.Zero);
+        var record = screener.CreateRecord(request, screener.Screen(request), screened, recordOptions: options);
         record.AddReview(new ScreeningReview("Analyst 7", "Analyst", "cleared", new DateTimeOffset(2026, 12, 2, 9, 0, 0, TimeSpan.Zero))
         {
             Reason = "Different company.\nChecked the registry.",

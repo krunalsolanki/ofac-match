@@ -178,9 +178,9 @@ A record of one screening to keep as evidence. It never changes scores: `ScreenW
 | `PreviousRecordHash` | The screening hash of the record before this one in your log, when given. |
 | `Rescreen` | For a record from `Rescreen` (below): the earlier record and what changed. Null otherwise. |
 | `ScreeningHash` | SHA-256 of the screening part: everything except this hash and the reviews. It seals the screening when the record is made. |
-| `Reviews` | The reviews, in order. Each has `Sequence`, `Reviewer`, `Role`, `Decision`, `Reason`, `EntryIds` (empty = the whole result), `ReviewedAtUtc`, `PreviousHash` (the screening hash for the first review, then the hash of the review before) and its own `Hash`. |
+| `Reviews` | The reviews, in order. Each has `Sequence`, `Reviewer`, `Role`, `Decision`, `Reason`, `EntryIds` (empty = the whole result), `ReviewedAtUtc` (when the decision was made, as given; it may not be before the screening), `RecordedAtUtc` (when the review was added, set by the library from the clock, so a decision time given as much earlier shows), `PreviousHash` (the screening hash for the first review, then the hash of the review before) and its own `Hash`. |
 | `RecordHash` | The hash of the latest review, or the screening hash when there is none. |
-| `AddReview(review)` | Adds a review to this record. `ScreeningRecord.AddReview(json, review)` does the same for a stored record and returns the new JSON; it refuses a record that does not verify. Both refuse a review that names an entry that is not among the matches. |
+| `AddReview(review)` | Adds a review to this record. `ScreeningRecord.AddReview(json, review)` does the same for a stored record and returns the new JSON; it refuses a record that does not verify. Both refuse a review that names an entry that is not among the matches, or whose time is before the screening. |
 | `ToJson(indented = true)` | The record as JSON, with camelCase names and UTC times in ISO 8601. |
 
 **Escalation and second review** are two reviews: for example an analyst with decision `escalated`, then an OFAC Officer with decision `cleared` or `blocked`. The library decides nothing: it stores the reviews your system adds.
@@ -197,6 +197,7 @@ The hashes are computed over a canonical form of the JSON: object properties in 
 
 ```csharp
 ScreeningRecord again = screener.Rescreen(previousJson, request);   // the same QueryHashing as before, if any
+// Or, when the matches are already found: screener.RescreenWithMatches(previousJson, request, matches, hashing)
 ```
 
 Screens the request again (usually after a list update) and returns a new record whose `Rescreen` says what changed since the earlier record: `PreviousScreeningHash`, `PreviousRecordHash` and `PreviousReviewCount` (the earlier record's reviews at that time), `PreviousScreenedAtUtc`, `PreviousListFingerprint`, `ListChanged`, `SameQuery` (the searched data is the same, compared as stored or as hashes), and the entry numbers in `MatchesAdded`, `MatchesRemoved`, `MatchesChanged` (the match fingerprint changed: the listed entry or the searched data changed) and `MatchesUnchanged`. The earlier record is verified first. Use it with `SanctionsListDiff.EntriesToRescreen` to find the customers to screen again.

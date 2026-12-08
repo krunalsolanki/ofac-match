@@ -102,8 +102,22 @@ public static class Endpoints
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = ["Give the stored screening record as a JSON object."] });
         }
 
+        if (body.ExpectedRecordHash is { Length: > 200 })
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["expectedRecordHash"] = ["expectedRecordHash is longer than 200 characters."] });
+        }
+
         var check = ScreeningRecordVerifier.Verify(record.GetRawText());
-        return Results.Ok(new VerifyResponse(check.IsValid, check.Problems, check.ScreeningHash, check.RecordHash, check.ReviewCount));
+        var problems = check.Problems.ToList();
+
+        // The record hash kept outside the record: a removed last review, or a record swapped for an older copy, shows here.
+        if (body.ExpectedRecordHash is not null && check.RecordHash is not null
+            && !string.Equals(body.ExpectedRecordHash.Trim(), check.RecordHash, StringComparison.OrdinalIgnoreCase))
+        {
+            problems.Add("The record hash is not the one kept outside the record: this is an older copy, a review was removed, or it is a different record.");
+        }
+
+        return Results.Ok(new VerifyResponse(problems.Count == 0, problems, check.ScreeningHash, check.RecordHash, check.ReviewCount));
     }
 
     internal static IResult ReviewRecord(ReviewRequest body)
@@ -135,13 +149,40 @@ public static class Endpoints
             errors["entryIds"] = [$"Give at most {MaxResultsLimit} entry numbers."];
         }
 
+        // The time of the decision: as given, or the server's time now. A time with no offset would be read as the
+        // server's local time, so it is refused; a time in the future is refused too.
+        var now = DateTimeOffset.UtcNow;
+        var reviewedAt = now;
+        if (body.ReviewedAtUtc is null)
+        {
+            // Servers' clocks can be slightly apart: when the record was screened up to 5 minutes "after" this
+            // server's time now, the review is dated at the screening time.
+            if (body.Record is { ValueKind: JsonValueKind.Object } stored
+                && stored.TryGetProperty("screenedAtUtc", out var screenedText) && screenedText.ValueKind == JsonValueKind.String
+                && DateTimeOffset.TryParse(screenedText.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var screened)
+                && screened > now && screened - now <= MaxClockSkew)
+            {
+                reviewedAt = screened;
+            }
+        }
+        else
+        {
+            if (!TryParseReviewTime(body.ReviewedAtUtc, out reviewedAt))
+            {
+                errors["reviewedAtUtc"] = ["Give reviewedAtUtc as an ISO 8601 time with Z or an offset as +hh:mm, for example 2026-12-08T14:30:00Z or 2026-12-08T20:00:00+05:30."];
+            }
+            else if (reviewedAt > now + MaxClockSkew)
+            {
+                errors["reviewedAtUtc"] = ["reviewedAtUtc is in the future."];
+            }
+        }
+
         if (errors.Count > 0)
         {
             return Results.ValidationProblem(errors);
         }
 
-        // The time of the decision: as given, or the server's time now.
-        var review = new ScreeningReview(body.Reviewer!, body.Role!, body.Decision!, body.ReviewedAtUtc ?? DateTimeOffset.UtcNow)
+        var review = new ScreeningReview(body.Reviewer!, body.Role!, body.Decision!, reviewedAt)
         {
             Reason = string.IsNullOrWhiteSpace(body.Reason) ? null : body.Reason,
         };
@@ -161,7 +202,15 @@ public static class Endpoints
         }
         catch (ArgumentException ex)
         {
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["entryIds"] = [ex.Message] });
+            if (!ex.Message.StartsWith("The review time", StringComparison.Ordinal))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["entryIds"] = [WithoutParameter(ex)] });
+            }
+
+            var message = body.ReviewedAtUtc is null
+                ? "The record was screened more than 5 minutes after this server's time now, so the server clocks are apart; give reviewedAtUtc or correct the clock."
+                : WithoutParameter(ex);
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["reviewedAtUtc"] = [message] });
         }
 
         var check = ScreeningRecordVerifier.Verify(updated);
@@ -181,25 +230,69 @@ public static class Endpoints
             return Results.ValidationProblem(errors);
         }
 
+        // The earlier record is checked first, so that a changed record is reported as changed.
+        var earlierCheck = ScreeningRecordVerifier.Verify(previous.GetRawText());
+        if (!earlierCheck.IsValid)
+        {
+            return Results.Problem("The earlier record does not verify: " + string.Join(" ", earlierCheck.Problems), statusCode: StatusCodes.Status422UnprocessableEntity, title: "The earlier record does not verify, so it was not rescreened.");
+        }
+
+        // The new record hashes the query the same way as the earlier one, so that sameQuery can compare them.
+        var earlierMethod = previous.TryGetProperty("query", out var query) && query.ValueKind == JsonValueKind.Object
+            && query.TryGetProperty("hashMethod", out var method) && method.ValueKind == JsonValueKind.String
+            ? method.GetString()
+            : null;
+        var hashQuery = body.HashQuery ?? earlierMethod is not null;
+        QueryHashing? hashing = hashQuery
+            ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
+            : null;
+        if (hashing?.Method != earlierMethod)
+        {
+            var detail = earlierMethod is null
+                ? "The earlier record has the query as given, so leave out hashQuery or send false."
+                : hashing is null
+                    ? $"The earlier record hashed the query ({earlierMethod}), so leave out hashQuery or send true."
+                    : $"The earlier record hashed the query with {earlierMethod} and this server hashes with {hashing.Method} (OFACMATCH_RECORD_KEY was set or removed since), so the two could not be compared.";
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["hashQuery"] = [detail] });
+        }
+
         return await WithListAsync(provider, ct, loaded =>
         {
-            var hashing = body.HashQuery == true
-                ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
-                : null;
+            var found = loaded.Screener.Screen(request!);
             ScreeningRecord again;
             try
             {
-                again = loaded.Screener.Rescreen(previous.GetRawText(), request!, hashing, RecordOptions(loaded));
+                again = loaded.Screener.RescreenWithMatches(previous.GetRawText(), request!, found, hashing, RecordOptions(loaded));
             }
             catch (InvalidOperationException ex)
             {
                 return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity, title: "The earlier record does not verify, so it was not rescreened.");
             }
 
-            var matches = loaded.Screener.Screen(request!).Select(ToDto).ToList();
+            var matches = found.Select(ToDto).ToList();
             return Results.Ok(new ScreenResponse(request!.Name, matches.Count, matches, request.MinScore ?? 85, ListInfo(loaded), NoticeFor(loaded), ToElement(again.ToJson(indented: false))));
         });
     }
+
+    /// <summary>How far ahead of the server's clock a review time may be, for clocks that are slightly apart.</summary>
+    private static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
+
+    // ISO 8601 with Z or an offset (+hh:mm), with or without seconds and fractions of a second.
+    private static readonly string[] ReviewTimeFormats =
+    [
+        "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
+    ];
+
+    private static bool TryParseReviewTime(string text, out DateTimeOffset value)
+    {
+        value = default;
+        var trimmed = text.Trim();
+        return trimmed.Length <= 40 && (trimmed.EndsWith('Z') || (trimmed.Length > 6 && trimmed[^6] is '+' or '-'))
+            && DateTimeOffset.TryParseExact(trimmed, ReviewTimeFormats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out value);
+    }
+
+    private static string WithoutParameter(ArgumentException ex) =>
+        ex.ParamName is null ? ex.Message : ex.Message.Replace($" (Parameter '{ex.ParamName}')", string.Empty);
 
     // ListDate is when this copy of the list was downloaded.
     private static ScreeningRecordOptions RecordOptions(ListProvider.Loaded loaded) =>
@@ -532,10 +625,16 @@ public sealed record BatchItem(
         new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber);
 }
 
-/// <summary>A stored screening record, as returned by /v1/screen with "record": true.</summary>
-public sealed record RecordRequest(JsonElement? Record);
+/// <summary>
+/// A stored screening record, as returned by /v1/screen with "record": true. ExpectedRecordHash, when given, is the
+/// record hash kept outside the record after the last review.
+/// </summary>
+public sealed record RecordRequest(JsonElement? Record, string? ExpectedRecordHash = null);
 
-/// <summary>A review to add to a stored record. ReviewedAtUtc defaults to the server's time now.</summary>
+/// <summary>
+/// A review to add to a stored record. ReviewedAtUtc is an ISO 8601 time with Z or an offset, not in the future and not
+/// before the screening; it defaults to the server's time now. The server also stores when the review was added.
+/// </summary>
 public sealed record ReviewRequest(
     JsonElement? Record,
     string? Reviewer = null,
@@ -543,7 +642,7 @@ public sealed record ReviewRequest(
     string? Decision = null,
     string? Reason = null,
     IReadOnlyList<int>? EntryIds = null,
-    DateTimeOffset? ReviewedAtUtc = null);
+    string? ReviewedAtUtc = null);
 
 /// <summary>The earlier record and the details to screen again (usually the same as before).</summary>
 public sealed record RescreenRequest(
