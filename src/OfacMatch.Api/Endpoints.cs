@@ -66,7 +66,14 @@ public static class Endpoints
     internal static async Task<IResult> Screen(ScreenRequest body, ListProvider provider, ListSettings settings, CancellationToken ct)
     {
         // Check the input before touching the list, so a bad request fails fast.
-        if (!TryBuild(body, body.MinScore, body.MaxResults ?? 10, out var request, out var errors))
+        var valid = TryBuild(body, body.MinScore, body.MaxResults ?? 10, out var request, out var errors);
+        if (body.RecordOptions is not null && body.Record != true)
+        {
+            errors["recordOptions"] = ["recordOptions is used only with \"record\": true."];
+        }
+
+        var recordOptions = BuildRecordOptions(body.RecordOptions, errors);
+        if (!valid || errors.Count > 0)
         {
             return Results.ValidationProblem(errors);
         }
@@ -84,7 +91,7 @@ public static class Endpoints
                 var hashing = body.HashQuery == true
                     ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
                     : null;
-                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing, recordOptions: RecordOptions(loaded));
+                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing, recordOptions: WithListDate(recordOptions, loaded));
                 record = ToElement(screening.ToJson(indented: false));
             }
 
@@ -225,7 +232,9 @@ public static class Endpoints
         }
 
         var screen = body.ToScreen();
-        if (!TryBuild(screen, screen.MinScore, screen.MaxResults ?? 10, out var request, out var errors))
+        var valid = TryBuild(screen, screen.MinScore, screen.MaxResults ?? 10, out var request, out var errors);
+        var recordOptions = BuildRecordOptions(body.RecordOptions, errors);
+        if (!valid || errors.Count > 0)
         {
             return Results.ValidationProblem(errors);
         }
@@ -235,6 +244,17 @@ public static class Endpoints
         if (!earlierCheck.IsValid)
         {
             return Results.Problem("The earlier record does not verify: " + string.Join(" ", earlierCheck.Problems), statusCode: StatusCodes.Status422UnprocessableEntity, title: "The earlier record does not verify, so it was not rescreened.");
+        }
+
+        // previousRecordHash chains records by their screening hash. The record hash kept after a review is a different
+        // hash, and a chain made with it would not verify later, so it is refused here.
+        if (recordOptions.PreviousRecordHash is { } chained && chained != earlierCheck.ScreeningHash
+            && string.Equals(chained, earlierCheck.RecordHash, StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["recordOptions.previousRecordHash"] = ["This is the earlier record's recordHash. previousRecordHash takes the screeningHash of the record before this one in your log."],
+            });
         }
 
         // The new record hashes the query the same way as the earlier one, so that sameQuery can compare them.
@@ -262,7 +282,7 @@ public static class Endpoints
             ScreeningRecord again;
             try
             {
-                again = loaded.Screener.RescreenWithMatches(previous.GetRawText(), request!, found, hashing, RecordOptions(loaded));
+                again = loaded.Screener.RescreenWithMatches(previous.GetRawText(), request!, found, hashing, WithListDate(recordOptions, loaded));
             }
             catch (InvalidOperationException ex)
             {
@@ -295,8 +315,159 @@ public static class Endpoints
         ex.ParamName is null ? ex.Message : ex.Message.Replace($" (Parameter '{ex.ParamName}')", string.Empty);
 
     // ListDate is when this copy of the list was downloaded.
-    private static ScreeningRecordOptions RecordOptions(ListProvider.Loaded loaded) =>
-        new() { ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc)) };
+    private static ScreeningRecordOptions WithListDate(ScreeningRecordOptions options, ListProvider.Loaded loaded)
+    {
+        options.ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc));
+        return options;
+    }
+
+    public const int MaxExcludedNames = 200;
+
+    private static readonly DateTimeOffset EarliestApproval = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The searched fields a data source can be given for, as the record names them.</summary>
+    public static readonly IReadOnlyList<string> DataSourceFields =
+        ["name", "yearOfBirth", "country", "email", "phone", "website", "cryptoAddress", "idNumber"];
+
+    private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new("^[0-9a-fA-F]{64}$");
+
+    // What the caller adds to the record: where each searched field came from, who approved the threshold, the names
+    // the organization excludes, and the screening hash of the record before this one in its log. All optional.
+    private static ScreeningRecordOptions BuildRecordOptions(RecordSettings? body, Dictionary<string, string[]> errors)
+    {
+        var options = new ScreeningRecordOptions();
+        if (body is null)
+        {
+            return options;
+        }
+
+        void Text(string field, string? value, bool required, int max)
+        {
+            if (required && string.IsNullOrWhiteSpace(value))
+            {
+                errors[field] = [$"{field} is required."];
+            }
+            else if (value is not null && value.Length > max)
+            {
+                errors[field] = [$"{field} is longer than {max} characters."];
+            }
+        }
+
+        bool Time(string field, string? value, bool required, out DateTimeOffset time)
+        {
+            time = default;
+            if (value is null)
+            {
+                if (required)
+                {
+                    errors[field] = [$"{field} is required."];
+                }
+
+                return false;
+            }
+
+            if (!TryParseReviewTime(value, out time))
+            {
+                errors[field] = [$"{field} must be an ISO 8601 time with Z or an offset, for example 2026-11-30T15:00:00Z."];
+                return false;
+            }
+
+            if (time > DateTimeOffset.UtcNow + MaxClockSkew)
+            {
+                errors[field] = [$"{field} is in the future."];
+                return false;
+            }
+
+            // An unset date is often sent as 0001-01-01; no approval in a screening record is that old.
+            if (time < EarliestApproval)
+            {
+                errors[field] = [$"{field} is before 2000, so it is probably an unset date."];
+                return false;
+            }
+
+            return true;
+        }
+
+        if (body.DataSources is { } sources)
+        {
+            foreach (var (field, source) in sources)
+            {
+                var key = $"recordOptions.dataSources.{field}";
+                if (!DataSourceFields.Contains(field, StringComparer.Ordinal))
+                {
+                    errors[key] = [$"\"{field}\" is not a searched field. Use {string.Join(", ", DataSourceFields)}."];
+                    continue;
+                }
+
+                Text(key, source, false, MaxReviewTextLength);
+                if (!string.IsNullOrWhiteSpace(source))
+                {
+                    options.DataSources[field] = source.Trim();
+                }
+            }
+        }
+
+        if (body.ThresholdApproval is { } approval)
+        {
+            var before = errors.Count;
+            Text("recordOptions.thresholdApproval.approvedBy", approval.ApprovedBy, true, MaxReviewTextLength);
+            Text("recordOptions.thresholdApproval.reference", approval.Reference, false, MaxReasonLength);
+            var hasTime = Time("recordOptions.thresholdApproval.approvedAtUtc", approval.ApprovedAtUtc, true, out var approvedAt);
+            if (hasTime && errors.Count == before)
+            {
+                options.ThresholdApproval = new ThresholdApproval(approval.ApprovedBy!.Trim(), approvedAt,
+                    string.IsNullOrWhiteSpace(approval.Reference) ? null : approval.Reference.Trim());
+            }
+        }
+
+        if (body.ExcludedNames is { } excluded)
+        {
+            if (excluded.Count > MaxExcludedNames)
+            {
+                errors["recordOptions.excludedNames"] = [$"Give at most {MaxExcludedNames} excluded names."];
+            }
+            else
+            {
+                for (var i = 0; i < excluded.Count; i++)
+                {
+                    var prefix = $"recordOptions.excludedNames[{i}]";
+                    if (excluded[i] is not { } item)
+                    {
+                        errors[prefix] = ["Give each excluded name as an object with name and reason."];
+                        continue;
+                    }
+
+                    var before = errors.Count;
+                    Text(prefix + ".name", item.Name, true, MaxReviewTextLength);
+                    Text(prefix + ".reason", item.Reason, true, MaxReasonLength);
+                    Text(prefix + ".approvedBy", item.ApprovedBy, false, MaxReviewTextLength);
+                    var hasTime = Time(prefix + ".approvedAtUtc", item.ApprovedAtUtc, false, out var approvedAt);
+                    if (errors.Count == before)
+                    {
+                        options.ExcludedNames.Add(new ExcludedName(item.Name!.Trim(), item.Reason!.Trim())
+                        {
+                            ApprovedBy = string.IsNullOrWhiteSpace(item.ApprovedBy) ? null : item.ApprovedBy.Trim(),
+                            ApprovedAtUtc = hasTime ? approvedAt : null,
+                        });
+                    }
+                }
+            }
+        }
+
+        if (body.PreviousRecordHash is { } previousHash)
+        {
+            if (!Sha256Hex.IsMatch(previousHash.Trim()))
+            {
+                errors["recordOptions.previousRecordHash"] = ["previousRecordHash must be the screeningHash of the record before this one in your log: 64 hexadecimal characters."];
+            }
+            else
+            {
+                options.PreviousRecordHash = previousHash.Trim().ToLowerInvariant();
+            }
+        }
+
+        return options;
+    }
 
     private static JsonElement ToElement(string json)
     {
@@ -603,7 +774,28 @@ public sealed record ScreenRequest(
     string? CryptoAddress = null,
     string? IdNumber = null,
     bool? Record = null,
-    bool? HashQuery = null);
+    bool? HashQuery = null,
+    RecordSettings? RecordOptions = null);
+
+/// <summary>
+/// What to add to a screening record, all optional: where each searched field came from (dataSources, for example
+/// "name": "account opening form"), who approved the threshold and when, the names or terms your organization excludes,
+/// and the screeningHash of the record before this one in your log (previousRecordHash), to chain records.
+/// </summary>
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
+public sealed record RecordSettings(
+    IReadOnlyDictionary<string, string?>? DataSources = null,
+    ThresholdApprovalRequest? ThresholdApproval = null,
+    IReadOnlyList<ExcludedNameRequest?>? ExcludedNames = null,
+    string? PreviousRecordHash = null);
+
+/// <summary>Who approved the threshold and settings in use, when (ISO 8601 with Z or an offset), and where it is documented.</summary>
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
+public sealed record ThresholdApprovalRequest(string? ApprovedBy, string? ApprovedAtUtc, string? Reference = null);
+
+/// <summary>A name or term your organization excludes from screening or alerts, why, and who approved it and when.</summary>
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
+public sealed record ExcludedNameRequest(string? Name, string? Reason, string? ApprovedBy = null, string? ApprovedAtUtc = null);
 
 /// <summary>Up to 1,000 names to screen, with shared settings.</summary>
 public sealed record BatchRequest(IReadOnlyList<BatchItem?>? Items, double? MinScore = null, int? MaxResults = null);
@@ -658,7 +850,8 @@ public sealed record RescreenRequest(
     string? Website = null,
     string? CryptoAddress = null,
     string? IdNumber = null,
-    bool? HashQuery = null)
+    bool? HashQuery = null,
+    RecordSettings? RecordOptions = null)
 {
     internal ScreenRequest ToScreen() =>
         new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber);

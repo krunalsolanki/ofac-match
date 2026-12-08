@@ -441,6 +441,126 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
     }
 
+    [Fact]
+    public async Task ScreenRecordCarriesTheExaminerSettings()
+    {
+        var first = await ScreenRecordAsync();
+        var previousHash = first.GetProperty("screeningHash").GetString()!;
+
+        var response = await _client.PostAsJsonAsync("/v1/screen", new
+        {
+            name = "John Doe",
+            yearOfBirth = 1985,
+            record = true,
+            recordOptions = new
+            {
+                dataSources = new Dictionary<string, string> { ["name"] = "account opening form", ["yearOfBirth"] = "passport" },
+                thresholdApproval = new { approvedBy = "BSA Officer, J. Smith", approvedAtUtc = "2026-11-30T15:00:00Z", reference = "Risk committee minutes, item 4" },
+                excludedNames = new[] { new { name = "Northwind Holdings", reason = "Our own company name.", approvedBy = "OFAC Officer", approvedAtUtc = "2026-11-01T09:00:00+01:00" } },
+                previousRecordHash = previousHash.ToUpperInvariant(),
+            },
+        });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var record = body.GetProperty("record");
+        Assert.Equal("account opening form", record.GetProperty("dataSources").GetProperty("name").GetString());
+        Assert.Equal("passport", record.GetProperty("dataSources").GetProperty("yearOfBirth").GetString());
+        var approval = record.GetProperty("policy").GetProperty("thresholdApproval");
+        Assert.Equal("BSA Officer, J. Smith", approval.GetProperty("approvedBy").GetString());
+        Assert.Equal("2026-11-30T15:00:00.000Z", approval.GetProperty("approvedAtUtc").GetString());
+        Assert.Equal("Risk committee minutes, item 4", approval.GetProperty("reference").GetString());
+        var excluded = record.GetProperty("policy").GetProperty("excludedNames")[0];
+        Assert.Equal("Northwind Holdings", excluded.GetProperty("name").GetString());
+        Assert.Equal("2026-11-01T08:00:00.000Z", excluded.GetProperty("approvedAtUtc").GetString());
+        Assert.Equal(previousHash, record.GetProperty("previousRecordHash").GetString());
+
+        // The source of the searched name is shown next to each name compared.
+        var name = record.GetProperty("matches")[0].GetProperty("comparedFields").EnumerateArray().Single(f => f.GetProperty("field").GetString() == "name");
+        Assert.Equal("account opening form", name.GetProperty("searchedSource").GetString());
+
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(record.GetRawText()).IsValid);
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.VerifyChain([first.GetRawText(), record.GetRawText()]).IsValid);
+    }
+
+    [Fact]
+    public async Task RecordOptionsAreChecked()
+    {
+        async Task<JsonElement> ErrorsAsync(object request)
+        {
+            var response = await _client.PostAsJsonAsync("/v1/screen", request);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        }
+
+        var withoutRecord = await ErrorsAsync(new { name = "John Doe", recordOptions = new { dataSources = new Dictionary<string, string> { ["name"] = "form" } } });
+        Assert.True(withoutRecord.TryGetProperty("recordOptions", out _));
+
+        var errors = await ErrorsAsync(new
+        {
+            name = "John Doe",
+            record = true,
+            recordOptions = new
+            {
+                dataSources = new Dictionary<string, string> { ["dateOfBirth"] = "passport" },
+                thresholdApproval = new { approvedBy = "BSA Officer", approvedAtUtc = DateTimeOffset.UtcNow.AddDays(1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") },
+                excludedNames = new object?[] { new { name = "Northwind Holdings" }, null, new { name = "X", reason = "Y", approvedAtUtc = "30/11/2026" } },
+                previousRecordHash = "not-a-hash",
+            },
+        });
+        Assert.Contains("is not a searched field", errors.GetProperty("recordOptions.dataSources.dateOfBirth")[0].GetString());
+        Assert.Contains("in the future", errors.GetProperty("recordOptions.thresholdApproval.approvedAtUtc")[0].GetString());
+        Assert.True(errors.TryGetProperty("recordOptions.excludedNames[0].reason", out _));
+        Assert.True(errors.TryGetProperty("recordOptions.excludedNames[1]", out _));
+        Assert.True(errors.TryGetProperty("recordOptions.excludedNames[2].approvedAtUtc", out _));
+        Assert.True(errors.TryGetProperty("recordOptions.previousRecordHash", out _));
+
+        var noApprover = await ErrorsAsync(new { name = "John Doe", record = true, recordOptions = new { thresholdApproval = new { approvedAtUtc = "2026-11-30T15:00:00Z" } } });
+        Assert.True(noApprover.TryGetProperty("recordOptions.thresholdApproval.approvedBy", out _));
+
+        var unset = await ErrorsAsync(new { name = "John Doe", record = true, recordOptions = new { thresholdApproval = new { approvedBy = "BSA Officer", approvedAtUtc = "0001-01-01T00:00:00Z" } } });
+        Assert.Contains("before 2000", unset.GetProperty("recordOptions.thresholdApproval.approvedAtUtc")[0].GetString());
+
+        // A misspelt option would otherwise leave part of the evidence out without notice.
+        var misspelt = await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", record = true, recordOptions = new { thresholdAproval = new { approvedBy = "BSA Officer" } } });
+        Assert.NotEqual(HttpStatusCode.OK, misspelt.StatusCode);
+    }
+
+    [Fact]
+    public async Task RescreenTakesRecordOptions()
+    {
+        var record = await ScreenRecordAsync();
+
+        var response = await _client.PostAsJsonAsync("/v1/records/rescreen", new
+        {
+            record,
+            name = "John Doe",
+            yearOfBirth = 1985,
+            recordOptions = new { dataSources = new Dictionary<string, string> { ["name"] = "customer file, updated 2026-12-01" } },
+        });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("customer file, updated 2026-12-01", body.GetProperty("record").GetProperty("dataSources").GetProperty("name").GetString());
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(body.GetProperty("record").GetRawText()).IsValid);
+
+        var bad = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record, name = "John Doe", recordOptions = new { previousRecordHash = "abc" } });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+        // The record hash kept after a review is not the screening hash that chains records.
+        var reviewed = await (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A. Jones", role = "Analyst", decision = "cleared" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var wrongHash = await _client.PostAsJsonAsync("/v1/records/rescreen", new
+        {
+            record = reviewed.GetProperty("record"),
+            name = "John Doe",
+            yearOfBirth = 1985,
+            recordOptions = new { previousRecordHash = reviewed.GetProperty("recordHash").GetString() },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongHash.StatusCode);
+        Assert.Contains("screeningHash", await wrongHash.Content.ReadAsStringAsync());
+    }
+
     private JsonElement RecordScreenedAt(DateTimeOffset screenedAt)
     {
         var screener = new OfacMatch.Screening.SanctionsScreener(OfacMatch.Data.SanctionsList.LoadFromDirectory(factory.Folder));
