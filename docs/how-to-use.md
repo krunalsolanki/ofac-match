@@ -24,7 +24,7 @@ var list = await SanctionsList.DownloadAsync(http, saveToDirectory: "ofac-data")
 Console.WriteLine($"{list.Entries.Count:N0} entries loaded");
 ```
 
-This downloads SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV from OFAC's Sanctions List Service. The files are saved only after they load, so a failed download never replaces a good copy.
+This downloads SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV, and for the non-SDN lists CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV, from OFAC's Sanctions List Service. The files are saved only after they load, so a failed download never replaces a good copy.
 
 **Load a saved copy** (no network):
 
@@ -219,7 +219,7 @@ Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and iden
 
 ## Keep a screening record for audit
 
-This is in the next release (2.5.0) and is on the main branch now.
+This is in version 2.5.0 and later.
 
 An examiner asks what was screened, against which copy of the list, with which settings, what was found, who reviewed it, what they decided and why, and whether the record was changed afterwards. A `ScreeningRecord` holds all of that in one JSON document. Making one never changes the matches or the scores.
 

@@ -2,7 +2,7 @@
 
 These steps are for an AI agent (such as Cline) setting up the OfacMatch MCP server for a user.
 
-OfacMatch screens person, company, vessel and aircraft names against the U.S. Treasury OFAC SDN sanctions list and explains each potential match. It runs locally, needs no API key or account, and the only network request it makes is downloading OFAC's public list.
+OfacMatch screens person, company, vessel and aircraft names against the U.S. Treasury OFAC sanctions lists (the SDN list and the non-SDN lists) and explains each potential match. It runs locally, needs no API key or account, and the only network request it makes is downloading OFAC's public list.
 
 ## 1. Check for the .NET 10 SDK
 

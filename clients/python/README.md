@@ -1,8 +1,8 @@
 # ofacmatch (Python)
 
-Python client for the self-hosted [OfacMatch REST API](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md): explainable OFAC SDN name screening that runs on **your own server**, so the names you screen never leave your network. Free and open source (Apache-2.0), with no dependencies outside the Python standard library.
+Python client for the self-hosted [OfacMatch REST API](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md): explainable OFAC sanctions name screening that runs on **your own server**, so the names you screen never leave your network. Free and open source (Apache-2.0), with no dependencies outside the Python standard library.
 
-> Potential matches only. A score measures how alike two names are written, not whether they are the same party. A person must review every potential match. It checks the OFAC SDN list only. Not legal advice.
+> Potential matches only. A score measures how alike two names are written, not whether they are the same party. A person must review every potential match. It checks the OFAC SDN list and, unless you turn it off, the non-SDN Consolidated Sanctions List. Not legal advice.
 
 ## 1. Start the API (once)
 
@@ -10,7 +10,7 @@ Python client for the self-hosted [OfacMatch REST API](https://github.com/krunal
 docker run -p 8080:8080 ghcr.io/krunalsolanki/ofacmatch-api
 ```
 
-It downloads the SDN list from OFAC at start-up and refreshes it daily.
+It downloads the SDN list and the non-SDN lists from OFAC at start-up and refreshes it daily.
 
 ## 2. Install the client
 

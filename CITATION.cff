@@ -3,7 +3,8 @@ message: "If you use OfacMatch in your work, please cite the paper below. To cit
 title: "OfacMatch: explainable OFAC sanctions name screening"
 abstract: >-
   OfacMatch screens person, company, vessel and aircraft names against the
-  U.S. Treasury OFAC Specially Designated Nationals (SDN) list and explains
+  U.S. Treasury OFAC sanctions lists (the Specially Designated Nationals
+  (SDN) list and the non-SDN lists) and explains
   every potential match, combining whole-name and name-part comparison
   (Jaro-Winkler similarity and Soundex) on OFAC's 0-100 scale. It flags
   date-of-birth and country conflicts, runs locally, and is evaluated on the
@@ -16,7 +17,10 @@ abstract: >-
   found (99.6% before). Version 2.4 adds two more name rules, measured once
   on a third held-out set: alerts on ordinary three-part names at 85 fall
   from 9.9% to 2.6% and on company names from 61.1% to 45.7%, while 99.6%
-  of harder variations are still found (99.7% before). It also screens
+  of harder variations are still found (99.7% before). Version 2.5 also
+  screens the non-SDN Consolidated Sanctions List by default and adds a
+  tamper-evident screening record for audit, with reviews, data sources,
+  threshold approval and rescreening. It also screens
   identifiers such as email, phone, crypto address, passport, IMO and
   SWIFT/BIC numbers. It is available as a .NET library, a self-hosted REST
   API with a Python client, a GitHub Action, an MCP server for AI
@@ -26,9 +30,9 @@ authors:
   - family-names: Solanki
     given-names: Krunal
     orcid: "https://orcid.org/0009-0008-2350-8196"
-version: 2.4.0
+version: 2.5.0
 doi: 10.5281/zenodo.23926803
-date-released: 2026-12-03
+date-released: 2026-12-08
 license: Apache-2.0
 repository-code: "https://github.com/krunalsolanki/ofac-match"
 url: "https://krunalsolanki.github.io/ofac-match/"

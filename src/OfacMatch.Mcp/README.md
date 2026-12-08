@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.krunalsolanki/ofac-match -->
 
-An [MCP](https://modelcontextprotocol.io/) server that lets AI assistants such as Claude, GitHub Copilot and other MCP clients screen names against the U.S. Treasury OFAC SDN sanctions list, using [OfacMatch](https://github.com/krunalsolanki/ofac-match).
+An [MCP](https://modelcontextprotocol.io/) server that lets AI assistants such as Claude, GitHub Copilot and other MCP clients screen names against the U.S. Treasury OFAC sanctions lists (the SDN list and the non-SDN lists), using [OfacMatch](https://github.com/krunalsolanki/ofac-match).
 
 It runs on your machine, needs no API key, and downloads the official list straight from OFAC.
 
@@ -70,7 +70,7 @@ claude mcp add ofac-match -- dnx OfacMatch.Mcp --yes
 
 Don't add this package to a project with **Manage NuGet Packages** or `dotnet add package`. It is a .NET tool that your MCP client runs, not a library, so NuGet rejects it with "has multiple package types, which is not supported". For the screening library, use the [OfacMatch](https://www.nuget.org/packages/OfacMatch) package.
 
-Pin a version with `OfacMatch.Mcp@2.4.0`.
+Pin a version with `OfacMatch.Mcp@2.5.0`.
 
 **Windows:** `dnx` is installed as `dnx.cmd`. If your client reports that it cannot find `dnx`, use `"command": "dnx.cmd"`, or `"command": "cmd"` with `"args": ["/c", "dnx", "OfacMatch.Mcp", "--yes"]`.
 
@@ -80,7 +80,7 @@ The first call downloads the list from OFAC (about 8 MB) and takes a few seconds
 
 | Environment variable | Default | Description |
 |---|---|---|
-| `OFACMATCH_DATA_DIR` | none | Folder with SDN.CSV, ALT.CSV and ADD.CSV (and optionally SDN_COMMENTS.CSV) to use offline. When set, nothing is downloaded. |
+| `OFACMATCH_DATA_DIR` | none | Folder with SDN.CSV, ALT.CSV and ADD.CSV (and optionally SDN_COMMENTS.CSV, and the CONS_*.CSV files for the non-SDN lists) to use offline. When set, nothing is downloaded. |
 | `OFACMATCH_CACHE_DIR` | `%LOCALAPPDATA%/OfacMatch/sdn` | Where downloaded files are cached. |
 | `OFACMATCH_REFRESH_HOURS` | 24 | How old the cached list may get before it is downloaded again. |
 | `OFACMATCH_NON_SDN_LISTS` | true | Whether to load OFAC's non-SDN Consolidated Sanctions List as well as the SDN list. Each match lists the OFAC lists its entry is on (`lists`). An entry on a non-SDN list only generally does not require blocking. `false` for the SDN list alone. A folder in `OFACMATCH_DATA_DIR` without `CONS_PRIM.CSV` is loaded as the SDN list alone, with a warning in the log. |

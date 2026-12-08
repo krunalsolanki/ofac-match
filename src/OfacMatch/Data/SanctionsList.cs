@@ -21,7 +21,7 @@ public sealed class SanctionsList
 
     /// <summary>
     /// User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own,
-    /// with the library version, for example "OfacMatch/2.4.0 (+https://github.com/krunalsolanki/ofac-match)".
+    /// with the library version, for example "OfacMatch/2.5.0 (+https://github.com/krunalsolanki/ofac-match)".
     /// </summary>
     public static readonly string UserAgent =
         $"OfacMatch/{typeof(SanctionsList).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"} (+https://github.com/krunalsolanki/ofac-match)";

@@ -9,7 +9,7 @@
     {
       "name": "ofac-match",
       "source": "./plugins/ofac-match",
-      "description": "Screen names against the OFAC SDN sanctions list and explain every potential match. Runs locally; names never leave your computer.",
+      "description": "Screen names against the OFAC sanctions lists (the SDN list and the non-SDN lists) and explain every potential match. Runs locally; names never leave your computer.",
       "category": "compliance",
       "tags": ["ofac", "sanctions", "screening", "compliance"]
     }

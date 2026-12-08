@@ -1,8 +1,8 @@
 # OfacMatch REST API
 
-A self-hosted HTTP service for explainable OFAC SDN name screening. You run it on your own server or laptop, so the names you screen never leave your network. It's free and open source (Apache-2.0).
+A self-hosted HTTP service for explainable OFAC sanctions name screening. You run it on your own server or laptop, so the names you screen never leave your network. It's free and open source (Apache-2.0).
 
-> Potential matches only. A score measures how alike two names are written, not whether they are the same party. A person must review every potential match. It checks the OFAC SDN list only. Not legal advice.
+> Potential matches only. A score measures how alike two names are written, not whether they are the same party. A person must review every potential match. It checks the OFAC SDN list and, unless you turn it off, the non-SDN Consolidated Sanctions List. Not legal advice.
 
 ## Run it
 
@@ -10,7 +10,7 @@ A self-hosted HTTP service for explainable OFAC SDN name screening. You run it o
 docker run -p 8080:8080 ghcr.io/krunalsolanki/ofacmatch-api
 ```
 
-At start-up it downloads the SDN list from OFAC (about 8 MB) and then checks for a newer list every hour, downloading again once the copy is 24 hours old. `GET /health` answers 503 until the list is loaded and 200 after.
+At start-up it downloads the SDN list and the non-SDN lists from OFAC (about 8 MB) and then checks for a newer list every hour, downloading again once the copy is 24 hours old. `GET /health` answers 503 until the list is loaded and 200 after.
 
 Without Docker (needs the .NET 10 SDK):
 
@@ -23,7 +23,7 @@ dotnet run --project src/OfacMatch.Api -c Release
 | Environment variable | Meaning | Default |
 |---|---|---|
 | `OFACMATCH_API_KEY` | If set, every `/v1` request needs the header `X-Api-Key: <key>`. `/health` stays open. | not set |
-| `OFACMATCH_DATA_DIR` | Folder with your own `SDN.CSV`, `ALT.CSV` and `ADD.CSV` (and `SDN_COMMENTS.CSV`, optional). Nothing is downloaded when set. | not set |
+| `OFACMATCH_DATA_DIR` | Folder with your own `SDN.CSV`, `ALT.CSV` and `ADD.CSV` (and `SDN_COMMENTS.CSV` and the `CONS_*.CSV` files for the non-SDN lists, optional). Nothing is downloaded when set. | not set |
 | `OFACMATCH_CACHE_DIR` | Where the downloaded list is kept. Mount a volume here to keep it between restarts. | `/home/app/ofacmatch` in Docker |
 | `OFACMATCH_REFRESH_HOURS` | How old the downloaded list may get before it is downloaded again. | `24` |
 | `OFACMATCH_NON_SDN_LISTS` | Whether to load OFAC's non-SDN Consolidated Sanctions List (`CONS_PRIM.CSV` and the other `CONS_*.CSV` files) as well as the SDN list. Each match says which lists its entry is on (`lists`), and `list.nonSdnLists` says whether they are loaded. An entry on a non-SDN list only generally does not require blocking. `false` for the SDN list alone. A folder in `OFACMATCH_DATA_DIR` without `CONS_PRIM.CSV` is loaded as the SDN list alone, with a warning in the log. | `true` |

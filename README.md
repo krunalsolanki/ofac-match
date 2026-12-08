@@ -57,7 +57,7 @@ It has no dependencies, runs inside your own process (names never leave your sys
 
 I measured it on the real list rather than guessing, on names it was never tuned on: at a threshold of 85 it finds all 4,235 realistic variations of listed names in a held-out test, and 99.6% of 2,160 harder ones such as a wrong first letter, a nickname or an extra middle name. It is also compared with eight standard name-matching methods. The [results](#results-on-the-real-sdn-list) below have the details, including where a simpler method does better.
 
-Version 2.4 raises fewer alerts on ordinary three-part and company names and finds more nicknames. Version 2.3 added rules for Slavic given names, patronymics and common name parts. Version 2.2 added screening by ID number (passport, national ID, vessel IMO and others) and a fingerprint of the list with every result. Version 2.1 added screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
+Version 2.5 also screens OFAC's non-SDN lists by default, marks weak aliases, and adds a screening record for audit and a fingerprint for each match. Version 2.4 raises fewer alerts on ordinary three-part and company names and finds more nicknames. Version 2.3 added rules for Slavic given names, patronymics and common name parts. Version 2.2 added screening by ID number (passport, national ID, vessel IMO and others) and a fingerprint of the list with every result. Version 2.1 added screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
 
 > OfacMatch helps you screen; it doesn't make compliance decisions and isn't legal advice. A score says how alike two names are written, not whether two records are the same person. Pick your threshold from your own risk assessment and have someone review every potential match. More in [Using OfacMatch responsibly](https://github.com/krunalsolanki/ofac-match/blob/main/docs/compliance-notes.md).
 >
@@ -121,7 +121,7 @@ Identifier match; name score 36.4 via NameParts against Primary name "YOULI TECH
 
 ### A record for the examiner
 
-This is in the next release (2.5.0) and is on the main branch now. A screening can return a record to keep as evidence: the list copy and settings used, what was searched, every match with its explanation, and the reviews (who, in what role, what they decided, why and when). Each part is sealed with a SHA-256 hash, and each review is chained to the one before it. The hashes use no key, so keep `check.RecordHash` outside the record after each review and compare it when you check: together they show a changed value, a changed decision, a removed review or an older copy of the record.
+Since version 2.5.0, a screening can return a record to keep as evidence: the list copy and settings used, what was searched, every match with its explanation, and the reviews (who, in what role, what they decided, why and when). Each part is sealed with a SHA-256 hash, and each review is chained to the one before it. The hashes use no key, so keep `check.RecordHash` outside the record after each review and compare it when you check: together they show a changed value, a changed decision, a removed review or an older copy of the record.
 
 ```csharp
 string json = screener.ScreenWithRecord(request).ToJson();
@@ -281,7 +281,7 @@ Things I'd like to work on, roughly in order:
 - [ ] Nicknames and equivalent names (Sasha, Aleksandr), from an independent source so they can be tested fairly
 - [ ] Give rare words more weight ("CUBA" should count more than "BANK"), to cut alerts on common names
 - [ ] Catch typos at the start of company endings ("LTMITED"): [issue #2](https://github.com/krunalsolanki/ofac-match/issues/2)
-- [x] OFAC's Consolidated (non-SDN) list, screened by default (in the next release, 2.5; not yet released)
+- [x] OFAC's Consolidated (non-SDN) list, screened by default (since version 2.5.0)
 - [ ] Support the Advanced XML format
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)
