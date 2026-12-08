@@ -219,7 +219,7 @@ Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and iden
 
 ## Keep a screening record for audit
 
-This is in version 2.5.0 and later.
+This is in version 2.5.0 and later. A [sample record](sample-record/README.md), with two reviews and a rescreen, shows what a record holds, and you can check it in your browser.
 
 An examiner asks what was screened, against which copy of the list, with which settings, what was found, who reviewed it, what they decided and why, and whether the record was changed afterwards. A `ScreeningRecord` holds all of that in one JSON document. Making one never changes the matches or the scores.
 

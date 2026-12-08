@@ -1,0 +1,303 @@
+{
+  "schemaVersion": "1",
+  "screenedAtUtc": "2026-12-08T17:19:00.000Z",
+  "ofacMatchVersion": "2.5.0",
+  "previousRecordHash": null,
+  "list": {
+    "fingerprint": "e2455bd76bbd5271c599a12e68d93dcb309e2531ec697d99e52833fcc5e646e6",
+    "fileHashes": {
+      "ADD.CSV": "57ea3ad5e87e8c2111dad4738244b420925ad6d41aee33675fd05b031357d5e5",
+      "ALT.CSV": "006a629ea4195a80e11a883745129fba643a85f9994a37da1ca09092cbeb9cee",
+      "CONS_ADD.CSV": "ccd31b540b0f864ff07ffbb3faab645d96db04561a5797915cf992a43fd2128a",
+      "CONS_ALT.CSV": "106ba0e33579c5d20693e414ad66a9145329f1db012a18c3bdc8f84491a32b81",
+      "CONS_COMMENTS.CSV": "90598524c9b4df9d1bda33e34036be990b761ddc376c6c4b191fe10f7a3353c3",
+      "CONS_PRIM.CSV": "4fe4f7faf8c5c329bb9f7cd5e145794aa267b21ec2ee5df82bacdd1d60a20545",
+      "SDN.CSV": "f97466c0c602c0924a403d139887fd76aa636c352ad9863f45e5823e47ad8a08",
+      "SDN_COMMENTS.CSV": "8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1"
+    },
+    "loadedAtUtc": "2026-12-08T17:59:36.717Z",
+    "listDate": "2026-12-04T00:00:00.000Z",
+    "includesNonSdnLists": true
+  },
+  "options": {
+    "MaxResults": "3",
+    "MinScore": "85",
+    "Scoring.AllowExtraSearchedParts": "true",
+    "Scoring.CommonPartCoverageWeight": "0.7",
+    "Scoring.CommonPartEntries": "35",
+    "Scoring.CommonPartWeakFloor": "0.85",
+    "Scoring.CoverageWeight": "0.05",
+    "Scoring.ExtraPartPenalty": "0.1",
+    "Scoring.MiddleExtraWordOnly": "true",
+    "Scoring.MinPartScoreForFullName": "0.7",
+    "Scoring.OtherExtraWordPenalty": "0.5",
+    "Scoring.PatronymicAware": "true",
+    "Scoring.PrefixBoostThreshold": "0.7",
+    "Scoring.RelaxGivenNameWhenSurnamesExact": "true",
+    "Scoring.RelaxedGivenNameWeight": "0.4",
+    "Scoring.RequireAllPartsForFullName": "true",
+    "Scoring.UseNameEquivalents": "true",
+    "ScreenWeakAliases": "false",
+    "YearOfBirthTolerance": "1"
+  },
+  "policy": {
+    "thresholdApproval": {
+      "approvedBy": "J. Smith, BSA Officer",
+      "approvedAtUtc": "2026-11-30T15:00:00.000Z",
+      "reference": "Risk committee minutes 2026-11-30, item 4: threshold 85, weak aliases not screened"
+    },
+    "excludedNames": [
+      {
+        "name": "EXAMPLE CREDIT UNION",
+        "reason": "Own institution's name, appears on internal transfers",
+        "approvedBy": "J. Smith, BSA Officer",
+        "approvedAtUtc": "2026-11-30T15:00:00.000Z"
+      }
+    ],
+    "builtInExclusions": {
+      "honorificsRemoved": [
+        "DR",
+        "MISS",
+        "MR",
+        "MRS",
+        "MS"
+      ],
+      "legalFormsRemovedFromCompanyNames": [
+        "AG",
+        "BHD",
+        "BV",
+        "CJSC",
+        "CO",
+        "COMPANY",
+        "CORP",
+        "CORPORATION",
+        "DMCC",
+        "FZCO",
+        "FZE",
+        "GMBH",
+        "INC",
+        "INCORPORATED",
+        "JSC",
+        "LIMITED",
+        "LLC",
+        "LLP",
+        "LP",
+        "LTD",
+        "NV",
+        "OAO",
+        "OJSC",
+        "OOO",
+        "PJSC",
+        "PLC",
+        "PTE",
+        "PVT",
+        "SA",
+        "SARL",
+        "SAS",
+        "SDN",
+        "SPA",
+        "SRL",
+        "ZAO"
+      ],
+      "weakAliasesScreened": false
+    }
+  },
+  "dataSources": {
+    "country": "Residential address, utility bill",
+    "email": "Account opening form",
+    "name": "Account opening form (online application)",
+    "yearOfBirth": "US passport, verified at onboarding"
+  },
+  "query": {
+    "hashMethod": null,
+    "name": "Carlos Martinez",
+    "type": null,
+    "yearOfBirth": 1988,
+    "yearOfBirthHash": null,
+    "country": "United States",
+    "email": "c.martinez@example.com",
+    "phone": null,
+    "website": null,
+    "cryptoAddress": null,
+    "idNumber": null
+  },
+  "matches": [
+    {
+      "entryId": 12178,
+      "listedName": "GONZALEZ MEDINA, Jaime Andres",
+      "entryType": "Individual",
+      "lists": [
+        "SDN"
+      ],
+      "isOnSdnList": true,
+      "programs": [
+        "SDNTK"
+      ],
+      "score": 98.3,
+      "matchedBy": "Name",
+      "matchedName": "MARTINEZ ALVAREZ, Carlos",
+      "nameKind": "Aka",
+      "matchedWeakAlias": false,
+      "dateOfBirthConflict": true,
+      "countryConflict": true,
+      "identifierMatches": [],
+      "comparedFields": [
+        {
+          "field": "name",
+          "result": "score 98.3",
+          "searchedSource": "Account opening form (online application)",
+          "listedSource": "ALT.CSV (aka)"
+        },
+        {
+          "field": "yearOfBirth",
+          "result": "conflict",
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)"
+        },
+        {
+          "field": "country",
+          "result": "conflict",
+          "searchedSource": "Residential address, utility bill",
+          "listedSource": "ADD.CSV (address country)"
+        },
+        {
+          "field": "email",
+          "result": "not listed",
+          "searchedSource": "Account opening form",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        }
+      ],
+      "explanation": "Score 98.3 via NameParts against Aka name \"MARTINEZ ALVAREZ, Carlos\"\n  Entry 12178: GONZALEZ MEDINA, Jaime Andres (Individual; programs: SDNTK)\n  Full-name score 93.0; name-parts score 98.3\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1975-04-27\n  Country conflict: listed Mexico, Colombia",
+      "fingerprint": "fd3c7db9ad5c160b13259ec492bf2a1180f3ba39914e4d7f63c31e8171904b88"
+    },
+    {
+      "entryId": 9392,
+      "listedName": "MARTINEZ CASAS, Carlos Mario",
+      "entryType": "Individual",
+      "lists": [
+        "SDN"
+      ],
+      "isOnSdnList": true,
+      "programs": [
+        "SDNTK"
+      ],
+      "score": 97.9,
+      "matchedBy": "Name",
+      "matchedName": "MARTINEZ CASAS, Carlos Mario",
+      "nameKind": "Primary",
+      "matchedWeakAlias": false,
+      "dateOfBirthConflict": true,
+      "countryConflict": true,
+      "identifierMatches": [],
+      "comparedFields": [
+        {
+          "field": "name",
+          "result": "score 97.9",
+          "searchedSource": "Account opening form (online application)",
+          "listedSource": "SDN.CSV (primary name)"
+        },
+        {
+          "field": "yearOfBirth",
+          "result": "conflict",
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)"
+        },
+        {
+          "field": "country",
+          "result": "conflict",
+          "searchedSource": "Residential address, utility bill",
+          "listedSource": "ADD.CSV (address country)"
+        },
+        {
+          "field": "email",
+          "result": "not listed",
+          "searchedSource": "Account opening form",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        }
+      ],
+      "explanation": "Score 97.9 via NameParts against Primary name \"MARTINEZ CASAS, Carlos Mario\"\n  Entry 9392: MARTINEZ CASAS, Carlos Mario (Individual; programs: SDNTK)\n  Full-name score 89.8; name-parts score 97.9\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1969-04-23\n  Country conflict: listed Mexico",
+      "fingerprint": "2aa6aa13273daa551c31775f434d586268e4d8e1cfc86892c8a88ac4f0a2df7c"
+    },
+    {
+      "entryId": 58254,
+      "listedName": "MARTINEZ ARMENTA, Carlos Javier",
+      "entryType": "Individual",
+      "lists": [
+        "SDN"
+      ],
+      "isOnSdnList": true,
+      "programs": [
+        "SDGT",
+        "TCO"
+      ],
+      "score": 97.6,
+      "matchedBy": "Name",
+      "matchedName": "MARTINEZ ARMENTA, Carlos Javier",
+      "nameKind": "Primary",
+      "matchedWeakAlias": false,
+      "dateOfBirthConflict": true,
+      "countryConflict": true,
+      "identifierMatches": [],
+      "comparedFields": [
+        {
+          "field": "name",
+          "result": "score 97.6",
+          "searchedSource": "Account opening form (online application)",
+          "listedSource": "SDN.CSV (primary name)"
+        },
+        {
+          "field": "yearOfBirth",
+          "result": "conflict",
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)"
+        },
+        {
+          "field": "country",
+          "result": "conflict",
+          "searchedSource": "Residential address, utility bill",
+          "listedSource": "ADD.CSV (address country)"
+        },
+        {
+          "field": "email",
+          "result": "not listed",
+          "searchedSource": "Account opening form",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        }
+      ],
+      "explanation": "Score 97.6 via NameParts against Primary name \"MARTINEZ ARMENTA, Carlos Javier\"\n  Entry 58254: MARTINEZ ARMENTA, Carlos Javier (Individual; programs: SDGT, TCO)\n  Full-name score 85.3; name-parts score 97.6\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1991-03-31\n  Country conflict: listed Mexico\n  Linked to: TREN DE ARAGUA",
+      "fingerprint": "1017cb006a58cc724efbd65293cc891bb01ea76ab2b668f3f116261ee5f4e01f"
+    }
+  ],
+  "rescreen": null,
+  "screeningHash": "b642c613dc7279e12abd865c3c3be8250d246dbc34b1dbe89a8bf9a13a6f9cf6",
+  "reviews": [
+    {
+      "sequence": 1,
+      "reviewer": "A. Jones",
+      "role": "Analyst",
+      "decision": "escalated",
+      "reason": "Three potential matches scored 97.6 to 98.3. The year of birth and country differ for all three, but the name scores are high, so the result was passed to the OFAC Officer for a second review.",
+      "entryIds": [],
+      "reviewedAtUtc": "2026-12-08T17:31:00.000Z",
+      "recordedAtUtc": "2026-12-08T17:59:43.197Z",
+      "previousHash": "b642c613dc7279e12abd865c3c3be8250d246dbc34b1dbe89a8bf9a13a6f9cf6",
+      "hash": "8e8220f106371b7e2ca8dffc9b7442c7d9d04373ace0f61d8142300c5b18e748"
+    },
+    {
+      "sequence": 2,
+      "reviewer": "J. Smith",
+      "role": "OFAC Officer",
+      "decision": "cleared",
+      "reason": "Not the listed persons. The customer's passport gives 1988 as the year of birth; the listed persons were born in 1969, 1975 and 1991, and their listed nationalities are Mexico and Colombia, while the customer lives in the United States. No identifier matched.",
+      "entryIds": [
+        9392,
+        12178,
+        58254
+      ],
+      "reviewedAtUtc": "2026-12-08T17:49:00.000Z",
+      "recordedAtUtc": "2026-12-08T17:59:43.199Z",
+      "previousHash": "8e8220f106371b7e2ca8dffc9b7442c7d9d04373ace0f61d8142300c5b18e748",
+      "hash": "ae8eb0aaec575995a3974027c2c976e2e4b320e47e57acea989dc0d1ef37be8f"
+    }
+  ]
+}
