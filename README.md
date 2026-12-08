@@ -266,7 +266,7 @@ Things I'd like to work on, roughly in order:
 - [ ] Nicknames and equivalent names (Sasha, Aleksandr), from an independent source so they can be tested fairly
 - [ ] Give rare words more weight ("CUBA" should count more than "BANK"), to cut alerts on common names
 - [ ] Catch typos at the start of company endings ("LTMITED"): [issue #2](https://github.com/krunalsolanki/ofac-match/issues/2)
-- [x] OFAC's Consolidated (non-SDN) list, screened by default (2.5)
+- [x] OFAC's Consolidated (non-SDN) list, screened by default (in the next release, 2.5; not yet released)
 - [ ] Support the Advanced XML format
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)

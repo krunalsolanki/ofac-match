@@ -13,8 +13,14 @@ abstract: >-
   standard name-matching methods. Version 2.3 adds three name rules and was
   tested once more on a second held-out set: alerts on ordinary company
   names at 85 fall from 92.5% to 58.8%, and 99.3% of harder variations are
-  found (99.6% before). It is available as a .NET library, an MCP
-  server for AI assistants, and a browser-based demonstration.
+  found (99.6% before). Version 2.4 adds two more name rules, measured once
+  on a third held-out set: alerts on ordinary three-part names at 85 fall
+  from 9.9% to 2.6% and on company names from 61.1% to 45.7%, while 99.6%
+  of harder variations are still found (99.7% before). It also screens
+  identifiers such as email, phone, crypto address, passport, IMO and
+  SWIFT/BIC numbers. It is available as a .NET library, a self-hosted REST
+  API with a Python client, a GitHub Action, an MCP server for AI
+  assistants, and a browser-based demonstration.
 type: software
 authors:
   - family-names: Solanki

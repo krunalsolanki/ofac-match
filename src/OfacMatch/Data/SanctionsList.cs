@@ -19,8 +19,12 @@ public sealed class SanctionsList
     // OFAC's non-SDN Consolidated Sanctions List, in the same layout as the SDN files.
     private static readonly string[] ConsolidatedFiles = { "CONS_PRIM.CSV", "CONS_ALT.CSV", "CONS_ADD.CSV", "CONS_COMMENTS.CSV" };
 
-    /// <summary>User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own.</summary>
-    public const string UserAgent = "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)";
+    /// <summary>
+    /// User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own,
+    /// with the library version, for example "OfacMatch/2.4.0 (+https://github.com/krunalsolanki/ofac-match)".
+    /// </summary>
+    public static readonly string UserAgent =
+        $"OfacMatch/{typeof(SanctionsList).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"} (+https://github.com/krunalsolanki/ofac-match)";
 
     private SanctionsList(IReadOnlyList<SanctionsEntry> entries, DateTimeOffset loadedAt, IReadOnlyDictionary<string, string> fileHashes, bool includesNonSdnLists)
     {

@@ -21,6 +21,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 - **Defaults:** `DownloadAsync(http, …)` and `LoadFromDirectory(folder)` include the non-SDN lists (see above). Downloads now fetch eight files instead of four, and fail if CONS_PRIM.CSV cannot be downloaded. The command-line sample's `changes` command and the evaluation stay on the SDN list alone, so the SDN change history and the published test sets keep their scope. The evaluation has a new `--screen-non-sdn` option, which screens the same test sets against both lists.
 - `SanctionsEntryChange.Describe()` now names a new or removed weak alias ("New weak alias: BNC") instead of "Other details changed (title or remarks)", so the daily SDN change summaries are more exact. `NamesAdded`, `AffectsScreening` and `EntriesToRescreen` are unchanged for SDN-only lists.
+- The download User-Agent now carries the library version (`OfacMatch/2.5.0 (+https://github.com/krunalsolanki/ofac-match)`) instead of the fixed "OfacMatch/0.1". `SanctionsList.UserAgent` is now a `static readonly` field instead of a constant.
 
 ### Fixed
 

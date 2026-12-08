@@ -14,7 +14,7 @@ The only network request OfacMatch makes is to download the public sanctions lis
 
 - `https://sanctionslistservice.ofac.treas.gov` (files SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV, and CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV)
 
-That request contains no screening data; it is a plain file download with the User-Agent `OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)`. OFAC's own [privacy policy](https://home.treasury.gov/footer/privacy-act) applies to it. If you point the MCP server at an offline copy of the list (`OFACMATCH_DATA_DIR`), it makes no network requests at all.
+That request contains no screening data; it is a plain file download with the User-Agent `OfacMatch/<version> (+https://github.com/krunalsolanki/ofac-match)`, where `<version>` is the installed OfacMatch version (for example 2.4.0). OFAC's own [privacy policy](https://home.treasury.gov/footer/privacy-act) applies to it. If you point the MCP server at an offline copy of the list (`OFACMATCH_DATA_DIR`), it makes no network requests at all.
 
 The web page is hosted on GitHub Pages and loads a copy of the list from there, so GitHub's [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to visiting it. What you type into the page stays in your browser.
 
