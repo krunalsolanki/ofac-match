@@ -336,6 +336,96 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.DoesNotContain("JOHN -> ", record.GetRawText());
         Assert.DoesNotContain("John Doe", record.GetRawText());
     }
+
+    private async Task<JsonElement> ScreenRecordAsync()
+    {
+        var body = await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", yearOfBirth = 1985, record = true })).Content.ReadFromJsonAsync<JsonElement>();
+        return body.GetProperty("record");
+    }
+
+    [Fact]
+    public async Task VerifyAcceptsAStoredRecordAndFindsAChange()
+    {
+        var record = await ScreenRecordAsync();
+
+        var ok = await (await _client.PostAsJsonAsync("/v1/records/verify", new { record })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(ok.GetProperty("valid").GetBoolean());
+        Assert.Equal(record.GetProperty("screeningHash").GetString(), ok.GetProperty("recordHash").GetString());
+
+        var changed = JsonDocument.Parse(record.GetRawText().Replace("\"yearOfBirth\":1985", "\"yearOfBirth\":1970")).RootElement;
+        var bad = await (await _client.PostAsJsonAsync("/v1/records/verify", new { record = changed })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(bad.GetProperty("valid").GetBoolean());
+        Assert.Contains("changed", bad.GetProperty("problems")[0].GetString());
+
+        var missing = await _client.PostAsJsonAsync("/v1/records/verify", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task EscalationAndSecondReviewAreChainedThroughTheApi()
+    {
+        var record = await ScreenRecordAsync();
+        var entryId = record.GetProperty("matches")[0].GetProperty("entryId").GetInt32();
+
+        var first = await (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A. Jones", role = "Analyst", decision = "escalated" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var second = await (await _client.PostAsJsonAsync("/v1/records/review", new
+        {
+            record = first.GetProperty("record"),
+            reviewer = "J. Smith",
+            role = "OFAC Officer",
+            decision = "cleared",
+            reason = "Date of birth 1985 differs from the listed 1970.",
+            entryIds = new[] { entryId },
+            reviewedAtUtc = "2026-12-08T09:00:00Z",
+        })).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(2, second.GetProperty("reviewCount").GetInt32());
+        var reviews = second.GetProperty("record").GetProperty("reviews");
+        Assert.Equal(first.GetProperty("recordHash").GetString(), reviews[1].GetProperty("previousHash").GetString());
+        Assert.Equal("2026-12-08T09:00:00.000Z", reviews[1].GetProperty("reviewedAtUtc").GetString());
+        var check = OfacMatch.Screening.ScreeningRecordVerifier.Verify(second.GetProperty("record").GetRawText());
+        Assert.True(check.IsValid);
+        Assert.Equal(second.GetProperty("recordHash").GetString(), check.RecordHash);
+    }
+
+    [Fact]
+    public async Task ReviewRefusesMissingFieldsUnknownEntriesAndChangedRecords()
+    {
+        var record = await ScreenRecordAsync();
+
+        var missing = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A. Jones" });
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Contains("role", await missing.Content.ReadAsStringAsync());
+
+        var unknown = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", entryIds = new[] { 999999 } });
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+
+        var changed = JsonDocument.Parse(record.GetRawText().Replace("\"yearOfBirth\":1985", "\"yearOfBirth\":1970")).RootElement;
+        var refused = await _client.PostAsJsonAsync("/v1/records/review", new { record = changed, reviewer = "A", role = "Analyst", decision = "cleared" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+    }
+
+    [Fact]
+    public async Task RescreenLinksTheNewRecordToTheEarlierOne()
+    {
+        var record = await ScreenRecordAsync();
+
+        var response = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record, name = "John Doe", yearOfBirth = 1985 });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var rescreen = body.GetProperty("record").GetProperty("rescreen");
+        Assert.Equal(record.GetProperty("screeningHash").GetString(), rescreen.GetProperty("previousScreeningHash").GetString());
+        Assert.False(rescreen.GetProperty("listChanged").GetBoolean());
+        Assert.True(rescreen.GetProperty("sameQuery").GetBoolean());
+        Assert.Equal(0, rescreen.GetProperty("matchesChanged").GetArrayLength());
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(body.GetProperty("record").GetRawText()).IsValid);
+
+        var changed = JsonDocument.Parse(record.GetRawText().Replace("\"yearOfBirth\":1985", "\"yearOfBirth\":1970")).RootElement;
+        var refused = await _client.PostAsJsonAsync("/v1/records/rescreen", new { record = changed, name = "John Doe" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+    }
 }
 
 public sealed class ApiKeyTests : IDisposable

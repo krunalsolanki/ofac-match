@@ -58,7 +58,7 @@ app.MapGet("/", () => Results.Ok(new
     name = "OfacMatch API",
     version = typeof(Endpoints).Assembly.GetName().Version?.ToString(3),
     openApi = "/openapi/v1.json",
-    endpoints = new[] { "POST /v1/screen", "POST /v1/screen/batch", "POST /v1/compare", "GET /v1/entries/{id}", "GET /v1/list", "GET /health" },
+    endpoints = new[] { "POST /v1/screen", "POST /v1/screen/batch", "POST /v1/compare", "POST /v1/records/verify", "POST /v1/records/review", "POST /v1/records/rescreen", "GET /v1/entries/{id}", "GET /v1/list", "GET /health" },
     notice = Endpoints.Notice,
 })).ExcludeFromDescription();
 

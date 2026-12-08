@@ -48,6 +48,9 @@ The full OpenAPI description is at `GET /openapi/v1.json`; import it into Postma
 | `POST /v1/screen` | Screen one name |
 | `POST /v1/screen/batch` | Screen up to 1,000 names, each with your own reference |
 | `POST /v1/compare` | Explain how two names score against each other |
+| `POST /v1/records/verify` | Check that a stored screening record was not changed |
+| `POST /v1/records/review` | Add a review (decision, role, reason) to a stored screening record |
+| `POST /v1/records/rescreen` | Screen a customer again and link the new record to the earlier one |
 | `GET /v1/entries/{id}` | The full SDN record behind a match |
 | `GET /v1/list` | Which copy of the list is in use |
 | `GET /health` | Ready or not |
@@ -113,6 +116,32 @@ curl -X POST http://localhost:8080/v1/screen -H "Content-Type: application/json"
 (Shortened; the real response has the full explanation and notice.)
 
 **Fingerprint and record.** Each match also has `lists` (for example `["SDN"]`), `weakAlias` and `fingerprint`: a SHA-256 of the listed entry's screening-relevant details and of what you searched. Save the fingerprint with your reviewer's decision, and show the match again only when it changes. Add `"record": true` to the request to get `record`, a screening record to store as evidence: the list fingerprint and file hashes, the OfacMatch version and settings, the time, the query, every match with its explanation, fingerprint and the fields compared with their sources, the policy (threshold approval and excluded names stay empty here; set them through the library), a `screeningHash` that seals the record, and an empty `reviews` list. Store it as returned: the library's `ScreeningRecordVerifier` checks it, and `ScreeningRecord.AddReview` adds reviews to it. Add `"hashQuery": true` as well to store the searched details as hashes instead of plain text (keyed with `OFACMATCH_RECORD_KEY` when it is set); the explanations in the record then leave out the searched name parts and identifiers.
+
+### Screening records: review, verify, rescreen
+
+Store the `record` from `/v1/screen` (with `"record": true`) as returned. Then:
+
+```bash
+# An analyst escalates; then an OFAC Officer clears one match. Each call returns the record to store next.
+curl -X POST http://localhost:8080/v1/records/review -H "Content-Type: application/json" \
+  -d '{"record": <stored record>, "reviewer": "A. Jones", "role": "Analyst", "decision": "escalated"}'
+curl -X POST http://localhost:8080/v1/records/review -H "Content-Type: application/json" \
+  -d '{"record": <record from the last call>, "reviewer": "J. Smith", "role": "OFAC Officer", "decision": "cleared",
+       "reason": "Date of birth 1985 differs from the listed 1970.", "entryIds": [100]}'
+
+# Check a stored record: {"valid": true, "problems": [], "screeningHash": "...", "recordHash": "...", "reviewCount": 2}
+curl -X POST http://localhost:8080/v1/records/verify -H "Content-Type: application/json" -d '{"record": <stored record>}'
+
+# Screen the same customer again after a list update; the new record says what changed.
+curl -X POST http://localhost:8080/v1/records/rescreen -H "Content-Type: application/json" \
+  -d '{"record": <stored record>, "name": "John Doe", "yearOfBirth": 1985}'
+```
+
+- **review:** `reviewer`, `role` and `decision` are required; `reason`, `entryIds` (the matches the decision covers; empty means the whole result) and `reviewedAtUtc` (default: the server's time now) are optional. The stored record is verified first (422 if it was changed), and an entry number that is not among the matches is refused (400). The response has the new `record`, its `recordHash` and `reviewCount`.
+- **verify:** recomputes the screening hash and every review hash. The hashes use no key, so they show a change but do not prevent one. After every review, keep the returned `recordHash` outside the record, where the people who handle alerts cannot change it; that also shows a removed last review.
+- **rescreen:** takes the same fields as `/v1/screen` plus the earlier `record`, and returns the matches and a new `record` whose `rescreen` block has the earlier record's hashes, `listChanged`, `sameQuery`, and the entry numbers in `matchesAdded`, `matchesRemoved`, `matchesChanged` and `matchesUnchanged`. Send `"hashQuery": true` when the earlier record was hashed.
+
+The library documents every field of the record: [reference](../../docs/reference.md#a-record-for-audit-screeningrecord).
 
 ### Screen a list
 

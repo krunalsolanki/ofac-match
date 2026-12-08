@@ -43,6 +43,21 @@ public static class Endpoints
         v1.MapGet("/entries/{id:int}", GetEntry)
             .WithSummary("The full published record of one entry, to review a match.");
 
+        v1.MapPost("/records/verify", VerifyRecord)
+            .WithSummary("Check that a stored screening record was not changed.")
+            .WithDescription("Recomputes the record's screening hash and every review hash. The hashes use no key, so they show a change but do not prevent one: " +
+                "keep each record's latest recordHash outside the record, which also shows a removed last review.");
+
+        v1.MapPost("/records/review", ReviewRecord)
+            .WithSummary("Add a review (decision, role, reason) to a stored screening record.")
+            .WithDescription("The stored record is verified first. The review is chained to the record and to the review before it; store the record returned, and keep its recordHash outside the record. " +
+                "Escalation and second review are two reviews, for example an analyst who escalates and an OFAC Officer who clears.");
+
+        v1.MapPost("/records/rescreen", RescreenRecord)
+            .WithSummary("Screen a customer again and link the new record to the earlier one.")
+            .WithDescription("Verifies the earlier record, screens the details given (usually the same as before) against the current list, and returns a new record whose rescreen block says whether the list changed and which matches are new, gone or changed. " +
+                "Use hashQuery as for the earlier record.");
+
         v1.MapGet("/list", async (ListProvider provider, CancellationToken ct) =>
                 await WithListAsync(provider, ct, loaded => Results.Ok(ListInfo(loaded))))
             .WithSummary("Which copy of the sanctions lists is in use.");
@@ -69,14 +84,131 @@ public static class Endpoints
                 var hashing = body.HashQuery == true
                     ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
                     : null;
-                var recordOptions = new ScreeningRecordOptions { ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc)) };
-                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing, recordOptions: recordOptions);
-                using var document = JsonDocument.Parse(screening.ToJson(indented: false));
-                record = document.RootElement.Clone();
+                var screening = loaded.Screener.CreateRecord(request!, found, hashQuery: hashing, recordOptions: RecordOptions(loaded));
+                record = ToElement(screening.ToJson(indented: false));
             }
 
             return Results.Ok(new ScreenResponse(request!.Name, matches.Count, matches, request.MinScore ?? 85, ListInfo(loaded), NoticeFor(loaded), record));
         });
+    }
+
+    public const int MaxReviewTextLength = 200;
+    public const int MaxReasonLength = 4000;
+
+    internal static IResult VerifyRecord(RecordRequest body)
+    {
+        if (body.Record is not { ValueKind: JsonValueKind.Object } record)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = ["Give the stored screening record as a JSON object."] });
+        }
+
+        var check = ScreeningRecordVerifier.Verify(record.GetRawText());
+        return Results.Ok(new VerifyResponse(check.IsValid, check.Problems, check.ScreeningHash, check.RecordHash, check.ReviewCount));
+    }
+
+    internal static IResult ReviewRecord(ReviewRequest body)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (body.Record is not { ValueKind: JsonValueKind.Object })
+        {
+            errors["record"] = ["Give the stored screening record as a JSON object."];
+        }
+
+        void Text(string field, string? value, bool required, int max)
+        {
+            if (required && string.IsNullOrWhiteSpace(value))
+            {
+                errors[field] = [$"{field} is required."];
+            }
+            else if (value is not null && value.Length > max)
+            {
+                errors[field] = [$"{field} is longer than {max} characters."];
+            }
+        }
+
+        Text("reviewer", body.Reviewer, true, MaxReviewTextLength);
+        Text("role", body.Role, true, MaxReviewTextLength);
+        Text("decision", body.Decision, true, MaxReviewTextLength);
+        Text("reason", body.Reason, false, MaxReasonLength);
+        if (body.EntryIds is { Count: > MaxResultsLimit })
+        {
+            errors["entryIds"] = [$"Give at most {MaxResultsLimit} entry numbers."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        // The time of the decision: as given, or the server's time now.
+        var review = new ScreeningReview(body.Reviewer!, body.Role!, body.Decision!, body.ReviewedAtUtc ?? DateTimeOffset.UtcNow)
+        {
+            Reason = string.IsNullOrWhiteSpace(body.Reason) ? null : body.Reason,
+        };
+        foreach (var id in body.EntryIds ?? [])
+        {
+            review.EntryIds.Add(id);
+        }
+
+        string updated;
+        try
+        {
+            updated = ScreeningRecord.AddReview(body.Record!.Value.GetRawText(), review, indented: false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity, title: "The stored record does not verify, so no review was added.");
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["entryIds"] = [ex.Message] });
+        }
+
+        var check = ScreeningRecordVerifier.Verify(updated);
+        return Results.Ok(new ReviewResponse(ToElement(updated), check.RecordHash!, check.ReviewCount));
+    }
+
+    internal static async Task<IResult> RescreenRecord(RescreenRequest body, ListProvider provider, ListSettings settings, CancellationToken ct)
+    {
+        if (body.Record is not { ValueKind: JsonValueKind.Object } previous)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = ["Give the earlier screening record as a JSON object."] });
+        }
+
+        var screen = body.ToScreen();
+        if (!TryBuild(screen, screen.MinScore, screen.MaxResults ?? 10, out var request, out var errors))
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        return await WithListAsync(provider, ct, loaded =>
+        {
+            var hashing = body.HashQuery == true
+                ? (settings.RecordKey is byte[] key ? new QueryHashing(key) : new QueryHashing())
+                : null;
+            ScreeningRecord again;
+            try
+            {
+                again = loaded.Screener.Rescreen(previous.GetRawText(), request!, hashing, RecordOptions(loaded));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity, title: "The earlier record does not verify, so it was not rescreened.");
+            }
+
+            var matches = loaded.Screener.Screen(request!).Select(ToDto).ToList();
+            return Results.Ok(new ScreenResponse(request!.Name, matches.Count, matches, request.MinScore ?? 85, ListInfo(loaded), NoticeFor(loaded), ToElement(again.ToJson(indented: false))));
+        });
+    }
+
+    // ListDate is when this copy of the list was downloaded.
+    private static ScreeningRecordOptions RecordOptions(ListProvider.Loaded loaded) =>
+        new() { ListDate = new DateTimeOffset(DateTime.SpecifyKind(loaded.FilesDate, DateTimeKind.Utc)) };
+
+    private static JsonElement ToElement(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.Clone();
     }
 
     internal static async Task<IResult> ScreenBatch(BatchRequest body, ListProvider provider, CancellationToken ct)
@@ -399,6 +531,45 @@ public sealed record BatchItem(
     internal ScreenRequest ToScreen() =>
         new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber);
 }
+
+/// <summary>A stored screening record, as returned by /v1/screen with "record": true.</summary>
+public sealed record RecordRequest(JsonElement? Record);
+
+/// <summary>A review to add to a stored record. ReviewedAtUtc defaults to the server's time now.</summary>
+public sealed record ReviewRequest(
+    JsonElement? Record,
+    string? Reviewer = null,
+    string? Role = null,
+    string? Decision = null,
+    string? Reason = null,
+    IReadOnlyList<int>? EntryIds = null,
+    DateTimeOffset? ReviewedAtUtc = null);
+
+/// <summary>The earlier record and the details to screen again (usually the same as before).</summary>
+public sealed record RescreenRequest(
+    JsonElement? Record,
+    string? Name,
+    string? Type = null,
+    int? YearOfBirth = null,
+    string? Country = null,
+    double? MinScore = null,
+    int? MaxResults = null,
+    string? Email = null,
+    string? Phone = null,
+    string? Website = null,
+    string? CryptoAddress = null,
+    string? IdNumber = null,
+    bool? HashQuery = null)
+{
+    internal ScreenRequest ToScreen() =>
+        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber);
+}
+
+/// <summary>Valid is true when every hash checks out; Problems says what did not.</summary>
+public sealed record VerifyResponse(bool Valid, IReadOnlyList<string> Problems, string? ScreeningHash, string? RecordHash, int ReviewCount);
+
+/// <summary>The record with the review added. Store it, and keep RecordHash outside the record.</summary>
+public sealed record ReviewResponse(JsonElement Record, string RecordHash, int ReviewCount);
 
 public sealed record CompareRequest(string? Name, string? OtherName, bool? Companies = null);
 
