@@ -1,0 +1,437 @@
+{
+  "list_date": "2026-12-08",
+  "previous_list_date": "2026-12-07",
+  "counts": {
+    "added": 35,
+    "removed": 2,
+    "changed": 0,
+    "to_rescreen": 35
+  },
+  "added": [
+    {
+      "id": 59310,
+      "name": "SAPPHIRE MARITIME LTD",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [
+        "SAPPHIRE MARITIME LIMITED"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59311,
+      "name": "IVANOV, Mykhailo",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [
+        "IVANOV, Mykhailo Igorevich"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59312,
+      "name": "HAO FAN",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59314,
+      "name": "POWERFUL SUPER LIMITED",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59315,
+      "name": "ZINGER SHIPPING LLC FZ",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "www.zingershipping-fz.com"
+        }
+      ]
+    },
+    {
+      "id": 59316,
+      "name": "SALUTE LEGEND",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59317,
+      "name": "ALLIED CHARTERING S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "IFSR"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59318,
+      "name": "KUZNETSOV, Oleksii",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59322,
+      "name": "ROMANOVSCAIA, Ludmila",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59325,
+      "name": "MRK SHIPMANAGEMENT SRL",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59326,
+      "name": "BARANSKYI, Viktor",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [
+        "BARANSKY, Viktor Sergeevich",
+        "BARANSKY, Victor Sergeevich"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59328,
+      "name": "EQUUS MARE SHIPPING AND TRADING CO. PTE. LTD.",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59329,
+      "name": "STERGIOPOULOS, Alexandros",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59330,
+      "name": "ZOLOS SHIPPING SRL",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [
+        "ZOLOS MARITIME"
+      ],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "www.xeesite.in/solosshipping"
+        }
+      ]
+    },
+    {
+      "id": 59332,
+      "name": "SAMSON, Alina",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [
+        "ROMANOVSCAIA, Alina"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59334,
+      "name": "OCEAN WIND SHIPPING LTD",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59335,
+      "name": "FLOURIS, Ioannis",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59338,
+      "name": "HAMED, Karim Mohamed Osman",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [
+        "HAMID, Karim Muhammad Uthman"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59339,
+      "name": "CHRISTOFORIDI, Labrini",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [
+        "CHRISTOFORIDI, Lamprini"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59340,
+      "name": "ARADAS ENERGY FZCO",
+      "type": "Entity",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [
+        "ARADAS ENERGY DMCC"
+      ],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "www.aradas.gr"
+        }
+      ]
+    },
+    {
+      "id": 59341,
+      "name": "AMSTRAD MARITIME LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59342,
+      "name": "IALAIA, Ariadne",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [
+        "IALAIA, Arina"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59343,
+      "name": "DOMINION SHIP SERVICES LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59344,
+      "name": "EVERLOADING LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59345,
+      "name": "OLIMA SHIP SERVICES LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59346,
+      "name": "AVERIN, Kirill Vladimirovich",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59347,
+      "name": "PORTO SHIPPING LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59348,
+      "name": "PROGRESSIVE TANKERS LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59350,
+      "name": "SELMA SHIPPING LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59351,
+      "name": "NAEMA TRADING LP",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59354,
+      "name": "VICTORIA SHIPPING VENTURES LLC FZ",
+      "type": "Entity",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59355,
+      "name": "AMSTRAD MARITIME CO., LIMITED",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "https://www.amstrad-maritime.com"
+        }
+      ]
+    },
+    {
+      "id": 59356,
+      "name": "SYNC SOLUTION, SRL",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59357,
+      "name": "BUREVESTMARIN LLC",
+      "type": "Entity",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59359,
+      "name": "LAKAN PRISON",
+      "type": "Entity",
+      "programs": [
+        "CAATSA",
+        "-",
+        "IRAN"
+      ],
+      "aliases": [
+        "RASHT CENTRAL PRISON",
+        "LAKAN RASHT PRISON"
+      ],
+      "identifiers": []
+    }
+  ],
+  "removed": [
+    {
+      "id": 49498,
+      "name": "3NOD DIGITAL HONG KONG LIMITED",
+      "type": "Entity",
+      "programs": [
+        "RUSSIA-EO14024"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 58739,
+      "name": "DISTRIBUIDORA Y COMERCIALIZADORA ATAF",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "DISTRIBUIDORA Y COMERCIALIZADORA ATAF S.A.S."
+      ],
+      "identifiers": []
+    }
+  ],
+  "changed": []
+}

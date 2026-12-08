@@ -6,6 +6,7 @@ to be rescreened.
 These are automatic summaries, not the official record; see OFAC's
 [Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices.
 
+- [8 December 2026](2026-12-08.md)
 - [7 December 2026](2026-12-07.md)
 - [2 December 2026](2026-12-02.md)
 - [1 December 2026](2026-12-01.md)
