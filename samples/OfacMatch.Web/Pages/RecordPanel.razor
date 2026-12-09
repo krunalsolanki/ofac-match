@@ -35,6 +35,48 @@
         </p>
     </details>
 
+    <details class="guide cycle" open>
+        <summary>The screening cycle in practice, and what the record keeps at each step</summary>
+        <p>
+            This is how a bank or payment company usually handles a sanctions hit, from the setting of the threshold to the report to OFAC.
+            Each step says what the screening record keeps, so that an examiner can later see what happened and why.
+            The REST API and the .NET library do every step; this page makes and checks the two samples below.
+        </p>
+        <ol>
+            <li><strong>Set and approve the threshold.</strong> Compliance chooses the minimum score and the names to exclude, and a named person approves them.
+                <span class="keeps">Kept: the settings, the excluded names, and who approved the threshold, when, and with what reference (<code>policy.thresholdApproval</code>).</span></li>
+            <li><strong>Something starts a screening.</strong> A new customer, a payment, a change to the customer's details, or an update to the OFAC list.
+                <span class="keeps">Kept: the customer and account ID (<code>subject</code>), the trigger and its reference (<code>trigger</code>), and which version of the list was used (its fingerprint and file hashes).</span></li>
+            <li><strong>Screen the name with the other details you hold.</strong> Year of birth, address country, nationality, and identifiers such as a passport number.
+                <span class="keeps">Kept: the number of hits above the threshold, even when the record lists only the first ones (<code>totalMatches</code>, when the record is made from the screening result);
+                for each hit, the details compared, the listed values and where each value came from. The address country is compared with the
+                listed addresses, and the nationality with the listed nationality and citizenship, each on its own. There is no separate field for
+                the country of residence: give it as the address country.</span></li>
+            <li><strong>An analyst reviews the hits.</strong> The analyst clears a hit that is plainly someone else, or sends it to the OFAC Officer.
+                <span class="keeps">Kept: the reviewer, the role, the decision, the reason, the listed entries the decision covers (<code>entryIds</code>),
+                when it was decided, and when it was added to the record.</span></li>
+            <li><strong>The OFAC Officer decides.</strong> A false match is cleared with the reason, for example a different date of birth.
+                A true match is blocked (the funds are held in an interest-bearing blocked account) or rejected.
+                <span class="keeps">Kept: the decision as above. If the officer also approved the threshold, the review is flagged
+                (<code>alsoApprovedThreshold</code>), so the same person setting the rules and clearing the hit is visible.</span></li>
+            <li><strong>A true match is reported to OFAC within 10 business days.</strong>
+                <span class="keeps">Kept: on a blocked or rejected decision, the date the report is due (<code>ofacReportDueBy</code>);
+                on a later review, when the report was filed, its reference, and whether it was on time (<code>ofacReport</code>).</span></li>
+            <li><strong>Keep the record, and keep its record hash somewhere else.</strong> OFAC has required records to be kept for ten years since March 2025.
+                <span class="keeps">Each review is chained to the one before it, so a changed decision shows. The record hash kept outside the file shows
+                an older copy or a removed review.</span></li>
+            <li><strong>Screen again when the list or the customer changes.</strong>
+                <span class="keeps">Kept: a link to the earlier record, whether the list or the searched details changed, and which hits were added,
+                removed or changed since then (<code>rescreen</code>). The new hits go back to step 4.</span></li>
+            <li><strong>An examiner or auditor checks the record.</strong> Open the file on this page, or send it to <code>/v1/records/verify</code>, with the record hash you kept.
+                <span class="keeps">"Valid" means that this is the record you kept and that nothing in it was changed.</span></li>
+        </ol>
+        <p>
+            The first sample below follows steps 1 to 5 for a false match. The true-match sample follows steps 1 to 6.
+            Sample buttons 2 and 3 show what step 9 finds when a record was changed.
+        </p>
+    </details>
+
     <h2>Try it with a sample</h2>
     <p>
         The sample screens "@RecordSample.Name, born @RecordSample.YearOfBirth" for a new customer (customer and account ID, screening trigger,
@@ -48,10 +90,11 @@
         gives the date the report to OFAC is due (10 business days), and a later review records the report and whether it was on time.
     </p>
     <p class="examples">
-        <button type="button" class="primary" @onclick="LoadSampleAsync" disabled="@_sampleBusy">@(_sampleBusy ? "Making the sample…" : "1. Load the sample record")</button>
-        <button type="button" @onclick="ChangeDecision" disabled="@(_sampleJson is null || _sampleBusy)">2. Change a decision in it</button>
-        <button type="button" @onclick="RemoveReview" disabled="@(_sampleJson is null || _sampleBusy)">3. Remove its last review</button>
-        <button type="button" @onclick="LoadTrueMatchAsync" disabled="@_sampleBusy">Load the true-match sample</button>
+        @* The step shown below is filled in blue, so it is clear which record the result is for. *@
+        <button type="button" class="@StepClass(SampleStep.Cleared)" aria-pressed="@Pressed(SampleStep.Cleared)" @onclick="LoadSampleAsync" disabled="@_sampleBusy">@(_sampleBusy ? "Making the sample…" : "1. Load the sample record")</button>
+        <button type="button" class="@StepClass(SampleStep.Changed)" aria-pressed="@Pressed(SampleStep.Changed)" @onclick="ChangeDecision" disabled="@(_sampleJson is null || _sampleBusy)">2. Change a decision in it</button>
+        <button type="button" class="@StepClass(SampleStep.Removed)" aria-pressed="@Pressed(SampleStep.Removed)" @onclick="RemoveReview" disabled="@(_sampleJson is null || _sampleBusy)">3. Remove its last review</button>
+        <button type="button" class="@StepClass(SampleStep.TrueMatch)" aria-pressed="@Pressed(SampleStep.TrueMatch)" @onclick="LoadTrueMatchAsync" disabled="@_sampleBusy">Load the true-match sample</button>
         <button type="button" @onclick="DownloadSampleAsync" disabled="@(!_showingSample || _sampleBusy)">Download the sample shown</button>
     </p>
     @if (_sampleNote is not null)
@@ -245,13 +288,27 @@
     private bool _sampleBusy;
     private bool _showingSample;
 
-    private Task LoadSampleAsync() => MakeSampleAsync(RecordSample.Create,
+    private enum SampleStep { None, Cleared, TrueMatch, Changed, Removed }
+
+    // The sample step whose record is shown. It counts only while _showingSample is true, which an edit or another file clears.
+    private SampleStep _step;
+
+    private bool IsStep(SampleStep step) => _showingSample && _step == step;
+
+    // As text: Blazor leaves out an attribute set to false and writes true as an empty value.
+    private string Pressed(SampleStep step) => IsStep(step) ? "true" : "false";
+
+    // Before any sample is shown, step 1 is filled in blue as the place to start.
+    private string? StepClass(SampleStep step) =>
+        IsStep(step) || (step == SampleStep.Cleared && !_showingSample && _sampleJson is null) ? "primary" : null;
+
+    private Task LoadSampleAsync() => MakeSampleAsync(SampleStep.Cleared, RecordSample.Create,
         "This is the sample record, with the record hash you would have kept. The check finds nothing wrong, and the reviews are listed below.");
 
-    private Task LoadTrueMatchAsync() => MakeSampleAsync(RecordSample.CreateTrueMatch,
+    private Task LoadTrueMatchAsync() => MakeSampleAsync(SampleStep.TrueMatch, RecordSample.CreateTrueMatch,
         "This is the true-match sample: the payment was blocked, the report to OFAC was due 10 business days later, and the last review records the report. The steps 2 and 3 above now change this record.");
 
-    private async Task MakeSampleAsync(Func<SanctionsScreener, DateTimeOffset?, ScreeningRecord> create, string note)
+    private async Task MakeSampleAsync(SampleStep step, Func<SanctionsScreener, DateTimeOffset?, ScreeningRecord> create, string note)
     {
         Reset();
         _sampleBusy = true;
@@ -275,17 +332,18 @@
             _sampleBusy = false;
         }
 
-        ShowSample(_sampleJson, note);
+        ShowSample(step, _sampleJson, note);
     }
 
-    private void ChangeDecision() => ShowSample(RecordSample.ChangeLastDecision(_sampleJson!),
+    private void ChangeDecision() => ShowSample(SampleStep.Changed, RecordSample.ChangeLastDecision(_sampleJson!),
         "In this copy, the last decision was changed to \"Escalated\", as if someone edited the stored file. The check finds that the review no longer matches its hash.");
 
-    private void RemoveReview() => ShowSample(RecordSample.RemoveLastReview(_sampleJson!),
+    private void RemoveReview() => ShowSample(SampleStep.Removed, RecordSample.RemoveLastReview(_sampleJson!),
         "In this copy, the last review was removed. Everything left in the file still checks out, so only the record hash you kept shows that a review is missing. This is why the record hash should be kept outside the file.");
 
-    private void ShowSample(string json, string note)
+    private void ShowSample(SampleStep step, string json, string note)
     {
+        _step = step;
         _json = json;
         _expectedHash = _sampleHash ?? "";
         _fileName = null;
