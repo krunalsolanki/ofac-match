@@ -140,7 +140,7 @@
                     </label>
                 </div>
             </details>
-            <button type="submit" disabled="@_busy">@(_busy ? "Screening…" : "Screen")</button>
+            <button type="submit" disabled="@_busy" aria-busy="@(_busy ? "true" : null)">@(_busy ? "Screening…" : "Screen")</button>
         </form>
 
         <p class="examples">

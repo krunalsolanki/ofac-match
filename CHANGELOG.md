@@ -13,6 +13,10 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - **Web page:** the sample record now has a customer, an account, a trigger, the address country and nationality given apart, data sources, a threshold approval and entry IDs on each review, and the officer who clears the match is flagged as the one who also approved the threshold. A new true-match sample shows a blocked payment, the date the report to OFAC is due and the report filed on time.
 - **Web page, record check:** a new section, "The screening cycle in practice", walks through the steps from approving the threshold to the report to OFAC and rescreening, and says what the record keeps at each step. The sample button whose record is shown is now highlighted.
 
+### Fixed
+
+- **Web page:** a button that is not available yet (for example "2. Change a decision in it" before a sample is loaded) showed the busy pointer, so it looked stuck. It now shows the "not allowed" pointer, and only the button whose work is running shows the busy pointer. A short line under the record-check sample buttons, and a tooltip on steps 2 and 3 and on the download button, explain when they become available.
+
 ## [2.6.0] - 2026-12-09
 
 **Scores change for names that are not people.** Rare-word weighting is on by default: in the names of companies, vessels, aircraft and other entries that are not people, a word that many listed parties use (ENTERPRISES, CONSULTING, INDUSTRIES) now counts for less when it matches, so a match must rest on the distinctive words. People's names score exactly as in 2.5.0. To keep the 2.5.0 scores for every name, set `ScoringOptions.UseRareWordWeighting = false`.

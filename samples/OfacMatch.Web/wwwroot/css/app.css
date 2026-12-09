@@ -113,7 +113,9 @@ button {
     font-weight: 600;
 }
 
-button:disabled { opacity: 0.6; cursor: progress; }
+/* A disabled button is not available yet; only the button whose work is running (aria-busy) shows the busy pointer. */
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:disabled[aria-busy="true"] { opacity: 0.8; cursor: progress; }
 
 .examples { color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 

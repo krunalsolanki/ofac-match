@@ -91,12 +91,21 @@
     </p>
     <p class="examples">
         @* The step shown below is filled in blue, so it is clear which record the result is for. *@
-        <button type="button" class="@StepClass(SampleStep.Cleared)" aria-pressed="@Pressed(SampleStep.Cleared)" @onclick="LoadSampleAsync" disabled="@_sampleBusy">@(_sampleBusy ? "Making the sample…" : "1. Load the sample record")</button>
-        <button type="button" class="@StepClass(SampleStep.Changed)" aria-pressed="@Pressed(SampleStep.Changed)" @onclick="ChangeDecision" disabled="@(_sampleJson is null || _sampleBusy)">2. Change a decision in it</button>
-        <button type="button" class="@StepClass(SampleStep.Removed)" aria-pressed="@Pressed(SampleStep.Removed)" @onclick="RemoveReview" disabled="@(_sampleJson is null || _sampleBusy)">3. Remove its last review</button>
-        <button type="button" class="@StepClass(SampleStep.TrueMatch)" aria-pressed="@Pressed(SampleStep.TrueMatch)" @onclick="LoadTrueMatchAsync" disabled="@_sampleBusy">Load the true-match sample</button>
-        <button type="button" @onclick="DownloadSampleAsync" disabled="@(!_showingSample || _sampleBusy)">Download the sample shown</button>
+        <button type="button" class="@StepClass(SampleStep.Cleared)" aria-pressed="@Pressed(SampleStep.Cleared)" @onclick="LoadSampleAsync" disabled="@_sampleBusy" aria-busy="@Busy(SampleStep.Cleared)">@(_busyStep == SampleStep.Cleared ? "Making the sample…" : "1. Load the sample record")</button>
+        <button type="button" class="@StepClass(SampleStep.Changed)" aria-pressed="@Pressed(SampleStep.Changed)" @onclick="ChangeDecision" disabled="@(_sampleJson is null || _sampleBusy)" title="@NeedsSampleTitle">2. Change a decision in it</button>
+        <button type="button" class="@StepClass(SampleStep.Removed)" aria-pressed="@Pressed(SampleStep.Removed)" @onclick="RemoveReview" disabled="@(_sampleJson is null || _sampleBusy)" title="@NeedsSampleTitle">3. Remove its last review</button>
+        <button type="button" class="@StepClass(SampleStep.TrueMatch)" aria-pressed="@Pressed(SampleStep.TrueMatch)" @onclick="LoadTrueMatchAsync" disabled="@_sampleBusy" aria-busy="@Busy(SampleStep.TrueMatch)">@(_busyStep == SampleStep.TrueMatch ? "Making the sample…" : "Load the true-match sample")</button>
+        <button type="button" @onclick="DownloadSampleAsync" disabled="@(!_showingSample || _sampleBusy)" title="@DownloadTitle">Download the sample shown</button>
     </p>
+    @* Disabled buttons cannot take keyboard focus, so the reason they are disabled is also given here, not only in a tooltip. *@
+    @if (_sampleJson is null)
+    {
+        <p class="meta">Steps 2 and 3 and the download become available once a sample is loaded with step 1 or the true-match button.</p>
+    }
+    else if (!_showingSample && !_sampleBusy)
+    {
+        <p class="meta">@ChangedSinceSample</p>
+    }
     @if (_sampleNote is not null)
     {
         <p class="sample-note">@_sampleNote</p>
@@ -288,6 +297,24 @@
     private bool _sampleBusy;
     private bool _showingSample;
 
+    // The sample being made while _sampleBusy is true, so only its button shows the busy state.
+    private SampleStep _busyStep;
+
+    private string? Busy(SampleStep step) => _sampleBusy && _busyStep == step ? "true" : null;
+
+    // A disabled button says why on hover; an available one has no tooltip.
+    private const string NeedsSample = "Load a sample first, with step 1 or the true-match button.";
+
+    private const string ChangedSinceSample =
+        "The record or its record hash was changed after the sample was loaded, so the download is off. Load a sample again to download it.";
+
+    private string? NeedsSampleTitle => _sampleJson is null && !_sampleBusy ? NeedsSample : null;
+
+    private string? DownloadTitle =>
+        _showingSample || _sampleBusy ? null
+        : _sampleJson is null ? NeedsSample
+        : ChangedSinceSample;
+
     private enum SampleStep { None, Cleared, TrueMatch, Changed, Removed }
 
     // The sample step whose record is shown. It counts only while _showingSample is true, which an edit or another file clears.
@@ -312,6 +339,7 @@
     {
         Reset();
         _sampleBusy = true;
+        _busyStep = step;
         _sampleNote = Data.Entries == 0 ? "Loading the OFAC list to make the sample…" : null;
         StateHasChanged();
         await Task.Delay(1);
@@ -330,6 +358,7 @@
         finally
         {
             _sampleBusy = false;
+            _busyStep = SampleStep.None;
         }
 
         ShowSample(step, _sampleJson, note);
