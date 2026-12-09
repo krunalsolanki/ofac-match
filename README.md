@@ -285,6 +285,8 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | [Development results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation.md), [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines.md) and [tuning](https://github.com/krunalsolanki/ofac-match/blob/main/docs/tuning.md) | The set used while improving the method |
 | [MCP server](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Mcp/README.md) | Using OfacMatch from AI assistants |
 | [REST API](https://github.com/krunalsolanki/ofac-match/blob/main/src/OfacMatch.Api/README.md) | Running OfacMatch as a self-hosted HTTP service in Docker |
+| [Run it as a service](https://github.com/krunalsolanki/ofac-match/blob/main/deploy/README.md) | Docker Compose with a key and a volume, running several instances, and a script that checks the whole screening-record flow |
+| [Check a screening record yourself](https://github.com/krunalsolanki/ofac-match/blob/main/docs/check-it-yourself.md) | What an examiner looks for in a record, and how to see each item in the browser, the REST API or the library |
 
 ## What's next
 

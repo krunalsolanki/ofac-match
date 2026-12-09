@@ -16,26 +16,84 @@ public static class RecordSample
     /// <summary>The year of birth given for the sample.</summary>
     public const int YearOfBirth = 1990;
 
+    /// <summary>The year of birth given for the true-match sample: the listed person's own.</summary>
+    public const int TrueMatchYearOfBirth = 1951;
+
     /// <summary>
-    /// Screens the sample name now and adds two reviews: an analyst escalates the match, and an OFAC Officer clears it.
+    /// Screens the sample name now and adds two reviews: an analyst escalates the match, and an OFAC Officer clears it
+    /// on the date of birth. The record has a customer, an account, a trigger, the address country and nationality
+    /// given apart, data sources and a threshold approval by the same officer, so the officer's review is flagged.
     /// Both decisions are given the screening time, so every time in the sample is consistent with the list copy used.
     /// </summary>
     public static ScreeningRecord Create(SanctionsScreener screener, DateTimeOffset? listDate)
     {
-        var request = new ScreeningRequest(Name) { YearOfBirth = YearOfBirth };
-        var record = screener.CreateRecord(request, screener.Screen(request),
-            recordOptions: new ScreeningRecordOptions { ListDate = listDate });
+        var request = new ScreeningRequest(Name) { YearOfBirth = YearOfBirth, Country = "United States", Nationality = "Germany" };
+        var options = Options(listDate, "CUST-1042", "ACC-7731", ScreeningTriggers.Onboarding, "Application 2291");
+        options.DataSources["country"] = "proof of address";
+        options.DataSources["nationality"] = "passport";
+        var record = screener.CreateRecord(request, screener.Screen(request), recordOptions: options);
         var screenedAt = record.ScreenedAtUtc;
+        var entries = record.Matches.Select(m => m.EntryId).ToList();
 
         record.AddReview(new ScreeningReview("Sample Analyst", "Analyst", "Escalated", screenedAt)
         {
             Reason = "The name is close to a listed name, but the year of birth differs. Sent to the OFAC Officer.",
+            EntryIds = entries,
         });
         record.AddReview(new ScreeningReview("Sample Officer", "OFAC Officer", "Cleared: not the listed person", screenedAt)
         {
-            Reason = "The customer was born in 1990; the listed person was born in 1951. The passport copy confirms the date of birth.",
+            Reason = "The customer was born in 1990; the listed person was born in 1951. The passport copy confirms the date of birth. "
+                + "The address country and nationality were not used to clear the match, because a listed person can live anywhere.",
+            EntryIds = entries,
         });
         return record;
+    }
+
+    /// <summary>
+    /// The path for a true match: the same name with the listed person's year of birth. An analyst escalates, the OFAC
+    /// Officer blocks the payment, which gives the date the report to OFAC is due, and a later review records the report.
+    /// </summary>
+    public static ScreeningRecord CreateTrueMatch(SanctionsScreener screener, DateTimeOffset? listDate)
+    {
+        var request = new ScreeningRequest(Name) { YearOfBirth = TrueMatchYearOfBirth };
+        var record = screener.CreateRecord(request, screener.Screen(request),
+            recordOptions: Options(listDate, "CUST-2087", "ACC-9120", ScreeningTriggers.Transaction, "Payment 55-0193"));
+        var screenedAt = record.ScreenedAtUtc;
+        var entries = record.Matches.Take(1).Select(m => m.EntryId).ToList();
+
+        record.AddReview(new ScreeningReview("Sample Analyst", "Analyst", "Escalated", screenedAt)
+        {
+            Reason = "Same name and year of birth as a listed person. Sent to the OFAC Officer.",
+            EntryIds = entries,
+        });
+        record.AddReview(new ScreeningReview("Sample Officer", "OFAC Officer", ScreeningDecisions.Blocked, screenedAt)
+        {
+            Reason = "Confirmed match on name and date of birth. Payment blocked and the funds held in a blocked account.",
+            EntryIds = entries,
+        });
+        record.AddReview(new ScreeningReview("Sample Officer", "OFAC Officer", ScreeningDecisions.ReportedToOfac, screenedAt)
+        {
+            Reason = "Blocking report filed with OFAC.",
+            EntryIds = entries,
+            OfacReport = new OfacReport(screenedAt, "Sample report reference"),
+        });
+        return record;
+    }
+
+    private static ScreeningRecordOptions Options(DateTimeOffset? listDate, string customerId, string accountId, string trigger, string reference)
+    {
+        var options = new ScreeningRecordOptions
+        {
+            ListDate = listDate,
+            CustomerId = customerId,
+            AccountId = accountId,
+            Trigger = trigger,
+            TriggerReference = reference,
+            ThresholdApproval = new ThresholdApproval("Sample Officer", new DateTimeOffset(2026, 11, 30, 15, 0, 0, TimeSpan.Zero), "Risk committee minutes, item 4"),
+        };
+        options.DataSources["name"] = "account opening form";
+        options.DataSources["yearOfBirth"] = "passport";
+        return options;
     }
 
     /// <summary>The record with the last review's decision changed, as if someone edited the stored file.</summary>

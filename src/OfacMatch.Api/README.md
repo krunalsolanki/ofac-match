@@ -10,6 +10,8 @@ A self-hosted HTTP service for explainable OFAC sanctions name screening. You ru
 docker run -p 8080:8080 ghcr.io/krunalsolanki/ofacmatch-api
 ```
 
+To run it as a lasting service, with an API key, a volume for the lists and automatic restarts, use the [compose file](../../deploy/README.md).
+
 At start-up it downloads the SDN list and the non-SDN lists from OFAC (about 8 MB) and then checks for a newer list every hour, downloading again once the copy is 24 hours old. `GET /health` answers 503 until the list is loaded and 200 after.
 
 Without Docker (needs the .NET 10 SDK):

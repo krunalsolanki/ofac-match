@@ -6,9 +6,9 @@ name: API image
 on:
   push:
     branches: [main]
-    paths: ["src/**", ".github/workflows/docker-api.yml"]
+    paths: ["src/**", "deploy/**", ".github/workflows/docker-api.yml"]
   pull_request:
-    paths: ["src/**", ".github/workflows/docker-api.yml"]
+    paths: ["src/**", "deploy/**", ".github/workflows/docker-api.yml"]
   release:
     types: [published]
   workflow_dispatch:
@@ -64,6 +64,14 @@ jobs:
           curl -sf -X POST http://localhost:8080/v1/screen -H 'Content-Type: application/json' -d '{"name":"John Doe"}' | tee /tmp/out.json
           grep -q '"potentialMatches":1' /tmp/out.json
           docker logs api
+
+      # The whole screening-record flow from deploy/README.md, against the same container: record details, reviews,
+      # the OFAC report due date and filing, verify, a changed decision, an older copy and a rescreen.
+      - name: Screening-record flow
+        run: OFACMATCH_URL=http://localhost:8080 OFACMATCH_NAME="John Doe" bash deploy/check-flow.sh
+
+      - name: Check the compose file
+        run: OFACMATCH_API_KEY=ci-check docker compose -f deploy/docker-compose.yml config --quiet
 
       - name: Publish
         if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'

@@ -19,5 +19,7 @@ COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     OFACMATCH_CACHE_DIR=/home/app/ofacmatch
 EXPOSE 8080
+# The cache folder belongs to the "app" user, so a volume mounted on it can be written.
+RUN mkdir -p /home/app/ofacmatch && chown app:app /home/app/ofacmatch
 USER app
 ENTRYPOINT ["dotnet", "OfacMatch.Api.dll"]

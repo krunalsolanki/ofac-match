@@ -4,6 +4,14 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Added
+
+- The API image creates its list cache folder (`/home/app/ofacmatch`) for the `app` user, so a volume mounted on it can be written.
+- **Run it as a service:** `deploy/docker-compose.yml` runs the REST API image with an API key, a volume for the downloaded lists, the port open to this computer only, and automatic restarts; `deploy/.env.example` lists the settings. [deploy/README.md](deploy/README.md) explains how to call it from other services, use `/health` as a readiness check, pin a version and run several instances.
+- **A script that checks the whole screening-record flow** against a running API: `deploy/check-flow.ps1` (Windows PowerShell) and `deploy/check-flow.sh` (curl and jq). It checks the record details (customer, account, trigger, threshold approval, nationality, every hit counted), an escalation and a block with entry IDs, the report due date, the report filed on time, the flag for a reviewer who also approved the threshold, verify, a changed decision, an older copy and a rescreen. The API image's build on GitHub now runs the bash script against the container whenever the API or the deploy folder changes, and checks the compose file. The PowerShell script needs Windows PowerShell 5.1 or PowerShell 7.5 or later.
+- **[Check a screening record yourself](docs/check-it-yourself.md):** what an examiner looks for in a record, where each item is, and how to see it in the browser, the REST API or the library.
+- **Web page:** the sample record now has a customer, an account, a trigger, the address country and nationality given apart, data sources, a threshold approval and entry IDs on each review, and the officer who clears the match is flagged as the one who also approved the threshold. A new true-match sample shows a blocked payment, the date the report to OFAC is due and the report filed on time.
+
 ## [2.6.0] - 2026-12-09
 
 **Scores change for names that are not people.** Rare-word weighting is on by default: in the names of companies, vessels, aircraft and other entries that are not people, a word that many listed parties use (ENTERPRISES, CONSULTING, INDUSTRIES) now counts for less when it matches, so a match must rest on the distinctive words. People's names score exactly as in 2.5.0. To keep the 2.5.0 scores for every name, set `ScoringOptions.UseRareWordWeighting = false`.

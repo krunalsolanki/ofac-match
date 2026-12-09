@@ -1,0 +1,33 @@
+# OfacMatch REST API as a service on your own server.
+#
+#   cd deploy
+#   copy .env.example .env      (Linux or macOS: cp .env.example .env), then set OFACMATCH_API_KEY in .env
+#   docker compose up -d
+#   curl http://localhost:8080/health
+#
+# The API downloads the OFAC lists at start-up, keeps them in the "ofacmatch-lists" volume, and downloads them again
+# once they are 24 hours old. Names you screen never leave this server. See deploy/README.md.
+name: ofacmatch
+
+services:
+  api:
+    image: ghcr.io/krunalsolanki/ofacmatch-api:${OFACMATCH_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      # Only this computer can reach the API. To let other machines in, put a reverse proxy with TLS in front of it,
+      # or change this to "8080:8080" on a private network.
+      - "127.0.0.1:${OFACMATCH_PORT:-8080}:8080"
+    environment:
+      # Every /v1 request then needs the header X-Api-Key. /health stays open for load balancers and probes.
+      OFACMATCH_API_KEY: ${OFACMATCH_API_KEY:?Set OFACMATCH_API_KEY in deploy/.env (see .env.example)}
+      OFACMATCH_NON_SDN_LISTS: ${OFACMATCH_NON_SDN_LISTS:-true}
+      OFACMATCH_REFRESH_HOURS: ${OFACMATCH_REFRESH_HOURS:-24}
+      # Optional: a base64 key for screening records requested with "hashQuery": true.
+      OFACMATCH_RECORD_KEY: ${OFACMATCH_RECORD_KEY:-}
+    volumes:
+      # The lists are cached in /home/app/ofacmatch. The volume is mounted on /home/app, which the image's "app" user
+      # owns, so the API can write there.
+      - ofacmatch-lists:/home/app
+
+volumes:
+  ofacmatch-lists:

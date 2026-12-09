@@ -37,14 +37,21 @@
 
     <h2>Try it with a sample</h2>
     <p>
-        The sample screens "@RecordSample.Name, born @RecordSample.YearOfBirth": a name close to a listed person, but born in another year.
-        An analyst escalates the match, and an OFAC Officer clears it. The record is made here in your browser, and the record hash you would
-        have kept is filled in for you. Then change the file and see what the check finds.
+        The sample screens "@RecordSample.Name, born @RecordSample.YearOfBirth" for a new customer (customer and account ID, screening trigger,
+        address country and nationality given apart): a name close to a listed person, but born in another year. An analyst escalates the
+        match, and an OFAC Officer clears it on the date of birth. The same officer approved the threshold, so the record flags that review.
+        The record is made here in your browser, and the record hash you would have kept is filled in for you. Then change the file and see
+        what the check finds.
+    </p>
+    <p>
+        The true-match sample screens the same name with the listed person's year of birth, for a payment. The officer blocks it, the record
+        gives the date the report to OFAC is due (10 business days), and a later review records the report and whether it was on time.
     </p>
     <p class="examples">
         <button type="button" class="primary" @onclick="LoadSampleAsync" disabled="@_sampleBusy">@(_sampleBusy ? "Making the sample…" : "1. Load the sample record")</button>
         <button type="button" @onclick="ChangeDecision" disabled="@(_sampleJson is null || _sampleBusy)">2. Change a decision in it</button>
         <button type="button" @onclick="RemoveReview" disabled="@(_sampleJson is null || _sampleBusy)">3. Remove its last review</button>
+        <button type="button" @onclick="LoadTrueMatchAsync" disabled="@_sampleBusy">Load the true-match sample</button>
         <button type="button" @onclick="DownloadSampleAsync" disabled="@(!_showingSample || _sampleBusy)">Download the sample shown</button>
     </p>
     @if (_sampleNote is not null)
@@ -238,7 +245,13 @@
     private bool _sampleBusy;
     private bool _showingSample;
 
-    private async Task LoadSampleAsync()
+    private Task LoadSampleAsync() => MakeSampleAsync(RecordSample.Create,
+        "This is the sample record, with the record hash you would have kept. The check finds nothing wrong, and the reviews are listed below.");
+
+    private Task LoadTrueMatchAsync() => MakeSampleAsync(RecordSample.CreateTrueMatch,
+        "This is the true-match sample: the payment was blocked, the report to OFAC was due 10 business days later, and the last review records the report. The steps 2 and 3 above now change this record.");
+
+    private async Task MakeSampleAsync(Func<SanctionsScreener, DateTimeOffset?, ScreeningRecord> create, string note)
     {
         Reset();
         _sampleBusy = true;
@@ -247,7 +260,7 @@
         await Task.Delay(1);
         try
         {
-            var record = RecordSample.Create(await Data.GetAsync(), Data.DownloadedUtc);
+            var record = create(await Data.GetAsync(), Data.DownloadedUtc);
             _sampleJson = record.ToJson();
             _sampleHash = record.RecordHash;
         }
@@ -262,12 +275,11 @@
             _sampleBusy = false;
         }
 
-        ShowSample(_sampleJson,
-            "This is the sample record, with the record hash you would have kept. The check finds nothing wrong, and the reviews are listed below.");
+        ShowSample(_sampleJson, note);
     }
 
     private void ChangeDecision() => ShowSample(RecordSample.ChangeLastDecision(_sampleJson!),
-        "In this copy, the last decision was changed from \"Cleared: not the listed person\" to \"Escalated\", as if someone edited the stored file. The check finds that the review no longer matches its hash.");
+        "In this copy, the last decision was changed to \"Escalated\", as if someone edited the stored file. The check finds that the review no longer matches its hash.");
 
     private void RemoveReview() => ShowSample(RecordSample.RemoveLastReview(_sampleJson!),
         "In this copy, the last review was removed. Everything left in the file still checks out, so only the record hash you kept shows that a review is missing. This is why the record hash should be kept outside the file.");
