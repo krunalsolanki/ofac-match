@@ -90,6 +90,7 @@ public static class RecordSample
             Trigger = trigger,
             TriggerReference = reference,
             ThresholdApproval = new ThresholdApproval("Sample Officer", new DateTimeOffset(2026, 11, 30, 15, 0, 0, TimeSpan.Zero), "Risk committee minutes, item 4"),
+            ReviewTimeLimitBusinessDays = 2,
         };
         options.DataSources["name"] = "account opening form";
         options.DataSources["yearOfBirth"] = "passport";

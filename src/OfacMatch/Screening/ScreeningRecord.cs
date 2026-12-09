@@ -53,6 +53,8 @@ public sealed class ScreeningRecord
         ListFingerprint = list.Fingerprint;
         ListFileHashes = new SortedDictionary<string, string>(list.FileHashes.ToDictionary(h => h.Key, h => h.Value), StringComparer.Ordinal);
         ListLoadedAtUtc = list.LoadedAt.ToUniversalTime();
+        ListDownloadedAtUtc = list.DownloadedAt?.ToUniversalTime();
+        ReviewTimeLimitBusinessDays = recordOptions.ReviewTimeLimitBusinessDays;
         ListDate = recordOptions.ListDate?.ToUniversalTime();
         IncludesNonSdnLists = list.IncludesNonSdnLists;
         Options = DescribeOptions(options, request);
@@ -80,6 +82,7 @@ public sealed class ScreeningRecord
         Query = ScreeningRecordQuery.Create(request, hashing);
         Matches = matches.Select(m => new ScreeningRecordMatch(m, hashing, DataSources, options.YearOfBirthTolerance)).ToList();
         Rescreen = rescreen?.Invoke(this);
+        SetReviewTimes();
         _screening = BuildScreening();
         ScreeningHash = _screening.CanonicalHash();
     }
@@ -98,6 +101,19 @@ public sealed class ScreeningRecord
 
     /// <summary>When this copy of the list was loaded into memory, in UTC.</summary>
     public DateTimeOffset ListLoadedAtUtc { get; }
+
+    /// <summary>
+    /// When this copy of the list was downloaded from OFAC, in UTC (<see cref="SanctionsList.DownloadedAt"/>); null when
+    /// not known.
+    /// </summary>
+    public DateTimeOffset? ListDownloadedAtUtc { get; }
+
+    /// <summary>
+    /// The firm's time limit for reviewing a potential match, in US business days
+    /// (<see cref="ScreeningRecordOptions.ReviewTimeLimitBusinessDays"/>); null when not set. Each match that needs a
+    /// review then has a <see cref="ScreeningRecordMatch.ReviewDueBy"/> date.
+    /// </summary>
+    public int? ReviewTimeLimitBusinessDays { get; }
 
     /// <summary>
     /// The date of the list, as your application knows it (<see cref="ScreeningRecordOptions.ListDate"/>): when it was
@@ -262,6 +278,7 @@ public sealed class ScreeningRecord
             .Add("fingerprint", ListFingerprint)
             .Add("fileHashes", JsonObject.Map(ListFileHashes))
             .Add("loadedAtUtc", ListLoadedAtUtc)
+            .Add("downloadedAtUtc", ListDownloadedAtUtc)
             .Add("listDate", ListDate)
             .Add("includesNonSdnLists", IncludesNonSdnLists));
 
@@ -279,6 +296,7 @@ public sealed class ScreeningRecord
             .Add("reason", e.Reason)
             .Add("approvedBy", e.ApprovedBy)
             .Add("approvedAtUtc", e.ApprovedAtUtc))));
+        policy.Add("reviewTimeLimitBusinessDays", ReviewTimeLimitBusinessDays);
         policy.Add("builtInExclusions", new JsonObject()
             .Add("honorificsRemoved", JsonArray.Strings(NameNormalizer.HonorificWords))
             .Add("legalFormsRemovedFromCompanyNames", JsonArray.Strings(NameNormalizer.LegalFormWords))
@@ -296,12 +314,40 @@ public sealed class ScreeningRecord
         return root;
     }
 
+    // When each match first appeared, and when its review is due under the firm's time limit. A match is new in a first
+    // screening, and in a rescreening when it was not in the earlier record (added) or its fingerprint changed: both
+    // need a review, due the set number of business days after this screening. An unchanged match keeps the time it
+    // first appeared, and, when no review in the earlier record decided it (a decision other than "escalated"), it is
+    // still open and keeps its earlier due date, or gets one counted from when it first appeared. Without a time limit
+    // in this record, no match has a due date.
+    private void SetReviewTimes()
+    {
+        string? Due(DateTimeOffset from) => ReviewTimeLimitBusinessDays is int days ? BusinessDays.DueBy(from, days) : null;
+        foreach (var match in Matches)
+        {
+            var earlier = Rescreen?.Earlier(match.EntryId);
+            if (earlier is null || Rescreen!.MatchesChanged.Contains(match.EntryId))
+            {
+                match.FirstSeenAtUtc = earlier?.FirstSeenAtUtc ?? ScreenedAtUtc;
+                match.OpenForReview = true;
+                match.ReviewDueBy = Due(ScreenedAtUtc);
+                continue;
+            }
+
+            match.FirstSeenAtUtc = earlier.FirstSeenAtUtc;
+            match.OpenForReview = !earlier.Decided;
+            match.ReviewDueBy = earlier.Decided || ReviewTimeLimitBusinessDays is null ? null : earlier.ReviewDueBy ?? Due(earlier.FirstSeenAtUtc);
+        }
+    }
+
     internal static JsonObject QueryNode(ScreeningRecordQuery query) => new JsonObject()
         .Add("hashMethod", query.HashMethod)
         .Add("name", query.Name)
         .Add("type", query.Type)
         .Add("yearOfBirth", query.YearOfBirth)
         .Add("yearOfBirthHash", query.YearOfBirthHash)
+        .Add("dateOfBirth", query.DateOfBirth)
+        .Add("dateOfBirthHash", query.DateOfBirthHash)
         .Add("country", query.Country)
         .Add("nationality", query.Nationality)
         .Add("email", query.Email)
@@ -339,6 +385,7 @@ public sealed class ScreeningRecord
         parts.Add("Name=" + request.Name);
         parts.Add("Type=" + Invariant(request.Type));
         parts.Add("YearOfBirth=" + Invariant(request.YearOfBirth));
+        parts.Add("DateOfBirth=" + ScreeningRecordQuery.IsoDate(request.DateOfBirth));
         parts.Add("Country=" + request.Country);
         parts.Add("Nationality=" + request.Nationality);
         parts.Add("Email=" + request.Email);
@@ -374,6 +421,7 @@ public sealed class ScreeningRecordQuery
         {
             Name = request.Name;
             YearOfBirth = request.YearOfBirth;
+            DateOfBirth = IsoDate(request.DateOfBirth);
             Country = request.Country;
             Nationality = request.Nationality;
             Email = request.Email;
@@ -388,6 +436,7 @@ public sealed class ScreeningRecordQuery
         HashMethod = hashing.Method;
         Name = hashing.Hash("name", QueryHashing.NormalizeName(request.Name));
         YearOfBirthHash = H("yearOfBirth", request.YearOfBirth?.ToString(CultureInfo.InvariantCulture));
+        DateOfBirthHash = H("dateOfBirth", IsoDate(request.DateOfBirth));
         Country = H("country", QueryHashing.NormalizeCountry(request.Country));
         Nationality = H("nationality", QueryHashing.NormalizeCountry(request.Nationality));
         Email = H("email", QueryHashing.NormalizeEmail(request.Email));
@@ -422,6 +471,17 @@ public sealed class ScreeningRecordQuery
 
     /// <summary>The hash of the year of birth given, when the query is hashed.</summary>
     public string? YearOfBirthHash { get; }
+
+    /// <summary>
+    /// The full date of birth given, if any, as yyyy-MM-dd. Null when only a year was given, or when the query is hashed;
+    /// see <see cref="DateOfBirthHash"/>.
+    /// </summary>
+    public string? DateOfBirth { get; }
+
+    /// <summary>The hash of the full date of birth given (yyyy-MM-dd), when the query is hashed.</summary>
+    public string? DateOfBirthHash { get; }
+
+    internal static string? IsoDate(DateTime? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>The country of address or residence given, if any.</summary>
     public string? Country { get; }
@@ -529,6 +589,29 @@ public sealed class ScreeningRecordMatch
     /// <summary>Each field compared for this match, with the result and where both sides came from.</summary>
     public IReadOnlyList<ComparedField> ComparedFields { get; }
 
+    /// <summary>
+    /// When this entry first appeared as a potential match for this party, in UTC: the screening time for a first
+    /// screening or a new match, and for a match found again by a rescreening, the time from the earlier record (the
+    /// earliest the records show). Its age is the time since then.
+    /// </summary>
+    public DateTimeOffset FirstSeenAtUtc { get; internal set; }
+
+    /// <summary>
+    /// The last day (yyyy-MM-dd, US Eastern) to review this match under the firm's review time limit
+    /// (<see cref="ScreeningRecord.ReviewTimeLimitBusinessDays"/>), counted in business days from the screening that
+    /// found it, or found it changed. Null when no limit is set, or when a review in the earlier record already decided
+    /// this unchanged match.
+    /// </summary>
+    public string? ReviewDueBy { get; internal set; }
+
+    /// <summary>
+    /// Whether this match still needs a review when the record is made: true in a first screening and for a new or
+    /// changed match in a rescreening; for a match found again unchanged, false once a review decided it (a decision
+    /// other than "escalated") in an earlier record of the chain. Reviews added to this record are not counted here.
+    /// A rescreening reads it from the earlier record, so the state is kept through records with or without a time limit.
+    /// </summary>
+    public bool OpenForReview { get; internal set; }
+
     internal JsonObject ToNode() => new JsonObject()
         .Add("entryId", EntryId)
         .Add("listedName", ListedName)
@@ -552,5 +635,8 @@ public sealed class ScreeningRecordMatch
             .Add("searchedSource", f.SearchedSource)
             .Add("listedSource", f.ListedSource))))
         .Add("explanation", Explanation)
-        .Add("fingerprint", Fingerprint);
+        .Add("fingerprint", Fingerprint)
+        .Add("firstSeenAtUtc", FirstSeenAtUtc)
+        .Add("reviewDueBy", ReviewDueBy)
+        .Add("openForReview", OpenForReview);
 }

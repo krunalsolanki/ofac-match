@@ -16,6 +16,13 @@ public sealed class SanctionsList
 
     private const string CommentsFile = "SDN_COMMENTS.CSV";
 
+    /// <summary>
+    /// The file <see cref="DownloadAsync(HttpClient, bool, string?, string, CancellationToken)"/> writes next to the saved
+    /// list files: when they were downloaded, from where, and the SHA-256 of each file.
+    /// <see cref="LoadFromDirectory(string, bool)"/> reads it to set <see cref="DownloadedAt"/>.
+    /// </summary>
+    public const string DownloadInfoFile = "ofacmatch-download.json";
+
     // OFAC's non-SDN Consolidated Sanctions List, in the same layout as the SDN files.
     private static readonly string[] ConsolidatedFiles = { "CONS_PRIM.CSV", "CONS_ALT.CSV", "CONS_ADD.CSV", "CONS_COMMENTS.CSV" };
 
@@ -46,6 +53,16 @@ public sealed class SanctionsList
 
     /// <summary>When this copy of the list was loaded. Screen against a current copy: OFAC updates the list often.</summary>
     public DateTimeOffset LoadedAt { get; }
+
+    /// <summary>
+    /// When this copy of the list was downloaded from OFAC, in UTC, when known: set by
+    /// <see cref="DownloadAsync(HttpClient, bool, string?, string, CancellationToken)"/>, and by
+    /// <see cref="LoadFromDirectory(string, bool)"/> for files that <c>DownloadAsync</c> saved, from the
+    /// <see cref="DownloadInfoFile"/> it wrote with them. It is set only when every loaded file has the hash recorded at
+    /// download, so a file changed or replaced since gives null. Null for a list loaded from streams, or from files
+    /// saved another way. A screening record stores it, so a reader can see how old the copy of the list was.
+    /// </summary>
+    public DateTimeOffset? DownloadedAt { get; private set; }
 
     private Dictionary<string, List<SanctionsEntry>>? _byName;
     private Dictionary<string, List<SanctionsEntry>>? _linkedFrom;
@@ -316,6 +333,13 @@ public sealed class SanctionsList
             throw new DirectoryNotFoundException($"Folder not found: {directory}");
         }
 
+        var list = LoadFiles(directory, includeNonSdnLists);
+        list.DownloadedAt = ReadDownloadInfo(directory, list.FileHashes);
+        return list;
+    }
+
+    private static SanctionsList LoadFiles(string directory, bool includeNonSdnLists)
+    {
         using var sdn = OpenText(Path.Combine(directory, "SDN.CSV"))
             ?? throw new FileNotFoundException("SDN.CSV not found.", Path.Combine(directory, "SDN.CSV"));
         using var alt = OpenText(Path.Combine(directory, "ALT.CSV"));
@@ -388,6 +412,7 @@ public sealed class SanctionsList
         var alt = await DownloadTextAsync(httpClient, baseUrl + "ALT.CSV", cancellationToken).ConfigureAwait(false);
         var add = await DownloadTextAsync(httpClient, baseUrl + "ADD.CSV", cancellationToken).ConfigureAwait(false);
         var comments = await DownloadOptionalTextAsync(httpClient, baseUrl + CommentsFile, cancellationToken).ConfigureAwait(false);
+        var downloadedAt = DateTimeOffset.UtcNow;
 
         // CONS_PRIM.CSV is required when the non-SDN lists are wanted; the other CONS files only add detail.
         var cons = new string?[ConsolidatedFiles.Length];
@@ -398,6 +423,8 @@ public sealed class SanctionsList
             {
                 cons[i] = await DownloadOptionalTextAsync(httpClient, baseUrl + ConsolidatedFiles[i], cancellationToken).ConfigureAwait(false);
             }
+
+            downloadedAt = DateTimeOffset.UtcNow;
         }
 
         StringReader? Reader(string? text) => text is null ? null : new StringReader(text);
@@ -410,6 +437,7 @@ public sealed class SanctionsList
             Reader(cons[1]),
             Reader(cons[2]),
             Reader(cons[3]));
+        list.DownloadedAt = downloadedAt;
 
         if (saveToDirectory is not null)
         {
@@ -443,9 +471,57 @@ public sealed class SanctionsList
                     File.Delete(path);
                 }
             }
+
+            WriteDownloadInfo(saveToDirectory, downloadedAt, baseUrl, list.FileHashes);
         }
 
         return list;
+    }
+
+    // The download time, source and file hashes, written last so it describes the files saved with it.
+    private static void WriteDownloadInfo(string directory, DateTimeOffset downloadedAt, string source, IReadOnlyDictionary<string, string> hashes)
+    {
+        var info = new Screening.JsonObject()
+            .Add("downloadedAtUtc", downloadedAt.ToUniversalTime())
+            .Add("source", source)
+            .Add("fileHashes", Screening.JsonObject.Map(hashes));
+        var path = Path.Combine(directory, DownloadInfoFile);
+        try
+        {
+            File.WriteAllText(path, info.ToJson(true), new UTF8Encoding(false));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The list files are saved; without the info file a later load only has no download time. An older info
+            // file left in place is used only if the files are the same as at that earlier download, and then it gives
+            // the earlier download time, which errs on the older side.
+        }
+    }
+
+    // The download time from the info file, only when every loaded file still has the hash recorded at download.
+    private static DateTimeOffset? ReadDownloadInfo(string directory, IReadOnlyDictionary<string, string> hashes)
+    {
+        var path = Path.Combine(directory, DownloadInfoFile);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (Screening.JsonNode.Parse(File.ReadAllText(path)) is not Screening.JsonObject info
+                || info["fileHashes"] is not Screening.JsonObject recorded
+                || !Screening.ScreeningRecordVerifier.TryParseTime(info.GetString("downloadedAtUtc"), out var at))
+            {
+                return null;
+            }
+
+            return hashes.All(h => recorded.GetString(h.Key) == h.Value) ? at : null;
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static async Task<string> DownloadTextAsync(HttpClient client, string url, CancellationToken ct) =>

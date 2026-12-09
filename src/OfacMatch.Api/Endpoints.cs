@@ -356,7 +356,7 @@ public static class Endpoints
 
     /// <summary>The searched fields a data source can be given for, as the record names them.</summary>
     public static readonly IReadOnlyList<string> DataSourceFields =
-        ["name", "yearOfBirth", "country", "nationality", "email", "phone", "website", "cryptoAddress", "idNumber"];
+        ["name", "yearOfBirth", "dateOfBirth", "country", "nationality", "email", "phone", "website", "cryptoAddress", "idNumber"];
 
     private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new("^[0-9a-fA-F]{64}$");
 
@@ -491,6 +491,17 @@ public static class Endpoints
         options.AccountId = body.AccountId;
         options.Trigger = body.Trigger;
         options.TriggerReference = body.TriggerReference;
+        if (body.ReviewTimeLimitBusinessDays is int days)
+        {
+            if (days is < 1 or > 250)
+            {
+                errors["recordOptions.reviewTimeLimitBusinessDays"] = [$"reviewTimeLimitBusinessDays must be between 1 and 250; got {days}."];
+            }
+            else
+            {
+                options.ReviewTimeLimitBusinessDays = days;
+            }
+        }
 
         if (body.PreviousRecordHash is { } previousHash)
         {
@@ -650,6 +661,22 @@ public static class Endpoints
             }
 
             Validated(() => built.YearOfBirth = body.YearOfBirth, "yearOfBirth", errors);
+            if (!string.IsNullOrWhiteSpace(body.DateOfBirth))
+            {
+                if (!DateTime.TryParseExact(body.DateOfBirth.Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dateOfBirth))
+                {
+                    errors["dateOfBirth"] = ["dateOfBirth must be a date in the form yyyy-MM-dd, for example 1988-03-14."];
+                }
+                else if (body.YearOfBirth is int year && year != dateOfBirth.Year)
+                {
+                    errors["dateOfBirth"] = [$"dateOfBirth {body.DateOfBirth.Trim()} is not in yearOfBirth {year}. Give one of them, or the same year."];
+                }
+                else
+                {
+                    Validated(() => built.DateOfBirth = dateOfBirth, "dateOfBirth", errors);
+                }
+            }
+
             Validated(() => built.Country = string.IsNullOrWhiteSpace(body.Country) ? null : body.Country.Trim(), "country", errors);
             Validated(() => built.Nationality = string.IsNullOrWhiteSpace(body.Nationality) ? null : body.Nationality.Trim(), "nationality", errors);
             Validated(() => built.Email = body.Email, "email", errors);
@@ -800,7 +827,8 @@ public static class Endpoints
             entry.Identifiers.Concat(entry.IdNumbers).Select(i => i.ToString()).ToList(),
             entry.Lists.ToList(),
             entry.WeakAliases.Select(a => new AliasDto(a.Kind.ToString(), a.Name, Weak: true)).ToList(),
-            entry.Nationalities.ToList());
+            entry.Nationalities.ToList(),
+            entry.ListedDatesOfBirth.Select(d => d.ToString()).ToList());
 }
 
 /// <summary>One name to screen, optionally with an email, phone number, website, crypto address and ID number.</summary>
@@ -819,14 +847,16 @@ public sealed record ScreenRequest(
     bool? Record = null,
     bool? HashQuery = null,
     RecordSettings? RecordOptions = null,
-    string? Nationality = null);
+    string? Nationality = null,
+    string? DateOfBirth = null);
 
 /// <summary>
 /// What to add to a screening record, all optional: where each searched field came from (dataSources, for example
 /// "name": "account opening form"), who approved the threshold and when, the names or terms your organization excludes,
 /// the screeningHash of the record before this one in your log (previousRecordHash), to chain records, your customer
 /// and account IDs, and why the screening ran (trigger: onboarding, periodic rescreen, list update or transaction, with
-/// triggerReference such as a payment ID).
+/// triggerReference such as a payment ID), and the firm's time limit for reviewing a potential match in business days
+/// (reviewTimeLimitBusinessDays, 1-250), which gives each match that needs a review a due date (reviewDueBy).
 /// </summary>
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public sealed record RecordSettings(
@@ -837,7 +867,8 @@ public sealed record RecordSettings(
     string? CustomerId = null,
     string? AccountId = null,
     string? Trigger = null,
-    string? TriggerReference = null);
+    string? TriggerReference = null,
+    int? ReviewTimeLimitBusinessDays = null);
 
 /// <summary>Who approved the threshold and settings in use, when (ISO 8601 with Z or an offset), and where it is documented.</summary>
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
@@ -862,10 +893,11 @@ public sealed record BatchItem(
     string? Website = null,
     string? CryptoAddress = null,
     string? IdNumber = null,
-    string? Nationality = null)
+    string? Nationality = null,
+    string? DateOfBirth = null)
 {
     internal ScreenRequest ToScreen() =>
-        new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber, Nationality: Nationality);
+        new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth);
 }
 
 /// <summary>
@@ -911,10 +943,11 @@ public sealed record RescreenRequest(
     string? IdNumber = null,
     bool? HashQuery = null,
     RecordSettings? RecordOptions = null,
-    string? Nationality = null)
+    string? Nationality = null,
+    string? DateOfBirth = null)
 {
     internal ScreenRequest ToScreen() =>
-        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber, Nationality: Nationality);
+        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth);
 }
 
 /// <summary>Valid is true when every hash checks out; Problems says what did not.</summary>
@@ -999,7 +1032,8 @@ public sealed record EntryDetails(
     IReadOnlyList<string>? Identifiers = null,
     IReadOnlyList<string>? Lists = null,
     IReadOnlyList<AliasDto>? WeakAliases = null,
-    IReadOnlyList<string>? Nationalities = null);
+    IReadOnlyList<string>? Nationalities = null,
+    IReadOnlyList<string>? ListedDatesOfBirth = null);
 
 /// <summary>An alias. Weak is true for an alias OFAC marks as weak (broad or generic).</summary>
 public sealed record AliasDto(string Kind, string Name, bool Weak = false);

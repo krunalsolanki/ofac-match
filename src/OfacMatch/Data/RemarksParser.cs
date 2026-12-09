@@ -6,42 +6,59 @@ namespace OfacMatch.Data;
 /// <summary>Extracts structured facts from the free-text remarks column of SDN.CSV.</summary>
 internal static class RemarksParser
 {
-    // Matches "DOB 10 Dec 1948", "DOB Dec 1948", "DOB 1948", "alt. DOB circa 1950".
+    // Matches "DOB 10 Dec 1948", "DOB Dec 1948", "DOB 1948", "alt. DOB circa 1950", and ranges such as
+    // "DOB 1960 to 1965", "DOB 01 Jan 1961 to 31 Dec 1962" and "DOB circa 1934-1940".
     private static readonly Regex DobPattern = new(
-        @"DOB\s+(?:circa\s+)?(?:(?<day>\d{1,2})\s+)?(?:(?<month>[A-Za-z]{3})[a-z]*\s+)?(?<year>\d{4})",
+        @"DOB\s+(?<circa>circa\s+)?(?:(?<day>\d{1,2})\s+)?(?:(?<month>[A-Za-z]{3})[a-z]*\s+)?(?<year>\d{4})"
+        + @"(?:\s*(?:to|-)\s*(?:(?<day2>\d{1,2})\s+)?(?:(?<month2>[A-Za-z]{3})[a-z]*\s+)?(?<year2>\d{4})(?=\s*(?:[.;,()\]]|$)))?",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    public static IReadOnlyList<PartialDate> ParseDatesOfBirth(string? remarks)
+    public static IReadOnlyList<PartialDate> ParseDatesOfBirth(string? remarks) =>
+        ParseListedDatesOfBirth(remarks).Select(d => d.From).ToList();
+
+    public static IReadOnlyList<ListedDateOfBirth> ParseListedDatesOfBirth(string? remarks)
     {
         if (string.IsNullOrEmpty(remarks))
         {
-            return Array.Empty<PartialDate>();
+            return Array.Empty<ListedDateOfBirth>();
         }
 
-        var dates = new List<PartialDate>();
+        var dates = new List<ListedDateOfBirth>();
         foreach (Match m in DobPattern.Matches(remarks))
         {
-            var year = int.Parse(m.Groups["year"].Value, CultureInfo.InvariantCulture);
-            if (year < 1)
+            var from = Date(m.Groups["year"], m.Groups["month"], m.Groups["day"]);
+            if (from is null)
             {
                 continue;
             }
 
-            int? month = m.Groups["month"].Success ? MonthNumber(m.Groups["month"].Value) : null;
-            int? day = month is not null && m.Groups["day"].Success
-                ? int.Parse(m.Groups["day"].Value, CultureInfo.InvariantCulture)
-                : null;
-
-            // Keep the year and month of a mistyped day such as "DOB 31 Feb 1970" rather than failing the whole list.
-            if (day is int d && (d < 1 || d > DateTime.DaysInMonth(year, month!.Value)))
-            {
-                day = null;
-            }
-
-            dates.Add(new PartialDate(year, month, day));
+            var to = m.Groups["year2"].Success ? Date(m.Groups["year2"], m.Groups["month2"], m.Groups["day2"]) : null;
+            dates.Add(new ListedDateOfBirth(from, to, m.Groups["circa"].Success));
         }
 
         return dates;
+    }
+
+    private static PartialDate? Date(Group yearGroup, Group monthGroup, Group dayGroup)
+    {
+        var year = int.Parse(yearGroup.Value, CultureInfo.InvariantCulture);
+        if (year < 1)
+        {
+            return null;
+        }
+
+        int? month = monthGroup.Success ? MonthNumber(monthGroup.Value) : null;
+        int? day = month is not null && dayGroup.Success
+            ? int.Parse(dayGroup.Value, CultureInfo.InvariantCulture)
+            : null;
+
+        // Keep the year and month of a mistyped day such as "DOB 31 Feb 1970" rather than failing the whole list.
+        if (day is int d && (d < 1 || d > DateTime.DaysInMonth(year, month!.Value)))
+        {
+            day = null;
+        }
+
+        return new PartialDate(year, month, day);
     }
 
     // One remark part, e.g. "Email Address info@example.test", "alt. Website www.example.test",

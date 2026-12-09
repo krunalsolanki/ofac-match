@@ -13,11 +13,13 @@ namespace OfacMatch.Screening;
 /// <para>
 /// From the entry it uses the entry number, type, lists, primary name, aliases (with their kind and weak flag), weak
 /// aliases, identifiers and ID numbers, dates of birth and address countries (and, when a nationality is searched,
-/// the listed nationalities): the details a reviewer relies on to clear
+/// the listed nationalities; when a full date of birth is searched, every listed date of birth with its approximate
+/// marker and range end): the details a reviewer relies on to clear
 /// a match. It does not use the remarks text, programs, title or street addresses, the score, the screening options or
 /// the version of OfacMatch, so an unrelated change to the list, a new release or a new threshold does not bring a
 /// cleared match back. From the search it uses the name, type, year of birth, country, email, phone, website, crypto
-/// address and ID number, and the nationality when one is given (a search without one has the same fingerprint as before).
+/// address and ID number, and the nationality and full date of birth when they are given (a search without them has
+/// the same fingerprint as before).
 /// </para>
 /// <para>
 /// Text is used as given, except that spaces at the ends are removed, runs of spaces count as one, and ASCII letters are
@@ -68,6 +70,15 @@ public static class MatchFingerprint
             Add(b, "nationality");
             Add(b, Text(request.Nationality));
             AddSet(b, "nationalities", entry.Nationalities.Select(Text));
+        }
+
+        // Added after recipe v1 was released: only when a full date of birth is searched, so every earlier fingerprint
+        // stays the same. Every listed date of birth is included as listed, with approximate dates and ranges.
+        if (request.DateOfBirth is DateTime dateOfBirth)
+        {
+            Add(b, "dateOfBirth");
+            Add(b, dateOfBirth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            AddSet(b, "listedDatesOfBirth", entry.ListedDatesOfBirth.Select(d => d.ToString()));
         }
 
         using var sha = System.Security.Cryptography.SHA256.Create();

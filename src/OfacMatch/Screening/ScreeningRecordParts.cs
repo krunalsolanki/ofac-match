@@ -10,8 +10,9 @@ public sealed class ScreeningRecordOptions
     public DateTimeOffset? ListDate { get; set; }
 
     /// <summary>
-    /// Where each searched field came from, keyed by field: "name", "yearOfBirth", "country", "email", "phone",
-    /// "website", "cryptoAddress" or "idNumber". For example "name" → "account opening form", "yearOfBirth" →
+    /// Where each searched field came from, keyed by field: "name", "yearOfBirth", "dateOfBirth", "country",
+    /// "nationality", "email", "phone", "website", "cryptoAddress" or "idNumber". A full date of birth with no
+    /// "dateOfBirth" source uses the "yearOfBirth" one. For example "name" → "account opening form", "yearOfBirth" →
     /// "passport". Empty values are left out.
     /// </summary>
     public IDictionary<string, string> DataSources { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -45,6 +46,20 @@ public sealed class ScreeningRecordOptions
 
     /// <summary>A reference for the trigger, for example the transaction or payment ID, or the batch run.</summary>
     public string? TriggerReference { get; set; }
+
+    private int? _reviewTimeLimit;
+
+    /// <summary>
+    /// The firm's time limit for reviewing a potential match, in US business days (1-250), from its own procedures. When
+    /// set, each match that needs a review gets a due date (<see cref="ScreeningRecordMatch.ReviewDueBy"/>), and the
+    /// record keeps the limit. Off (null) by default.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not from 1 to 250.</exception>
+    public int? ReviewTimeLimitBusinessDays
+    {
+        get => _reviewTimeLimit;
+        set => _reviewTimeLimit = value is int days ? Guard.InRange(days, 1, 250, nameof(value)) : null;
+    }
 }
 
 /// <summary>Suggested values for <see cref="ScreeningRecordOptions.Trigger"/>. Any other text may be used.</summary>
@@ -480,7 +495,7 @@ public sealed class ComparedField
     }
 
     /// <summary>
-    /// "name", "yearOfBirth", "country" (address country, compared with ADD.CSV), "nationality" (compared with the
+    /// "name", "yearOfBirth" (a year of birth was searched), "dateOfBirth" (a full date of birth was searched), "country" (address country, compared with ADD.CSV), "nationality" (compared with the
     /// nationalities and citizenships in the remarks), "email", "phone", "website", "cryptoAddress" or "idNumber".
     /// </summary>
     public string Field { get; }
@@ -492,7 +507,9 @@ public sealed class ComparedField
     public string Result { get; }
 
     /// <summary>
-    /// The listed values the searched value was compared with, for "yearOfBirth" (dates of birth as listed), "country"
+    /// The listed values the searched value was compared with, for "yearOfBirth" and "dateOfBirth" (every listed date of
+    /// birth, in ISO form, with "circa" for an approximate date and "to" for a range: "1975-04-27", "circa 1970",
+    /// "1960 to 1965"), "country"
     /// (address countries) and "nationality"; null for the other fields.
     /// </summary>
     public IReadOnlyList<string>? ListedValues { get; }
@@ -520,11 +537,18 @@ public sealed class ComparedField
 
         if (request.YearOfBirth is not null)
         {
-            var result = entry.DatesOfBirth.Count == 0 ? "not listed"
-                : match.DateOfBirthConflict ? "conflict"
-                : entry.DatesOfBirth.Any(d => d.Year == request.YearOfBirth) ? "agrees"
-                : "within tolerance (" + yearOfBirthTolerance.ToString(CultureInfo.InvariantCulture) + " years)";
-            fields.Add(new ComparedField("yearOfBirth", result, Source("yearOfBirth"), remarks + " (date of birth)", entry.DatesOfBirth.Select(d => d.ToString()).ToList()));
+            // A full date of birth is compared as "dateOfBirth", a year alone as "yearOfBirth". Every listed date is
+            // kept as OFAC gives it, with approximate dates ("circa 1970") and ranges ("1960 to 1965").
+            var field = request.DateOfBirth is null ? "yearOfBirth" : "dateOfBirth";
+            var result = DateOfBirthComparison.Compare(entry, request, yearOfBirthTolerance) switch
+            {
+                DateOfBirthResult.NotCompared => "not listed",
+                DateOfBirthResult.Agrees => "agrees",
+                DateOfBirthResult.WithinTolerance => "within tolerance (" + yearOfBirthTolerance.ToString(CultureInfo.InvariantCulture) + " years)",
+                DateOfBirthResult.DayAndMonthSwapped => "agrees with the day and month swapped",
+                _ => "conflict",
+            };
+            fields.Add(new ComparedField(field, result, Source(field) ?? Source("yearOfBirth"), remarks + " (date of birth)", entry.ListedDatesOfBirth.Select(d => d.ToString()).ToList()));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Country))
@@ -601,6 +625,54 @@ public sealed class ScreeningRecordRescreen
         MatchesRemoved = before.Keys.Where(id => !now.ContainsKey(id)).OrderBy(i => i).ToList();
         MatchesChanged = now.Where(p => before.TryGetValue(p.Key, out var f) && f != p.Value).Select(p => p.Key).OrderBy(i => i).ToList();
         MatchesUnchanged = now.Where(p => before.TryGetValue(p.Key, out var f) && f == p.Value).Select(p => p.Key).OrderBy(i => i).ToList();
+        _earlier = EarlierMatches(previous, previousTime);
+    }
+
+    private readonly Dictionary<int, EarlierMatch> _earlier;
+
+    /// <summary>What the earlier record says about an entry it also matched; null when it did not match it.</summary>
+    internal EarlierMatch? Earlier(int entryId) => _earlier.TryGetValue(entryId, out var m) ? m : null;
+
+    // For each earlier match: when it first appeared (stored since 2.7; for an older record, the earlier screening time,
+    // or the time of the record before it when the earlier record was itself a rescreening that found it again), its
+    // review due date, and whether a review in the earlier record decided it.
+    private static Dictionary<int, EarlierMatch> EarlierMatches(JsonObject previous, DateTimeOffset previousTime)
+    {
+        var rescreen = previous["rescreen"] as JsonObject;
+        var foundAgain = new HashSet<string>(StringComparer.Ordinal);
+        DateTimeOffset beforeThat = previousTime;
+        if (rescreen is not null && ScreeningRecordVerifier.TryParseTime(rescreen.GetString("previousScreenedAtUtc"), out var t))
+        {
+            beforeThat = t;
+            foreach (var key in new[] { "matchesUnchanged", "matchesChanged" })
+            {
+                foreach (var v in (rescreen[key] as JsonArray)?.Items.OfType<JsonValue>() ?? Enumerable.Empty<JsonValue>())
+                {
+                    foundAgain.Add(v.Text);
+                }
+            }
+        }
+
+        var decisions = ((JsonArray)previous["reviews"]!).Items.OfType<JsonObject>()
+            .Where(r => !string.Equals(r.GetString("decision")?.Trim(), ScreeningDecisions.Escalated, StringComparison.OrdinalIgnoreCase))
+            .Select(r => (r["entryIds"] as JsonArray)?.Items.OfType<JsonValue>().Select(v => v.Text).ToList() ?? new List<string>())
+            .ToList();
+
+        var result = new Dictionary<int, EarlierMatch>();
+        foreach (var m in ((JsonArray)previous["matches"]!).Items.OfType<JsonObject>())
+        {
+            var idText = ((JsonValue)m["entryId"]!).Text;
+            var first = ScreeningRecordVerifier.TryParseTime(m.GetString("firstSeenAtUtc"), out var seen) ? seen
+                : foundAgain.Contains(idText) ? beforeThat
+                : previousTime;
+            // Decided by a review in the earlier record, or already decided before it (the earlier record says it was not
+            // open; a record made by 2.6.0 does not say, so only its own reviews count).
+            var decided = decisions.Any(ids => ids.Count == 0 || ids.Contains(idText))
+                || m["openForReview"] is JsonValue { Kind: JsonValueKind.False };
+            result[int.Parse(idText, CultureInfo.InvariantCulture)] = new EarlierMatch(first, m.GetString("reviewDueBy"), decided);
+        }
+
+        return result;
     }
 
     // A field added in a later version is null when not used, and absent from an earlier record: both count as not given.
@@ -662,6 +734,23 @@ public sealed class ScreeningRecordRescreen
             .Add("matchesChanged", Ids(MatchesChanged))
             .Add("matchesUnchanged", Ids(MatchesUnchanged));
     }
+}
+
+/// <summary>A match in the earlier record of a rescreening, as far as review times need it.</summary>
+internal sealed class EarlierMatch
+{
+    public EarlierMatch(DateTimeOffset firstSeenAtUtc, string? reviewDueBy, bool decided)
+    {
+        FirstSeenAtUtc = firstSeenAtUtc;
+        ReviewDueBy = reviewDueBy;
+        Decided = decided;
+    }
+
+    public DateTimeOffset FirstSeenAtUtc { get; }
+
+    public string? ReviewDueBy { get; }
+
+    public bool Decided { get; }
 }
 
 /// <summary>The result of checking a stored screening record, or a chain of them.</summary>
@@ -879,10 +968,13 @@ internal static class BusinessDays
     public const int ReportDays = 10;
 
     /// <summary>The last day to report, as yyyy-MM-dd: <see cref="ReportDays"/> business days after the US Eastern date of <paramref name="decidedAtUtc"/>.</summary>
-    public static string ReportDueBy(DateTimeOffset decidedAtUtc)
+    public static string ReportDueBy(DateTimeOffset decidedAtUtc) => DueBy(decidedAtUtc, ReportDays);
+
+    /// <summary>The day, as yyyy-MM-dd, <paramref name="days"/> business days after the US Eastern date of <paramref name="fromUtc"/>.</summary>
+    public static string DueBy(DateTimeOffset fromUtc, int days)
     {
-        var day = EasternDay(decidedAtUtc);
-        for (var counted = 0; counted < ReportDays;)
+        var day = EasternDay(fromUtc);
+        for (var counted = 0; counted < days;)
         {
             day = day.AddDays(1);
             if (IsBusinessDay(day))

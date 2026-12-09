@@ -21,6 +21,8 @@ public sealed class ScreeningRequest
 
     private EntryType? _type;
     private int? _yearOfBirth;
+    private DateTime? _dateOfBirth;
+    private bool _yearFromDate;
     private string? _country;
     private string? _nationality;
     private double? _minScore;
@@ -75,10 +77,74 @@ public sealed class ScreeningRequest
     /// The party's year of birth, used to flag matches whose listed dates of birth disagree.
     /// Must be between <see cref="MinYearOfBirth"/> and the current year.
     /// </summary>
+    /// <remarks>
+    /// Setting <see cref="DateOfBirth"/> sets the year too. A different year while a date of birth is set is refused;
+    /// null clears both.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The year is out of range.</exception>
+    /// <exception cref="ArgumentException">The year differs from the year of <see cref="DateOfBirth"/>.</exception>
     public int? YearOfBirth
     {
         get => _yearOfBirth;
-        set => _yearOfBirth = value is int year ? Guard.InRange(year, MinYearOfBirth, DateTime.UtcNow.Year, nameof(value)) : null;
+        set
+        {
+            if (value is int year)
+            {
+                Guard.InRange(year, MinYearOfBirth, DateTime.UtcNow.Year, nameof(value));
+                if (_dateOfBirth is DateTime date && date.Year != year)
+                {
+                    throw new ArgumentException($"The year of birth {year} differs from the date of birth {date:yyyy-MM-dd}.", nameof(value));
+                }
+            }
+            else
+            {
+                _dateOfBirth = null;
+            }
+
+            _yearOfBirth = value;
+            _yearFromDate = false;
+        }
+    }
+
+    /// <summary>
+    /// The party's full date of birth, for example from a passport (the time of day is ignored). When it is given, each
+    /// listed date of birth is compared at the precision OFAC gives it: a full date must be the same day, a month and
+    /// year the same month, a year the same year (or within <see cref="ScreeningOptions.YearOfBirthTolerance"/>), an
+    /// approximate year ("circa") within the tolerance, and a range must contain the date. A listed full date with the
+    /// day and month swapped (5 April for 4 May) is not a conflict, because the two are easily mixed up. Setting it sets
+    /// <see cref="YearOfBirth"/> to its year; a different year set on its own before is refused. Null leaves the year
+    /// as it is. Must be from <see cref="MinYearOfBirth"/>
+    /// to today (UTC).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The date is before <see cref="MinYearOfBirth"/> or after today.</exception>
+    /// <exception cref="ArgumentException">A different year of birth was set on its own before.</exception>
+    public DateTime? DateOfBirth
+    {
+        get => _dateOfBirth;
+        set
+        {
+            if (value is DateTime date)
+            {
+                var day = date.Date;
+                if (day.Year < MinYearOfBirth || day > DateTime.UtcNow.Date)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), $"Date of birth must be from {MinYearOfBirth} to today.");
+                }
+
+                // A year given on its own must agree; a year that came from an earlier date is replaced with the new date.
+                if (!_yearFromDate && _yearOfBirth is int year && year != day.Year)
+                {
+                    throw new ArgumentException($"The date of birth {day:yyyy-MM-dd} is not in the year of birth {year}.", nameof(value));
+                }
+
+                _dateOfBirth = day;
+                _yearOfBirth = day.Year;
+                _yearFromDate = true;
+                return;
+            }
+
+            _dateOfBirth = null;
+        }
     }
 
     /// <summary>
@@ -344,7 +410,10 @@ public sealed class ScreeningMatch
     /// <summary>The scoring evidence.</summary>
     public NameScore NameScore { get; }
 
-    /// <summary>True when the request gave a year of birth and none of the listed dates of birth is close to it.</summary>
+    /// <summary>
+    /// True when the request gave a year or date of birth and none of the listed dates of birth is close to it (see
+    /// <see cref="ScreeningRequest.DateOfBirth"/> for how a full date is compared).
+    /// </summary>
     public bool DateOfBirthConflict { get; }
 
     /// <summary>True when the request gave a country and none of the listed addresses is in it.</summary>
@@ -424,7 +493,7 @@ public sealed class ScreeningMatch
 
         if (DateOfBirthConflict)
         {
-            sb.AppendLine($"  Date of birth conflict: listed {string.Join(", ", Entry.DatesOfBirth)}");
+            sb.AppendLine($"  Date of birth conflict: listed {string.Join(", ", Entry.ListedDatesOfBirth)}");
         }
 
         if (CountryConflict)
@@ -877,9 +946,7 @@ public sealed class SanctionsScreener
     }
 
     private bool HasDobConflict(SanctionsEntry entry, ScreeningRequest request) =>
-        request.YearOfBirth is int year
-        && entry.DatesOfBirth.Count > 0
-        && entry.DatesOfBirth.All(d => Math.Abs(d.Year - year) > _options.YearOfBirthTolerance);
+        DateOfBirthComparison.Compare(entry, request, _options.YearOfBirthTolerance) == DateOfBirthResult.Differs;
 
     private bool NationalityNotCompared(ScreeningRequest request) =>
         request.Nationality is not null && !_countryNames.Contains(NationalityMatcher.Key(request.Nationality));

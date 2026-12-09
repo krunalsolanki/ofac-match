@@ -42,7 +42,7 @@ public static class RecordCheck
 
         // The reviews and a few facts are read for display only; the verifier above decides whether the record is valid.
         var reviews = new List<RecordCheckReview>();
-        string? screenedAt = null, name = null, nameHashMethod = null, totalMatches = null, subject = null, trigger = null;
+        string? screenedAt = null, name = null, nameHashMethod = null, totalMatches = null, subject = null, trigger = null, listCopy = null, reviewsDue = null;
         int? matches = null;
         if (check.ScreeningHash is not null)
         {
@@ -60,7 +60,10 @@ public static class RecordCheck
                 if (root.TryGetProperty("matches", out var found) && found.ValueKind == JsonValueKind.Array)
                 {
                     matches = found.GetArrayLength();
+                    reviewsDue = ReviewsDue(root, found);
                 }
+
+                listCopy = Join(Labelled(root, "list", ("downloadedAtUtc", "downloaded from OFAC at"), ("loadedAtUtc", "loaded at")));
 
                 totalMatches = Text(root, "totalMatches");
                 subject = Join(Labelled(root, "subject", ("customerId", "customer"), ("accountId", "account")));
@@ -93,7 +96,28 @@ public static class RecordCheck
         }
 
         return new RecordCheckResult(problems, check.ScreeningHash, check.RecordHash, check.ReviewCount, reviews, screenedAt, name, nameHashMethod, matches,
-            totalMatches, subject, trigger);
+            totalMatches, subject, trigger, listCopy, reviewsDue);
+    }
+
+    /// <summary>
+    /// The matches with a review due date (the firm's review time limit), with when each first appeared, in words; null
+    /// when the record has none.
+    /// </summary>
+    private static string? ReviewsDue(JsonElement root, JsonElement matches)
+    {
+        var due = matches.EnumerateArray()
+            .Where(m => m.ValueKind == JsonValueKind.Object && Text(m, "reviewDueBy") is not null)
+            .Select(m => $"entry {Text(m, "entryId")} due by {Text(m, "reviewDueBy")} (first appeared {Text(m, "firstSeenAtUtc") ?? "at an unknown time"})")
+            .ToList();
+        if (due.Count == 0)
+        {
+            return null;
+        }
+
+        var limit = root.TryGetProperty("policy", out var policy) && policy.ValueKind == JsonValueKind.Object
+            ? Text(policy, "reviewTimeLimitBusinessDays")
+            : null;
+        return (limit is null ? "" : $"Time limit {limit} business days. ") + string.Join("; ", due) + ".";
     }
 
     /// <summary>The OFAC report and the same-person flag of a review, in words, or null when it has neither.</summary>
@@ -178,7 +202,9 @@ public sealed record RecordCheckResult(
     int? MatchCount,
     string? TotalMatches = null,
     string? Subject = null,
-    string? Trigger = null)
+    string? Trigger = null,
+    string? ListCopy = null,
+    string? ReviewsDue = null)
 {
     /// <summary>True when every hash and link checks out, and the expected record hash, if given, matches.</summary>
     public bool IsValid => Problems.Count == 0;

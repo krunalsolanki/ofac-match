@@ -72,6 +72,40 @@ public sealed class PartialDate
 }
 
 /// <summary>
+/// A date of birth as OFAC lists it in the remarks: one date ("DOB 27 Apr 1975", "DOB Apr 1975", "DOB 1975"), an
+/// approximate year ("DOB circa 1970") or a range ("DOB 1960 to 1965", "DOB 01 Jan 1961 to 31 Dec 1962").
+/// </summary>
+public sealed class ListedDateOfBirth
+{
+    /// <summary>Creates a listed date of birth.</summary>
+    /// <param name="from">The date, or the start of a range.</param>
+    /// <param name="to">The end of a range; null for a single date.</param>
+    /// <param name="isCirca">Whether OFAC gives the date as approximate ("circa").</param>
+    /// <exception cref="ArgumentNullException"><paramref name="from"/> is null.</exception>
+    public ListedDateOfBirth(PartialDate from, PartialDate? to = null, bool isCirca = false)
+    {
+        From = Guard.NotNull(from, nameof(from));
+        To = to;
+        IsCirca = isCirca;
+    }
+
+    /// <summary>The date, or the start of a range.</summary>
+    public PartialDate From { get; }
+
+    /// <summary>The end of a range; null for a single date.</summary>
+    public PartialDate? To { get; }
+
+    /// <summary>Whether OFAC gives the date as approximate ("DOB circa 1970").</summary>
+    public bool IsCirca { get; }
+
+    /// <summary>Whether this is a range of dates.</summary>
+    public bool IsRange => To is not null;
+
+    /// <summary>As listed, in ISO form: "1975-04-27", "1975-04", "1975", "circa 1970" or "1960 to 1965".</summary>
+    public override string ToString() => (IsCirca ? "circa " : string.Empty) + From + (To is null ? string.Empty : " to " + To);
+}
+
+/// <summary>
 /// An alternate name (aka, fka or nka): from ALT.CSV, or a weak alias from the entry's remarks
 /// (<see cref="IsWeak"/>).
 /// </summary>
@@ -222,7 +256,8 @@ public sealed class SanctionsEntry
         Programs = Guard.NotNull(programs, nameof(programs));
         Title = title;
         Remarks = remarks;
-        DatesOfBirth = RemarksParser.ParseDatesOfBirth(remarks);
+        ListedDatesOfBirth = RemarksParser.ParseListedDatesOfBirth(remarks);
+        DatesOfBirth = ListedDatesOfBirth.Select(d => d.From).ToList();
         Identifiers = RemarksParser.ParseIdentifiers(remarks);
         IdNumbers = RemarksParser.ParseIdNumbers(remarks);
         LinkedTo = RemarksParser.ParseLinkedTo(remarks);
@@ -250,8 +285,17 @@ public sealed class SanctionsEntry
     /// <summary>Free-text remarks (dates of birth, identifiers, linked entities).</summary>
     public string? Remarks { get; }
 
-    /// <summary>Dates of birth parsed from <see cref="Remarks"/>.</summary>
+    /// <summary>
+    /// Dates of birth parsed from <see cref="Remarks"/>, one for each listed date: the date itself, or the first date of
+    /// a range. Whether a date is approximate, and where a range ends, are in <see cref="ListedDatesOfBirth"/>.
+    /// </summary>
     public IReadOnlyList<PartialDate> DatesOfBirth { get; }
+
+    /// <summary>
+    /// Every date of birth listed in <see cref="Remarks"/>, as OFAC gives it: a single date, an approximate year
+    /// ("circa 1970") or a range ("1960 to 1965"). In the same order as <see cref="DatesOfBirth"/>.
+    /// </summary>
+    public IReadOnlyList<ListedDateOfBirth> ListedDatesOfBirth { get; }
 
     /// <summary>Email addresses, websites, phone numbers and crypto addresses parsed from <see cref="Remarks"/>.</summary>
     public IReadOnlyList<SanctionsIdentifier> Identifiers { get; }

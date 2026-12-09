@@ -170,7 +170,10 @@ public sealed class ListProvider(ListSettings settings, ILogger<ListProvider> lo
         return Index(list, DateTime.UtcNow, "OFAC Sanctions List Service");
     }
 
-    private Loaded Index(SanctionsList list, DateTime filesDate, string source) =>
+    // The download time recorded with the files (SanctionsList.DownloadedAt) when known, otherwise the time SDN.CSV was written.
+    private Loaded Index(SanctionsList list, DateTime filesDate, string source) => IndexAt(list, list.DownloadedAt?.UtcDateTime ?? filesDate, source);
+
+    private Loaded IndexAt(SanctionsList list, DateTime filesDate, string source) =>
         new(list, new SanctionsScreener(list, new ScreeningOptions { ScreenWeakAliases = settings.ScreenWeakAliases }), list.Entries.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First()), filesDate, source)
         {
             ScreensWeakAliases = settings.ScreenWeakAliases,

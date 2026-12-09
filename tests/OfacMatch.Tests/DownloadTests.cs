@@ -175,6 +175,55 @@ public class DownloadTests
     }
 
     /// <summary>Behaves like OFAC's service: 403 without a User-Agent, otherwise the file.</summary>
+    [Fact]
+    public async Task Download_records_when_the_files_were_downloaded_and_a_load_from_the_folder_reads_it()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ofacmatch-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var before = DateTimeOffset.UtcNow;
+            SanctionsList downloaded;
+            using (var http = new HttpClient(new FakeOfac()))
+            {
+                downloaded = await SanctionsList.DownloadAsync(http, folder, "https://example.test/exports/");
+            }
+
+            Assert.NotNull(downloaded.DownloadedAt);
+            Assert.InRange(downloaded.DownloadedAt!.Value, before, DateTimeOffset.UtcNow);
+            Assert.True(File.Exists(Path.Combine(folder, SanctionsList.DownloadInfoFile)));
+            Assert.Contains("\"source\": \"https://example.test/exports/\"", File.ReadAllText(Path.Combine(folder, SanctionsList.DownloadInfoFile)));
+
+            // Loaded later from the saved files, the copy keeps its download time (to the millisecond), not the load time.
+            var loaded = SanctionsList.LoadFromDirectory(folder);
+            Assert.Equal(downloaded.DownloadedAt.Value.UtcTicks / TimeSpan.TicksPerMillisecond, loaded.DownloadedAt!.Value.UtcTicks / TimeSpan.TicksPerMillisecond);
+            Assert.True(loaded.LoadedAt >= loaded.DownloadedAt);
+
+            // The SDN files alone are covered by the same download.
+            Assert.NotNull(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).DownloadedAt);
+
+            // A file changed after the download: the time no longer describes the files, so it is not given.
+            File.AppendAllText(Path.Combine(folder, "ADD.CSV"), " ");
+            Assert.Null(SanctionsList.LoadFromDirectory(folder).DownloadedAt);
+
+            // A damaged info file is ignored rather than failing the load.
+            File.WriteAllText(Path.Combine(folder, SanctionsList.DownloadInfoFile), "{ not json");
+            Assert.Null(SanctionsList.LoadFromDirectory(folder).DownloadedAt);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_list_loaded_from_streams_has_no_download_time()
+    {
+        Assert.Null(TestList.Load().DownloadedAt);
+    }
+
     private sealed class FakeOfac : HttpMessageHandler
     {
         public List<string> Requested { get; } = new();

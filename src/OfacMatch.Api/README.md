@@ -53,7 +53,7 @@ The full OpenAPI description is at `GET /openapi/v1.json`; import it into an API
 | `POST /v1/records/verify` | Check that a stored screening record was not changed |
 | `POST /v1/records/review` | Add a review (decision, role, reason) to a stored screening record |
 | `POST /v1/records/rescreen` | Screen a customer again and link the new record to the earlier one |
-| `GET /v1/entries/{id}` | The full SDN record behind a match |
+| `GET /v1/entries/{id}` | The full SDN record behind a match, with `listedDatesOfBirth`: every listed date of birth as OFAC gives it ("1975-04-27", "circa 1970", "1960 to 1965") |
 | `GET /v1/list` | Which copy of the list is in use |
 | `GET /health` | Ready or not |
 
@@ -64,7 +64,7 @@ curl -X POST http://localhost:8080/v1/screen -H "Content-Type: application/json"
      -d '{"name": "Aymen Zawahri", "yearOfBirth": 1951, "country": "Egypt", "type": "individual"}'
 ```
 
-All fields except `name` are optional: `type` (individual, entity, vessel, aircraft), `yearOfBirth`, `country`, `minScore` (0-100, default 85), `maxResults` (1-50, default 10), and `email`, `phone`, `website`, `cryptoAddress` and `idNumber` (passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC or LEI; spaces, dots and dashes are ignored).
+All fields except `name` are optional: `type` (individual, entity, vessel, aircraft), `yearOfBirth`, `dateOfBirth` (the full date, as `yyyy-MM-dd`; it is compared with every listed date of birth at the precision OFAC gives it, a listed full date with the day and month swapped is not a conflict, and with `yearOfBirth` as well it must be in that year), `country`, `minScore` (0-100, default 85), `maxResults` (1-50, default 10), and `email`, `phone`, `website`, `cryptoAddress` and `idNumber` (passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC or LEI; spaces, dots and dashes are ignored).
 
 **Email, phone, website and crypto address.** OFAC lists these for many entries, and they often stay the same when a party changes its name. An entry whose listed identifier matches is returned first, even when its name doesn't match. Each match has `matchedBy` (`name`, `identifier` or `nameAndIdentifier`) and `identifierMatches`:
 
@@ -134,18 +134,22 @@ curl -X POST http://localhost:8080/v1/screen -H "Content-Type: application/json"
     "excludedNames": [ { "name": "Northwind Holdings", "reason": "Our own company name.", "approvedBy": "OFAC Officer", "approvedAtUtc": "2026-11-01T09:00:00Z" } ],
     "previousRecordHash": "<screeningHash of the record before this one in your log>",
     "customerId": "CUST-1001", "accountId": "ACC-55",
-    "trigger": "onboarding", "triggerReference": "Application 778"
+    "trigger": "onboarding", "triggerReference": "Application 778",
+    "reviewTimeLimitBusinessDays": 2
   }
 }'
 ```
 
-- **dataSources:** where each searched field came from, for `name`, `yearOfBirth`, `country`, `nationality`, `email`, `phone`, `website`, `cryptoAddress` or `idNumber`, in up to 200 characters each. Each match then shows the source next to the field compared. Another field name is refused (400).
+- **dataSources:** where each searched field came from, for `name`, `yearOfBirth`, `dateOfBirth`, `country`, `nationality`, `email`, `phone`, `website`, `cryptoAddress` or `idNumber`, in up to 200 characters each. Each match then shows the source next to the field compared. Another field name is refused (400).
 - **thresholdApproval:** who approved the threshold and settings in use (`approvedBy`, required, up to 200 characters), when (`approvedAtUtc`, required, an ISO 8601 time with `Z` or an offset, not in the future and not before 2000), and where it is documented (`reference`, optional, up to 4,000 characters).
 - **excludedNames:** up to 200 names or terms your organization excludes from screening or alerts, each with `name` (up to 200 characters) and `reason` (up to 4,000 characters), which are required, and `approvedBy` and `approvedAtUtc`, which are optional. The record lists them as your policy; the API does not leave them out of the screening, so apply them in your own system.
 - **previousRecordHash:** the `screeningHash` of the record before this one in your log, which chains the records so that a removed or replaced record shows when the log is checked with the library's `ScreeningRecordVerifier.VerifyChain`. It is not the `recordHash` returned after a review: that hash also covers the reviews, and a chain made with it does not verify. On a rescreen, the earlier record's `recordHash` given here is refused (400).
 
 - **customerId, accountId:** your own customer and account IDs, up to 200 characters each. They are stored as given, also with `hashQuery`, so use internal references, not personal data.
 - **trigger, triggerReference:** why the screening ran (`onboarding`, `periodic rescreen`, `list update`, `transaction`, or your own text) and a reference such as a payment ID, up to 200 characters each.
+- **reviewTimeLimitBusinessDays:** your time limit to review a potential match, from 1 to 250 US business days. Each match that needs a review then has `reviewDueBy`, the last day (US Eastern) to review it. Off by default.
+
+Each match in the record has `firstSeenAtUtc`, when the entry first appeared as a potential match for this party (on a rescreen, a match found again keeps its earlier time), and `reviewDueBy` when a review time limit is set. The record's `list.downloadedAtUtc` is when the server downloaded its copy of the list from OFAC, and `list.listDate` is the same time, or the time the list files were written when the download time is not known.
 
 The record also has `totalMatches`, the number of entries found above the threshold before `maxResults` cut the list, and `matchesLeftOut`, how many of them are not in the record. Entries left out cannot be reviewed in the record, so set `maxResults` high enough for records (up to 50; the default is 10). The request may also give `nationality` (for example from a passport), which is compared with the nationalities and citizenships OFAC lists, apart from `country`, the country of address or residence, which is compared with the listed addresses.
 

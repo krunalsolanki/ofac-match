@@ -13,6 +13,9 @@ The record was shaped by feedback from a former bank examiner. The table lists w
 | The decision and the reason in the reviewer's words | `reviews[].decision`, `reason` | Both samples | Yes |
 | Every hit above the threshold, not only the first few | `totalMatches`, `matchesLeftOut` | Screen a name: the downloaded record holds up to 25 matches, and `totalMatches` counts every one | Yes |
 | The data compared beyond the name, and where it came from | `matches[].comparedFields`: the field, the result, the listed values, the source of each side | In the downloaded record | Yes |
+| The full date of birth compared with every listed date, including approximate dates and ranges | `matches[].comparedFields`: the `dateOfBirth` field (or `yearOfBirth` when only a year is known) lists every date OFAC gives, such as "circa 1970" or "1960 to 1965" | In the downloaded record | Yes (`dateOfBirth`) |
+| How old the copy of the list was | `list.downloadedAtUtc` (when the copy was downloaded from OFAC) and `list.loadedAtUtc`, before `screenedAtUtc` | Shown under "List copy" | Yes |
+| How long a hit has been open, and whether it was reviewed in time | `matches[].firstSeenAtUtc`, and with the firm's review time limit (`policy.reviewTimeLimitBusinessDays`), `matches[].reviewDueBy`, to compare with the review's `reviewedAtUtc` | Both samples: "Review due dates" | Yes |
 | Address country and nationality kept apart | `country` is compared with the listed addresses (ADD.CSV); `nationality` with the nationality and citizenship in the remarks | "Address country" and "Nationality" boxes; each conflict is shown on its own | Yes |
 | The settings in force, excluded names, and who approved the threshold | `options`, `policy.thresholdApproval`, `policy.excludedNames` | In the downloaded samples | Yes |
 | The customer, the account, and why the screening ran | `subject`, `trigger` | Both samples | Yes |

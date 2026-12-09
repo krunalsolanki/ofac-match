@@ -44,12 +44,17 @@
         </p>
         <ol>
             <li><strong>Set and approve the threshold.</strong> Compliance chooses the minimum score and the names to exclude, and a named person approves them.
-                <span class="keeps">Kept: the settings, the excluded names, and who approved the threshold, when, and with what reference (<code>policy.thresholdApproval</code>).</span></li>
+                <span class="keeps">Kept: the settings, the excluded names, and who approved the threshold, when, and with what reference (<code>policy.thresholdApproval</code>).
+                If the firm sets a time limit for reviewing a hit, the limit in business days (<code>policy.reviewTimeLimitBusinessDays</code>).</span></li>
             <li><strong>Something starts a screening.</strong> A new customer, a payment, a change to the customer's details, or an update to the OFAC list.
-                <span class="keeps">Kept: the customer and account ID (<code>subject</code>), the trigger and its reference (<code>trigger</code>), and which version of the list was used (its fingerprint and file hashes).</span></li>
-            <li><strong>Screen the name with the other details you hold.</strong> Year of birth, address country, nationality, and identifiers such as a passport number.
+                <span class="keeps">Kept: the customer and account ID (<code>subject</code>), the trigger and its reference (<code>trigger</code>), and which version of the list was used (its fingerprint and file hashes,
+                and when that copy was downloaded from OFAC, <code>list.downloadedAtUtc</code>, when the library downloaded it).</span></li>
+            <li><strong>Screen the name with the other details you hold.</strong> Date of birth (or the year alone), address country, nationality, and identifiers such as a passport number.
                 <span class="keeps">Kept: the number of hits above the threshold, even when the record lists only the first ones (<code>totalMatches</code>, when the record is made from the screening result);
-                for each hit, the details compared, the listed values and where each value came from. The address country is compared with the
+                for each hit, the details compared, the listed values and where each value came from. Every listed date of birth is kept as OFAC
+                gives it, including approximate dates ("circa 1970") and ranges ("1960 to 1965"), and a full date of birth is compared with each of
+                them. Each hit also keeps when it first appeared (<code>firstSeenAtUtc</code>) and, with a review time limit, the date its review is
+                due (<code>reviewDueBy</code>). The address country is compared with the
                 listed addresses, and the nationality with the listed nationality and citizenship, each on its own. There is no separate field for
                 the country of residence: give it as the address country.</span></li>
             <li><strong>An analyst reviews the hits.</strong> The analyst clears a hit that is plainly someone else, or sends it to the OFAC Officer.
@@ -67,7 +72,8 @@
                 an older copy or a removed review.</span></li>
             <li><strong>Screen again when the list or the customer changes.</strong>
                 <span class="keeps">Kept: a link to the earlier record, whether the list or the searched details changed, and which hits were added,
-                removed or changed since then (<code>rescreen</code>). The new hits go back to step 4.</span></li>
+                removed or changed since then (<code>rescreen</code>). The new hits go back to step 4, with a review due date of their own; a hit found
+                again keeps the time it first appeared.</span></li>
             <li><strong>An examiner or auditor checks the record.</strong> Open the file on this page, or send it to <code>/v1/records/verify</code>, with the record hash you kept.
                 <span class="keeps">"Valid" means that this is the record you kept and that nothing in it was changed.</span></li>
         </ol>
@@ -194,6 +200,14 @@
                 @if (result.Trigger is not null)
                 {
                     <tr><th>Screening trigger</th><td>@result.Trigger</td></tr>
+                }
+                @if (result.ListCopy is not null)
+                {
+                    <tr><th>List copy (UTC)</th><td>@result.ListCopy</td></tr>
+                }
+                @if (result.ReviewsDue is not null)
+                {
+                    <tr><th>Review due dates</th><td>@result.ReviewsDue</td></tr>
                 }
                 <tr><th>Screening hash</th><td class="hash">@(result.ScreeningHash ?? "none")</td></tr>
                 <tr><th>Record hash</th><td class="hash">@(result.RecordHash ?? "none")</td></tr>

@@ -502,13 +502,13 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
             record = true,
             recordOptions = new
             {
-                dataSources = new Dictionary<string, string> { ["dateOfBirth"] = "passport" },
+                dataSources = new Dictionary<string, string> { ["placeOfBirth"] = "passport" },
                 thresholdApproval = new { approvedBy = "BSA Officer", approvedAtUtc = DateTimeOffset.UtcNow.AddDays(1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") },
                 excludedNames = new object?[] { new { name = "Northwind Holdings" }, null, new { name = "X", reason = "Y", approvedAtUtc = "30/11/2026" } },
                 previousRecordHash = "not-a-hash",
             },
         });
-        Assert.Contains("is not a searched field", errors.GetProperty("recordOptions.dataSources.dateOfBirth")[0].GetString());
+        Assert.Contains("is not a searched field", errors.GetProperty("recordOptions.dataSources.placeOfBirth")[0].GetString());
         Assert.Contains("in the future", errors.GetProperty("recordOptions.thresholdApproval.approvedAtUtc")[0].GetString());
         Assert.True(errors.TryGetProperty("recordOptions.excludedNames[0].reason", out _));
         Assert.True(errors.TryGetProperty("recordOptions.excludedNames[1]", out _));
@@ -760,6 +760,65 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var tooLong = await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", record = true, recordOptions = new { customerId = new string('x', 201) } });
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
         Assert.True((await tooLong.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("recordOptions.customerId", out _));
+    }
+
+    [Fact]
+    public async Task RecordComparesTheFullDateOfBirthAndGivesReviewDueDates()
+    {
+        var response = await _client.PostAsJsonAsync("/v1/screen", new
+        {
+            name = "John Doe",
+            dateOfBirth = "1970-03-16",
+            record = true,
+            recordOptions = new
+            {
+                dataSources = new Dictionary<string, string> { ["dateOfBirth"] = "passport" },
+                reviewTimeLimitBusinessDays = 3,
+            },
+        });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // Listed "DOB 15 Mar 1970": the same year, but not the same day, so the full date is a conflict.
+        var match = body.GetProperty("matches").EnumerateArray().Single(m => m.GetProperty("entryId").GetInt32() == 100);
+        Assert.True(match.GetProperty("dateOfBirthConflict").GetBoolean());
+
+        var record = body.GetProperty("record");
+        Assert.Equal("1970-03-16", record.GetProperty("query").GetProperty("dateOfBirth").GetString());
+        Assert.Equal(1970, record.GetProperty("query").GetProperty("yearOfBirth").GetInt32());
+        Assert.Equal(3, record.GetProperty("policy").GetProperty("reviewTimeLimitBusinessDays").GetInt32());
+        var recorded = record.GetProperty("matches").EnumerateArray().Single(m => m.GetProperty("entryId").GetInt32() == 100);
+        var field = recorded.GetProperty("comparedFields").EnumerateArray().Single(f => f.GetProperty("field").GetString() == "dateOfBirth");
+        Assert.Equal("conflict", field.GetProperty("result").GetString());
+        Assert.Equal("passport", field.GetProperty("searchedSource").GetString());
+        Assert.Equal("1970-03-15", field.GetProperty("listedValues")[0].GetString());
+        Assert.Equal(record.GetProperty("screenedAtUtc").GetString(), recorded.GetProperty("firstSeenAtUtc").GetString());
+        Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", recorded.GetProperty("reviewDueBy").GetString());
+        Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(record.GetRawText()).IsValid);
+
+        // The same day agrees.
+        var same = await (await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", dateOfBirth = "1970-03-15", yearOfBirth = 1970 })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(same.GetProperty("matches").EnumerateArray().Single(m => m.GetProperty("entryId").GetInt32() == 100).GetProperty("dateOfBirthConflict").GetBoolean());
+
+        // A blank date is not given, as for the country and nationality.
+        var blank = await _client.PostAsJsonAsync("/v1/screen", new { name = "John Doe", dateOfBirth = " " });
+        Assert.Equal(HttpStatusCode.OK, blank.StatusCode);
+
+        // The entry lists every date of birth as OFAC gives it.
+        var entry = await _client.GetFromJsonAsync<JsonElement>("/v1/entries/100");
+        Assert.Equal("1970-03-15", entry.GetProperty("listedDatesOfBirth")[0].GetString());
+    }
+
+    [Theory]
+    [InlineData("{\"name\": \"John Doe\", \"dateOfBirth\": \"15/03/1970\"}", "dateOfBirth")]
+    [InlineData("{\"name\": \"John Doe\", \"dateOfBirth\": \"1970-03-15\", \"yearOfBirth\": 1971}", "dateOfBirth")]
+    [InlineData("{\"name\": \"John Doe\", \"dateOfBirth\": \"2999-01-01\"}", "dateOfBirth")]
+    [InlineData("{\"name\": \"John Doe\", \"record\": true, \"recordOptions\": {\"reviewTimeLimitBusinessDays\": 0}}", "recordOptions.reviewTimeLimitBusinessDays")]
+    public async Task DateOfBirthAndReviewTimeLimitAreChecked(string json, string field)
+    {
+        var response = await _client.PostAsync("/v1/screen", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty(field, out _));
     }
 
     [Fact]
