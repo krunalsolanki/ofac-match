@@ -1,0 +1,425 @@
+{
+  "list_date": "2026-12-09",
+  "previous_list_date": "2026-12-08",
+  "counts": {
+    "added": 33,
+    "removed": 0,
+    "changed": 1,
+    "to_rescreen": 33
+  },
+  "added": [
+    {
+      "id": 58877,
+      "name": "GUTIERREZ AGUIRRE, Susana",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 58878,
+      "name": "RANCHO ELIZABETH",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "RANCHO ELIZABETH ASADERO CAMPESTRE Y MARISCOS",
+        "ASADERO RANCHO ELIZABETH"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 58994,
+      "name": "BERRELLEZ PELAYO, Edgar Ruben",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 58995,
+      "name": "CABALLERO BROUSSET, Alberto",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 58996,
+      "name": "ESPERON OTERO, Daniel",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 58998,
+      "name": "CUSTODIA REVENUE",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "https://www.custodiarevenue.com"
+        }
+      ]
+    },
+    {
+      "id": 59000,
+      "name": "HOSPEDAJE MXMAR, S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59001,
+      "name": "KVY LA CRUZ, S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59002,
+      "name": "SERVICIOS DLMAR, S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59003,
+      "name": "VACACIONES VG, S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59190,
+      "name": "MEDRANO PALOMERA, Roberto",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59191,
+      "name": "CUEVA COVARRUBIAS, Gabriel",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59192,
+      "name": "CENTRO CAMBIARIO TIO SAM S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "DOLARES BARATOS GDL"
+      ],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "www.cctiosam.com"
+        }
+      ]
+    },
+    {
+      "id": 59193,
+      "name": "SIDERCO S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59194,
+      "name": "GRUPO EMPRESARIAL GORILLA CROWN S.A. DE C.V.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "GORILLA CROWN"
+      ],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "www.gorillacrown.com"
+        }
+      ]
+    },
+    {
+      "id": 59195,
+      "name": "MARANATHA RANCHO LOS CUEVA S. DE P.R. DE R.L.",
+      "type": "Entity",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59196,
+      "name": "MORIN FLORES, Raul",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59197,
+      "name": "MACHUCA BAILON, Jose Antonio",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59198,
+      "name": "OLAZABA RAZO, Fernando Antonio",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59199,
+      "name": "ROJAS GARCIA, Jose Manuel",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59200,
+      "name": "MURILLO PINEDA, Jose Ranferi",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59201,
+      "name": "ARELLANO SANCHEZ, Eduardo",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59202,
+      "name": "MURILLO PINEDA, Ranferi Eduardo",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59204,
+      "name": "MACHAIN CHAVARIN, Hector Ivan",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59205,
+      "name": "CONEJO CHAVEZ, Virginio",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59206,
+      "name": "GARCIA ROJAS, Conrrado",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59207,
+      "name": "DOMINGUEZ AGRAZ, Maclovio",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59208,
+      "name": "MEZA ESPINOSA, Carlos Vidal",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59209,
+      "name": "PARRA MARMOLEJO, Salvador Ulises",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59210,
+      "name": "ISIORDIA MARQUEZ, Jorge Luis",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59211,
+      "name": "LARIOS GARCIA, Martin",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59212,
+      "name": "MARMOLEJO CARMONA, Edgar Eduardo",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59213,
+      "name": "RIVERA NAVARRO, Nicolas",
+      "type": "Individual",
+      "programs": [
+        "SDGT",
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": []
+    }
+  ],
+  "removed": [],
+  "changed": [
+    {
+      "id": 35939,
+      "name": "FLORES MENDOZA, Severo",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "program",
+          "old_value": null,
+          "new_value": "SDGT"
+        },
+        {
+          "field": "address",
+          "old_value": "Ameca, Jalisco, Mexico",
+          "new_value": "Ameca, Jalisco, Mexico | Ahualulco de Mercado, Jalisco, Mexico"
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 09 Nov 1976; POB Tequila, Jalisco, Mexico; nationality Mexico; Gender Male; C.U.R.P. FOMS761109HJCLNV04 (Mexico); a.k.a. \u0027REY MAGO\u0027.",
+          "new_value": "DOB 09 Nov 1976; POB Tequila, Jalisco, Mexico; nationality Mexico; Gender Male; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; C.U.R.P. FOMS761109HJCLNV04 (Mexico); a.k.a. \u0027Rey Mago\u0027; Linked To: CARTEL DE JALISCO NUEVA GENERACION."
+        }
+      ]
+    }
+  ]
+}
