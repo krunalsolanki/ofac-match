@@ -62,7 +62,7 @@ T02 Emily Carter, T05 Robert Miller, T08 Maria Gonzalez Ruiz, T10 Daniel Lee, T1
 
 ## OfacMatch's own result
 
-OfacMatch 2.5.0, default threshold 85 (checked again on the OFAC lists of 8 December 2026, with the SDN list and the non-SDN lists screened, as 2.5.0 does by default; the result is the same as with 2.3.0 and 2.4.0):
+OfacMatch 2.6.0, default threshold 85 (checked again on the OFAC lists downloaded on 9 December 2026, with the SDN list and the non-SDN lists screened, as OfacMatch does by default since 2.5.0; the result is the same as with 2.3.0, 2.4.0 and 2.5.0, and rare-word weighting, new in 2.6.0, changes none of the 25 results):
 
 - **Found:** 10 of 10.
 - **Found by identifier:** 5 of 5.

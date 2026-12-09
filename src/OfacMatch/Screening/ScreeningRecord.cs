@@ -87,7 +87,7 @@ public sealed class ScreeningRecord
     /// <summary>When the screening ran, in UTC.</summary>
     public DateTimeOffset ScreenedAtUtc { get; }
 
-    /// <summary>The OfacMatch version, for example "2.5.0".</summary>
+    /// <summary>The OfacMatch version, for example "2.6.0".</summary>
     public string OfacMatchVersion { get; }
 
     /// <summary>The list fingerprint (<see cref="SanctionsList.Fingerprint"/>), a SHA-256 of OFAC's files.</summary>

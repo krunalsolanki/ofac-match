@@ -7,7 +7,7 @@ abstract: >-
   (SDN) list and the non-SDN lists) and explains
   every potential match, combining whole-name and name-part comparison
   (Jaro-Winkler similarity and Soundex) on OFAC's 0-100 scale. It flags
-  date-of-birth and country conflicts, runs locally, and is evaluated on the
+  date-of-birth, country and nationality conflicts, runs locally, and is evaluated on the
   real SDN list with a held-out test on names not used during development:
   at a threshold of 85 it finds all 4,235 realistic variations of listed
   names and 99.6% of 2,160 harder ones, and it is compared with eight
@@ -20,7 +20,11 @@ abstract: >-
   of harder variations are still found (99.7% before). Version 2.5 also
   screens the non-SDN Consolidated Sanctions List by default and adds a
   tamper-evident screening record for audit, with reviews, data sources,
-  threshold approval and rescreening. It also screens
+  threshold approval and rescreening. Version 2.6 gives less weight to
+  words that many listed parties use, in names that are not people,
+  measured once on a fourth held-out set: alerts on ordinary company names
+  at 85 fall from 48.2% to 24.3%, while listed parties found and alerts on
+  personal names are unchanged. OfacMatch also screens
   identifiers such as email, phone, crypto address, passport, IMO and
   SWIFT/BIC numbers. It is available as a .NET library, a self-hosted REST
   API with a Python client, a GitHub Action, an MCP server for AI
@@ -30,9 +34,9 @@ authors:
   - family-names: Solanki
     given-names: Krunal
     orcid: "https://orcid.org/0009-0008-2350-8196"
-version: 2.5.0
+version: 2.6.0
 doi: 10.5281/zenodo.23926803
-date-released: 2026-12-08
+date-released: 2026-12-09
 license: Apache-2.0
 repository-code: "https://github.com/krunalsolanki/ofac-match"
 url: "https://krunalsolanki.github.io/ofac-match/"

@@ -1,7 +1,7 @@
 {
   "name": "ofac-match",
   "displayName": "OfacMatch",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Screen names against the OFAC sanctions lists (the SDN list and the non-SDN lists) and explain every potential match. Runs locally; names never leave your computer.",
   "author": {
     "name": "Krunal Solanki",
@@ -18,7 +18,7 @@
   "mcpServers": {
     "ofac-match": {
       "command": "dnx",
-      "args": ["OfacMatch.Mcp@2.5.0", "--yes"]
+      "args": ["OfacMatch.Mcp@2.6.0", "--yes"]
     }
   }
 }

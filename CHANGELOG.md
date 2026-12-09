@@ -4,6 +4,8 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-09
+
 **Scores change for names that are not people.** Rare-word weighting is on by default: in the names of companies, vessels, aircraft and other entries that are not people, a word that many listed parties use (ENTERPRISES, CONSULTING, INDUSTRIES) now counts for less when it matches, so a match must rest on the distinctive words. People's names score exactly as in 2.5.0. To keep the 2.5.0 scores for every name, set `ScoringOptions.UseRareWordWeighting = false`.
 
 The screening record gets the items a former bank examiner asked for after reading the 2.5.0 sample. The record changes do not change scores or matches, and a match fingerprint stays the same unless the new nationality is given.
@@ -28,6 +30,8 @@ The screening record gets the items a former bank examiner asked for after readi
 
 - [docs/evaluation.md](docs/evaluation.md) is generated again with the current defaults. It was last generated for version 2.3, so it also shows the effect of the 2.4 rules.
 - The web page's batch screening and the Python client's `ofacmatch csv` read a Nationality or Citizenship column as the nationality. Before, they sent it as the country, so a listed address elsewhere could show a country conflict for a customer's nationality.
+- Python client 0.4.0: `Client.screen` and `ofacmatch screen` take `nationality`, and `ofacmatch csv` reads a Nationality or Citizenship column (above). Version 0.3.0 still works with this release but cannot send a nationality.
+- The 25-row [comparison test](docs/vendor-comparison.md) gives the same result as 2.5.0 on the lists downloaded on 9 December 2026 (10 of 10 listed parties found, 5 of 5 by identifier, 4 false alerts of 10), with rare-word weighting on or off.
 - `/v1/records/rescreen` and `Rescreen` compare the query of a record made by 2.5.0 (which has no `nationality`) correctly with a new one, so `sameQuery` stays true when the data is the same.
 
 ## [2.5.0] - 2026-12-08

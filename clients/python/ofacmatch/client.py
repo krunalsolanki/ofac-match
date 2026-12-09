@@ -11,7 +11,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional
 #: The API accepts at most this many items per batch request; larger lists are split automatically.
 MAX_BATCH = 1000
 
-_USER_AGENT = "ofacmatch-python/0.3.0"
+_USER_AGENT = "ofacmatch-python/0.4.0"
 
 
 class OfacMatchError(Exception):
