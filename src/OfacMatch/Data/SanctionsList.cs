@@ -137,10 +137,22 @@ public sealed class SanctionsList
     /// <summary>
     /// SHA-256 (lower-case hex) of each file this copy was loaded from, keyed SDN.CSV, ALT.CSV, ADD.CSV and
     /// SDN_COMMENTS.CSV, and CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when the non-SDN lists
-    /// were loaded (only the files given). Each hash is of the file's text in UTF-8 without a byte-order mark,
-    /// which for OFAC's files is the hash of the file as downloaded.
+    /// were loaded (only the files given). Each hash is of the file's text written as UTF-8 without a byte-order mark.
+    /// For a file that is UTF-8 without a byte-order mark, as all of OFAC's CSV files are, this equals the hash of the
+    /// file's bytes (<see cref="RawFileHashes"/>). For a file with a byte-order mark, or saved in another encoding, it
+    /// does not. <see cref="Fingerprint"/> is built from these hashes, so it does not depend on how a file was encoded.
     /// </summary>
     public IReadOnlyDictionary<string, string> FileHashes { get; }
+
+    /// <summary>
+    /// SHA-256 (lower-case hex) of the exact bytes of each file, keyed like <see cref="FileHashes"/>: the bytes as
+    /// received from OFAC for <see cref="DownloadAsync(HttpClient, bool, string?, string, CancellationToken)"/>, and as
+    /// read from the folder for <see cref="LoadFromDirectory(string, bool)"/>. This is the value that
+    /// <c>sha256sum</c> gives for the file (<c>Get-FileHash</c> gives it in upper case), and the SHA-256 that OFAC's Sanctions List Service
+    /// shows under "File Signatures" for the current SDN files. Empty for a list loaded from readers, where the bytes
+    /// are not known. To check a hash later, keep a dated copy of every list file screened against.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> RawFileHashes { get; private set; } = new SortedDictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>
     /// One SHA-256 for this copy of the list, built from <see cref="FileHashes"/>. Two copies with the same
@@ -333,28 +345,30 @@ public sealed class SanctionsList
             throw new DirectoryNotFoundException($"Folder not found: {directory}");
         }
 
-        var list = LoadFiles(directory, includeNonSdnLists);
-        list.DownloadedAt = ReadDownloadInfo(directory, list.FileHashes);
+        var raw = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var list = LoadFiles(directory, includeNonSdnLists, raw);
+        list.RawFileHashes = raw;
+        list.DownloadedAt = ReadDownloadInfo(directory, list.FileHashes, raw);
         return list;
     }
 
-    private static SanctionsList LoadFiles(string directory, bool includeNonSdnLists)
+    private static SanctionsList LoadFiles(string directory, bool includeNonSdnLists, IDictionary<string, string> raw)
     {
-        using var sdn = OpenText(Path.Combine(directory, "SDN.CSV"))
+        using var sdn = OpenText(directory, "SDN.CSV", raw)
             ?? throw new FileNotFoundException("SDN.CSV not found.", Path.Combine(directory, "SDN.CSV"));
-        using var alt = OpenText(Path.Combine(directory, "ALT.CSV"));
-        using var add = OpenText(Path.Combine(directory, "ADD.CSV"));
-        using var comments = OpenText(Path.Combine(directory, CommentsFile));
+        using var alt = OpenText(directory, "ALT.CSV", raw);
+        using var add = OpenText(directory, "ADD.CSV", raw);
+        using var comments = OpenText(directory, CommentsFile, raw);
         if (!includeNonSdnLists)
         {
             return Load(sdn, alt, add, comments);
         }
 
         var primPath = Path.Combine(directory, ConsolidatedFiles[0]);
-        using var prim = OpenText(primPath) ?? throw new FileNotFoundException("CONS_PRIM.CSV not found.", primPath);
-        using var consAlt = OpenText(Path.Combine(directory, ConsolidatedFiles[1]));
-        using var consAdd = OpenText(Path.Combine(directory, ConsolidatedFiles[2]));
-        using var consComments = OpenText(Path.Combine(directory, ConsolidatedFiles[3]));
+        using var prim = OpenText(directory, ConsolidatedFiles[0], raw) ?? throw new FileNotFoundException("CONS_PRIM.CSV not found.", primPath);
+        using var consAlt = OpenText(directory, ConsolidatedFiles[1], raw);
+        using var consAdd = OpenText(directory, ConsolidatedFiles[2], raw);
+        using var consComments = OpenText(directory, ConsolidatedFiles[3], raw);
         return Load(sdn, alt, add, comments, prim, consAlt, consAdd, consComments);
     }
 
@@ -408,20 +422,22 @@ public sealed class SanctionsList
             baseUrl += "/";
         }
 
-        var sdn = await DownloadTextAsync(httpClient, baseUrl + "SDN.CSV", cancellationToken).ConfigureAwait(false);
-        var alt = await DownloadTextAsync(httpClient, baseUrl + "ALT.CSV", cancellationToken).ConfigureAwait(false);
-        var add = await DownloadTextAsync(httpClient, baseUrl + "ADD.CSV", cancellationToken).ConfigureAwait(false);
-        var comments = await DownloadOptionalTextAsync(httpClient, baseUrl + CommentsFile, cancellationToken).ConfigureAwait(false);
+        // The bytes of each file as received, kept so that the raw-byte hashes and the saved files match OFAC's copy.
+        var received = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var sdn = await DownloadTextAsync(httpClient, baseUrl, "SDN.CSV", received, cancellationToken).ConfigureAwait(false);
+        var alt = await DownloadTextAsync(httpClient, baseUrl, "ALT.CSV", received, cancellationToken).ConfigureAwait(false);
+        var add = await DownloadTextAsync(httpClient, baseUrl, "ADD.CSV", received, cancellationToken).ConfigureAwait(false);
+        var comments = await DownloadOptionalTextAsync(httpClient, baseUrl, CommentsFile, received, cancellationToken).ConfigureAwait(false);
         var downloadedAt = DateTimeOffset.UtcNow;
 
         // CONS_PRIM.CSV is required when the non-SDN lists are wanted; the other CONS files only add detail.
         var cons = new string?[ConsolidatedFiles.Length];
         if (includeNonSdnLists)
         {
-            cons[0] = await DownloadTextAsync(httpClient, baseUrl + ConsolidatedFiles[0], cancellationToken).ConfigureAwait(false);
+            cons[0] = await DownloadTextAsync(httpClient, baseUrl, ConsolidatedFiles[0], received, cancellationToken).ConfigureAwait(false);
             for (var i = 1; i < ConsolidatedFiles.Length; i++)
             {
-                cons[i] = await DownloadOptionalTextAsync(httpClient, baseUrl + ConsolidatedFiles[i], cancellationToken).ConfigureAwait(false);
+                cons[i] = await DownloadOptionalTextAsync(httpClient, baseUrl, ConsolidatedFiles[i], received, cancellationToken).ConfigureAwait(false);
             }
 
             downloadedAt = DateTimeOffset.UtcNow;
@@ -437,54 +453,49 @@ public sealed class SanctionsList
             Reader(cons[1]),
             Reader(cons[2]),
             Reader(cons[3]));
+        var raw = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var file in received)
+        {
+            raw[file.Key] = Sha256(file.Value);
+        }
+
         list.DownloadedAt = downloadedAt;
+        list.RawFileHashes = raw;
 
         if (saveToDirectory is not null)
         {
-            // No byte-order mark, so each saved file has exactly the bytes behind FileHashes
-            // and a plain SHA-256 of the file can be checked against them or a published manifest.
-            var utf8 = new UTF8Encoding(false);
+            // Each file is saved with exactly the bytes received, so a plain SHA-256 of the saved file equals
+            // RawFileHashes and the hash OFAC publishes for it. (For OFAC's files, which are UTF-8 without a
+            // byte-order mark, it also equals FileHashes.)
             Directory.CreateDirectory(saveToDirectory);
-            File.WriteAllText(Path.Combine(saveToDirectory, "SDN.CSV"), sdn, utf8);
-            File.WriteAllText(Path.Combine(saveToDirectory, "ALT.CSV"), alt, utf8);
-            File.WriteAllText(Path.Combine(saveToDirectory, "ADD.CSV"), add, utf8);
-            var commentsPath = Path.Combine(saveToDirectory, CommentsFile);
-            if (comments is not null)
+            foreach (var file in new[] { "SDN.CSV", "ALT.CSV", "ADD.CSV", CommentsFile }.Concat(ConsolidatedFiles))
             {
-                File.WriteAllText(commentsPath, comments, utf8);
-            }
-            else if (File.Exists(commentsPath))
-            {
-                // Don't pair an old comments file with a new SDN.CSV.
-                File.Delete(commentsPath);
-            }
-
-            for (var i = 0; i < ConsolidatedFiles.Length; i++)
-            {
-                var path = Path.Combine(saveToDirectory, ConsolidatedFiles[i]);
-                if (cons[i] is string text)
+                var path = Path.Combine(saveToDirectory, file);
+                if (received.TryGetValue(file, out var bytes))
                 {
-                    File.WriteAllText(path, text, utf8);
+                    File.WriteAllBytes(path, bytes);
                 }
                 else if (File.Exists(path))
                 {
+                    // Don't pair an old comments or CONS file with a newer SDN.CSV.
                     File.Delete(path);
                 }
             }
 
-            WriteDownloadInfo(saveToDirectory, downloadedAt, baseUrl, list.FileHashes);
+            WriteDownloadInfo(saveToDirectory, downloadedAt, baseUrl, list.FileHashes, raw);
         }
 
         return list;
     }
 
-    // The download time, source and file hashes, written last so it describes the files saved with it.
-    private static void WriteDownloadInfo(string directory, DateTimeOffset downloadedAt, string source, IReadOnlyDictionary<string, string> hashes)
+    // The download time, source, file hashes and raw-byte hashes, written last so it describes the files saved with it.
+    private static void WriteDownloadInfo(string directory, DateTimeOffset downloadedAt, string source, IReadOnlyDictionary<string, string> hashes, IReadOnlyDictionary<string, string> rawHashes)
     {
         var info = new Screening.JsonObject()
             .Add("downloadedAtUtc", downloadedAt.ToUniversalTime())
             .Add("source", source)
-            .Add("fileHashes", Screening.JsonObject.Map(hashes));
+            .Add("fileHashes", Screening.JsonObject.Map(hashes))
+            .Add("rawFileHashes", Screening.JsonObject.Map(rawHashes));
         var path = Path.Combine(directory, DownloadInfoFile);
         try
         {
@@ -498,8 +509,9 @@ public sealed class SanctionsList
         }
     }
 
-    // The download time from the info file, only when every loaded file still has the hash recorded at download.
-    private static DateTimeOffset? ReadDownloadInfo(string directory, IReadOnlyDictionary<string, string> hashes)
+    // The download time from the info file, only when every loaded file still has the hash recorded at download. The
+    // raw-byte hashes are compared when the info file has them (2.7.0 and later), the text hashes otherwise.
+    private static DateTimeOffset? ReadDownloadInfo(string directory, IReadOnlyDictionary<string, string> hashes, IReadOnlyDictionary<string, string> rawHashes)
     {
         var path = Path.Combine(directory, DownloadInfoFile);
         if (!File.Exists(path))
@@ -516,6 +528,12 @@ public sealed class SanctionsList
                 return null;
             }
 
+            if (info["rawFileHashes"] is Screening.JsonObject recordedRaw)
+            {
+                recorded = recordedRaw;
+                hashes = rawHashes;
+            }
+
             return hashes.All(h => recorded.GetString(h.Key) == h.Value) ? at : null;
         }
         catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
@@ -524,16 +542,18 @@ public sealed class SanctionsList
         }
     }
 
-    private static async Task<string> DownloadTextAsync(HttpClient client, string url, CancellationToken ct) =>
-        await DownloadTextAsync(client, url, optional: false, ct).ConfigureAwait(false)
+    private static async Task<string> DownloadTextAsync(HttpClient client, string baseUrl, string file, IDictionary<string, byte[]> received, CancellationToken ct) =>
+        await DownloadTextAsync(client, baseUrl, file, received, optional: false, ct).ConfigureAwait(false)
         ?? throw new InvalidOperationException("Unreachable: a required download returned nothing.");
 
     // SDN_COMMENTS.CSV only adds detail, so for it a missing file (404) returns null. Other failures still throw.
-    private static Task<string?> DownloadOptionalTextAsync(HttpClient client, string url, CancellationToken ct) =>
-        DownloadTextAsync(client, url, optional: true, ct);
+    private static Task<string?> DownloadOptionalTextAsync(HttpClient client, string baseUrl, string file, IDictionary<string, byte[]> received, CancellationToken ct) =>
+        DownloadTextAsync(client, baseUrl, file, received, optional: true, ct);
 
-    private static async Task<string?> DownloadTextAsync(HttpClient client, string url, bool optional, CancellationToken ct)
+    // Keeps the bytes as received in received, keyed by file name, and returns them decoded as a saved file is.
+    private static async Task<string?> DownloadTextAsync(HttpClient client, string baseUrl, string file, IDictionary<string, byte[]> received, bool optional, CancellationToken ct)
     {
+        var url = baseUrl + file;
         // OFAC's service answers 403 Forbidden to requests without a User-Agent,
         // which HttpClient does not send by default.
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -550,7 +570,9 @@ public sealed class SanctionsList
 
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-        return Encoding.UTF8.GetString(bytes);
+        received[file] = bytes;
+        using var reader = Decode(bytes);
+        return reader.ReadToEnd();
     }
 
     private static string? ReadAndHash(TextReader? reader, string file, IDictionary<string, string> hashes)
@@ -565,10 +587,12 @@ public sealed class SanctionsList
         return text;
     }
 
-    private static string Sha256(string text)
+    private static string Sha256(string text) => Sha256(new UTF8Encoding(false).GetBytes(text));
+
+    private static string Sha256(byte[] bytes)
     {
         using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = sha.ComputeHash(new UTF8Encoding(false).GetBytes(text));
+        var hash = sha.ComputeHash(bytes);
         var hex = new StringBuilder(hash.Length * 2);
         foreach (var b in hash)
         {
@@ -578,8 +602,25 @@ public sealed class SanctionsList
         return hex.ToString();
     }
 
-    private static StreamReader? OpenText(string path) =>
-        File.Exists(path) ? new StreamReader(path, Encoding.UTF8, detectEncodingFromByteOrderMarks: true) : null;
+    // Reads the file's bytes once, records their SHA-256 in raw, and decodes those same bytes, so the raw hash and the
+    // parsed text always come from one read.
+    private static StreamReader? OpenText(string directory, string file, IDictionary<string, string> raw)
+    {
+        var path = Path.Combine(directory, file);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        var bytes = File.ReadAllBytes(path);
+        raw[file] = Sha256(bytes);
+        return Decode(bytes);
+    }
+
+    // UTF-8, or the encoding a byte-order mark gives, with the mark removed. Downloads and saved files are decoded
+    // the same way, so a file has the same FileHashes entry whether it was downloaded or loaded from the folder.
+    private static StreamReader Decode(byte[] bytes) =>
+        new(new MemoryStream(bytes, writable: false), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
 
     private static string? Field(string?[] row, int index) => index < row.Length ? row[index] : null;
 

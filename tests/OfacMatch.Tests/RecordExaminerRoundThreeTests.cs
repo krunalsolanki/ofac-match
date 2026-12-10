@@ -325,7 +325,7 @@ public class RecordExaminerRoundThreeTests
             JsonNode value = p.Key switch
             {
                 "matches" => new JsonArray(((JsonArray)p.Value).Items.Select(m => (JsonNode)((JsonObject)m).Without("firstSeenAtUtc", "reviewDueBy"))),
-                "list" => ((JsonObject)p.Value).Without("downloadedAtUtc"),
+                "list" => ((JsonObject)p.Value).Without("downloadedAtUtc", "rawFileHashes"),
                 "policy" => ((JsonObject)p.Value).Without("reviewTimeLimitBusinessDays"),
                 "query" => ((JsonObject)p.Value).Without("dateOfBirth", "dateOfBirthHash"),
                 _ => p.Value,

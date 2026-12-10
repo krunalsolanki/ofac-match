@@ -52,6 +52,7 @@ public sealed class ScreeningRecord
         OfacMatchVersion = typeof(ScreeningRecord).Assembly.GetName().Version?.ToString(3) ?? "unknown";
         ListFingerprint = list.Fingerprint;
         ListFileHashes = new SortedDictionary<string, string>(list.FileHashes.ToDictionary(h => h.Key, h => h.Value), StringComparer.Ordinal);
+        ListRawFileHashes = new SortedDictionary<string, string>(list.RawFileHashes.ToDictionary(h => h.Key, h => h.Value), StringComparer.Ordinal);
         ListLoadedAtUtc = list.LoadedAt.ToUniversalTime();
         ListDownloadedAtUtc = list.DownloadedAt?.ToUniversalTime();
         ReviewTimeLimitBusinessDays = recordOptions.ReviewTimeLimitBusinessDays;
@@ -98,6 +99,14 @@ public sealed class ScreeningRecord
 
     /// <summary>The SHA-256 of each list file (<see cref="SanctionsList.FileHashes"/>).</summary>
     public IReadOnlyDictionary<string, string> ListFileHashes { get; }
+
+    /// <summary>
+    /// The SHA-256 of the exact bytes of each list file as downloaded or read from the folder
+    /// (<see cref="SanctionsList.RawFileHashes"/>): the value <c>sha256sum</c> gives for the file, and the one OFAC shows
+    /// under "File Signatures". Empty when the list was loaded from readers. In the JSON, <c>list.rawFileHashes</c>;
+    /// records made before 2.7.0 do not have it.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ListRawFileHashes { get; }
 
     /// <summary>When this copy of the list was loaded into memory, in UTC.</summary>
     public DateTimeOffset ListLoadedAtUtc { get; }
@@ -277,6 +286,7 @@ public sealed class ScreeningRecord
         root.Add("list", new JsonObject()
             .Add("fingerprint", ListFingerprint)
             .Add("fileHashes", JsonObject.Map(ListFileHashes))
+            .Add("rawFileHashes", JsonObject.Map(ListRawFileHashes))
             .Add("loadedAtUtc", ListLoadedAtUtc)
             .Add("downloadedAtUtc", ListDownloadedAtUtc)
             .Add("listDate", ListDate)

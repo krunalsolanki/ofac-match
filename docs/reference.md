@@ -15,15 +15,26 @@ All public types live in two namespaces: `OfacMatch.Data` (the list) and `OfacMa
 | `Entries` | All entries (`SanctionsEntry`). An entry on both the SDN list and a non-SDN list appears once, as loaded from the SDN files, with both lists in `Lists`. |
 | `IncludesNonSdnLists` | Whether the non-SDN lists were loaded. |
 | `LoadedAt` | When this copy was loaded. |
-| `DownloadedAt` | When this copy was downloaded from OFAC (UTC), when known. `DownloadAsync` sets it, and when it saves the files it also writes `ofacmatch-download.json` (`DownloadInfoFile`) next to them, with the download time, the address and the SHA-256 of each file. `LoadFromDirectory` reads that file and sets `DownloadedAt` only when every loaded file still has the hash recorded at download, so a file changed or replaced since gives null. Null for a list loaded from readers or from files saved another way. A screening record stores it as `list.downloadedAtUtc`. |
+| `DownloadedAt` | When this copy was downloaded from OFAC (UTC), when known. `DownloadAsync` sets it, and when it saves the files it also writes `ofacmatch-download.json` (`DownloadInfoFile`) next to them, with the download time, the address and both hashes of each file (`fileHashes` and `rawFileHashes`). `LoadFromDirectory` reads that file and sets `DownloadedAt` only when every loaded file still has the hash recorded at download (the raw-byte hashes when the info file has them, which it does from 2.7.0), so a file changed or replaced since gives null. Null for a list loaded from readers or from files saved another way. A screening record stores it as `list.downloadedAtUtc`. |
 | `FindLinked(entry)` | The listed entries whose primary name is one of `entry.LinkedTo`. |
 | `LinkedFrom(entry)` | The entries that name `entry` under "Linked To", for example the companies linked to a sanctioned person. |
-| `FileHashes` | SHA-256 (hex) of each file loaded, keyed `SDN.CSV`, `ALT.CSV`, `ADD.CSV`, `SDN_COMMENTS.CSV`, and `CONS_PRIM.CSV`, `CONS_ALT.CSV`, `CONS_ADD.CSV`, `CONS_COMMENTS.CSV` when the non-SDN lists are loaded. For OFAC's files these equal the hashes of the files as downloaded. |
+| `FileHashes` | SHA-256 (hex) of each file loaded, keyed `SDN.CSV`, `ALT.CSV`, `ADD.CSV`, `SDN_COMMENTS.CSV`, and `CONS_PRIM.CSV`, `CONS_ALT.CSV`, `CONS_ADD.CSV`, `CONS_COMMENTS.CSV` when the non-SDN lists are loaded. Each is the hash of the file's text, written as UTF-8 without a byte-order mark. OFAC's CSV files are UTF-8 without a byte-order mark, so for them it equals `RawFileHashes`. A file saved with a byte-order mark or in another encoding has a different raw hash but the same text hash. |
+| `RawFileHashes` | SHA-256 (hex) of the exact bytes of each file, keyed the same way: the bytes as received from OFAC (`DownloadAsync`) or as read from the folder (`LoadFromDirectory`). This is the value `sha256sum` gives for the file (`Get-FileHash` gives the same value in upper case), and the SHA-256 that OFAC's Sanctions List Service shows under "File Signatures" for the current SDN files. Empty for a list loaded from readers, where the bytes are not known. See [which bytes each hash covers](#which-bytes-each-list-hash-covers). |
 | `Fingerprint` | One SHA-256 for this copy of the list, built from `FileHashes`. Record it with your results to show which list was used. |
 | `DefaultBaseUrl` | `https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/` |
 | `UserAgent` | Sent with downloads when your `HttpClient` has no User-Agent of its own. OFAC's service rejects requests without one (HTTP 403). |
 
 Loading never returns an empty list. An empty file, a truncated download or an HTML error page saved as SDN.CSV throws `InvalidDataException`, because screening against an empty list would clear every name. `DownloadAsync` saves files only after they load, so a bad download never replaces a good copy. It also checks that `baseUrl` is an absolute http or https address.
+
+### Which bytes each list hash covers
+
+There are two hashes of each list file, and both are SHA-256 in lower-case hex:
+- **`RawFileHashes`** (`list.rawFileHashes` in a record) covers the exact bytes of the file: as received from OFAC by `DownloadAsync`, or as read from the folder by `LoadFromDirectory`. `DownloadAsync` saves each file with exactly those bytes, so `sha256sum SDN.CSV` on the saved file gives the same value. In PowerShell, `(Get-FileHash SDN.CSV).Hash.ToLower()` gives it too: `Get-FileHash` prints upper-case hex, and the library stores lower case.
+- **`FileHashes`** (`list.fileHashes`) covers the file's text: the bytes decoded (UTF-8, or the encoding a byte-order mark gives, with the mark removed) and written again as UTF-8 without a byte-order mark. The list `Fingerprint` is built from these, so a copy of the same list saved with a byte-order mark keeps the same fingerprint.
+
+OFAC's CSV files are plain UTF-8 without a byte-order mark, so for them the two hashes are equal. On 9 December 2026, all eight files OfacMatch loads (SDN.CSV, ALT.CSV, ADD.CSV, SDN_COMMENTS.CSV and the four CONS files) had the same hash both ways, and the hashes of SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV were the SHA-256 values that OFAC's Sanctions List Service shows under "File Signatures" on its SDN List page. That page shows SHA-256, SHA-384 and SHA-512 for the current SDN files only. It shows no signatures for the CONS CSV files, and no hashes for earlier versions of any file.
+
+So a stored hash can be checked later only against a copy of that day's file. **Keep a dated copy of every set of list files you screen against**, for as long as you keep the records (for example, copy the folder `DownloadAsync` saved to a folder named by the download date or the list fingerprint, before the next download replaces it). To check a record, compute `sha256sum` of each kept file and compare it with `list.rawFileHashes` (or, for a record made before 2.7.0, with `list.fileHashes`, which for OFAC's files is the same value).
 
 ### The non-SDN lists
 
@@ -180,7 +191,7 @@ A record of one screening to keep as evidence. It never changes scores: `ScreenW
 | Member | Description |
 |---|---|
 | `ScreenedAtUtc`, `OfacMatchVersion` | When it ran, and the library version. |
-| `ListFingerprint`, `ListFileHashes`, `ListLoadedAtUtc`, `IncludesNonSdnLists` | Which copy of the list was used. |
+| `ListFingerprint`, `ListFileHashes`, `ListRawFileHashes`, `ListLoadedAtUtc`, `IncludesNonSdnLists` | Which copy of the list was used. In the JSON, `list.fingerprint`, `list.fileHashes` and `list.rawFileHashes`. `list.rawFileHashes` is new in 2.7.0 (records made earlier do not have it, and still verify) and is empty when the list was loaded from readers. |
 | `ListDownloadedAtUtc` | When that copy was downloaded from OFAC (`SanctionsList.DownloadedAt`); null when not known. In the JSON, `list.downloadedAtUtc`. Together with `ScreenedAtUtc` it shows how old the copy was when the screening ran. |
 | `ReviewTimeLimitBusinessDays` | Your time limit to review a potential match, in US business days (1–250), from `ScreeningRecordOptions.ReviewTimeLimitBusinessDays`; null (the default) when not set. In the JSON, `policy.reviewTimeLimitBusinessDays`. |
 | `ListDate` | The list's date as your application knows it (download or publication date), from `ScreeningRecordOptions.ListDate`. |
