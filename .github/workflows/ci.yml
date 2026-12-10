@@ -34,6 +34,21 @@ jobs:
         if: runner.os != 'Windows'
         run: dotnet test --configuration Release --no-build --framework net10.0
 
+      # Restore can already fail on a known vulnerable package (warnings are errors); this step names every one, direct
+      # or transitive, so the reason is clear in the log. It runs after the tests, even when an earlier step failed, once, on Linux.
+      - name: Check for vulnerable packages
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          # Restore without the audit first, so the list works even when the build stopped at the audit.
+          dotnet restore -p:NuGetAudit=false
+          dotnet list package --vulnerable --include-transitive --no-restore | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::A package has a known vulnerability; update it (see the list above)."
+            exit 1
+          fi
+
       - name: Pack
         if: runner.os == 'Windows'
         run: |

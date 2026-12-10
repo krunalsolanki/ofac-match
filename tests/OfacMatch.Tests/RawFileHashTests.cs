@@ -189,6 +189,241 @@ public class RawFileHashTests
     }
 
     [Fact]
+    public async Task A_folder_in_place_of_a_list_file_stops_the_save_before_anything_changes()
+    {
+        var folder = NewFolder();
+        try
+        {
+            using (var http = new HttpClient(new Ofac()))
+            {
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+            }
+
+            var before = Directory.GetFiles(folder).ToDictionary(p => Path.GetFileName(p), File.ReadAllBytes);
+            var earlier = SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false);
+
+            // A folder named CONS_PRIM.CSV cannot be replaced by a file, on every platform.
+            Directory.CreateDirectory(Path.Combine(folder, "CONS_PRIM.CSV"));
+            using (var http = new HttpClient(new Ofac { SdnBytes = OddSdnBytes() }))
+            {
+                await Assert.ThrowsAsync<IOException>(() =>
+                    SanctionsList.DownloadAsync(http, includeNonSdnLists: true, folder, "https://example.test/exports/"));
+            }
+
+            // Every earlier file, the download record included, is unchanged, and no .tmp file is left.
+            var after = Directory.GetFiles(folder).ToDictionary(p => Path.GetFileName(p), File.ReadAllBytes);
+            Assert.Equal(before.Keys.OrderBy(k => k), after.Keys.OrderBy(k => k));
+            foreach (var file in before)
+            {
+                Assert.Equal(file.Value, after[file.Key]);
+            }
+
+            var reloaded = SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false);
+            Assert.Equal(earlier.Fingerprint, reloaded.Fingerprint);
+            Assert.Equal(earlier.DownloadedAt!.Value.ToUnixTimeMilliseconds(), reloaded.DownloadedAt!.Value.ToUnixTimeMilliseconds());
+        }
+        finally
+        {
+            DeleteFolder(folder);
+        }
+    }
+
+    [Fact]
+    public async Task A_folder_missing_a_file_it_was_downloaded_with_gives_no_download_time()
+    {
+        var folder = NewFolder();
+        try
+        {
+            using (var http = new HttpClient(new Ofac()))
+            {
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: true, folder, "https://example.test/exports/");
+            }
+
+            Assert.NotNull(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true).DownloadedAt);
+
+            // A missing non-SDN file matters only when the non-SDN lists are loaded.
+            File.Delete(Path.Combine(folder, "CONS_ALT.CSV"));
+            Assert.Null(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: true).DownloadedAt);
+            Assert.NotNull(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).DownloadedAt);
+
+            // A missing SDN file always matters: every remaining file still has its recorded hash, but this is not
+            // the copy that was downloaded.
+            File.Delete(Path.Combine(folder, "ALT.CSV"));
+            Assert.Null(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).DownloadedAt);
+        }
+        finally
+        {
+            DeleteFolder(folder);
+        }
+    }
+
+    [Fact]
+    public async Task A_file_held_open_by_another_program_stops_the_save_before_anything_changes()
+    {
+        // The lock check runs on Windows only, where a file held open cannot be replaced.
+        if (Path.DirectorySeparatorChar != '\\')
+        {
+            return;
+        }
+
+        var folder = NewFolder();
+        try
+        {
+            using (var http = new HttpClient(new Ofac()))
+            {
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+            }
+
+            var before = Directory.GetFiles(folder).ToDictionary(p => Path.GetFileName(p), File.ReadAllBytes);
+
+            // Held open the way a spreadsheet program holds a CSV file: others may read it, not delete it.
+            using (new FileStream(Path.Combine(folder, "ALT.CSV"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var http = new HttpClient(new Ofac { SdnBytes = OddSdnBytes() }))
+            {
+                await Assert.ThrowsAsync<IOException>(() =>
+                    SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/"));
+            }
+
+            var after = Directory.GetFiles(folder).ToDictionary(p => Path.GetFileName(p), File.ReadAllBytes);
+            Assert.Equal(before.Keys.OrderBy(k => k), after.Keys.OrderBy(k => k));
+            foreach (var file in before)
+            {
+                Assert.Equal(file.Value, after[file.Key]);
+            }
+
+            Assert.NotNull(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).DownloadedAt);
+        }
+        finally
+        {
+            DeleteFolder(folder);
+        }
+    }
+
+    [Fact]
+    public async Task A_read_only_list_file_stops_the_save_on_Windows_before_anything_changes()
+    {
+        var folder = NewFolder();
+        var alt = Path.Combine(folder, "ALT.CSV");
+        try
+        {
+            using (var http = new HttpClient(new Ofac()))
+            {
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+            }
+
+            var before = Directory.GetFiles(folder).ToDictionary(p => Path.GetFileName(p), File.ReadAllBytes);
+            File.SetAttributes(alt, FileAttributes.ReadOnly);
+
+            using (var http = new HttpClient(new Ofac { SdnBytes = OddSdnBytes() }))
+            {
+                if (Path.DirectorySeparatorChar == '\\')
+                {
+                    // Windows cannot delete a read-only file, so the save stops before any file changes.
+                    await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                        SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/"));
+                    var after = Directory.GetFiles(folder).ToDictionary(p => Path.GetFileName(p), File.ReadAllBytes);
+                    Assert.Equal(before.Keys.OrderBy(k => k), after.Keys.OrderBy(k => k));
+                    foreach (var file in before)
+                    {
+                        Assert.Equal(file.Value, after[file.Key]);
+                    }
+
+                    Assert.NotNull(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).DownloadedAt);
+                }
+                else
+                {
+                    // Elsewhere the folder's permissions decide, and the save works.
+                    await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+                    Assert.Equal(OddSdnBytes(), File.ReadAllBytes(Path.Combine(folder, "SDN.CSV")));
+                    Assert.NotNull(SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false).DownloadedAt);
+                }
+            }
+        }
+        finally
+        {
+            if (File.Exists(alt))
+            {
+                File.SetAttributes(alt, FileAttributes.Normal);
+            }
+
+            DeleteFolder(folder);
+        }
+    }
+
+    [Fact]
+    public async Task An_info_file_that_cannot_be_deleted_does_not_stop_the_download_and_is_not_trusted()
+    {
+        var folder = NewFolder();
+        try
+        {
+            using (var http = new HttpClient(new Ofac()))
+            {
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+            }
+
+            var info = Path.Combine(folder, SanctionsList.DownloadInfoFile);
+            SanctionsList list;
+            using (new FileStream(info, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var http = new HttpClient(new Ofac { SdnBytes = OddSdnBytes() }))
+            {
+                list = await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+            }
+
+            // The new files are in place and no .tmp file is left.
+            Assert.Equal(OddSdnBytes(), File.ReadAllBytes(Path.Combine(folder, "SDN.CSV")));
+            Assert.DoesNotContain(Directory.GetFiles(folder), f => f.EndsWith(".tmp", StringComparison.Ordinal));
+
+            // On Windows the old info file stayed, but it describes the old SDN.CSV, so it gives no download time.
+            // Elsewhere it was replaced, and the download time is that of the new download.
+            var reloaded = SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false);
+            Assert.Equal(list.RawFileHashes, reloaded.RawFileHashes);
+            if (Path.DirectorySeparatorChar == '\\')
+            {
+                Assert.Null(reloaded.DownloadedAt);
+            }
+            else
+            {
+                Assert.NotNull(reloaded.DownloadedAt);
+            }
+        }
+        finally
+        {
+            DeleteFolder(folder);
+        }
+    }
+
+    [Fact]
+    public async Task A_save_replaces_the_earlier_copy_and_leaves_no_tmp_files_or_stale_files()
+    {
+        var folder = NewFolder();
+        try
+        {
+            using (var http = new HttpClient(new Ofac()))
+            {
+                await SanctionsList.DownloadAsync(http, includeNonSdnLists: true, folder, "https://example.test/exports/");
+            }
+
+            // A second download without the non-SDN lists and without SDN_COMMENTS.CSV (404).
+            var newer = new Ofac { Missing = { "SDN_COMMENTS.CSV" } };
+            SanctionsList list;
+            using (var http = new HttpClient(newer))
+            {
+                list = await SanctionsList.DownloadAsync(http, includeNonSdnLists: false, folder, "https://example.test/exports/");
+            }
+
+            var names = Directory.GetFiles(folder).Select(p => Path.GetFileName(p)).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            Assert.Equal(new[] { "ADD.CSV", "ALT.CSV", "SDN.CSV", SanctionsList.DownloadInfoFile }.OrderBy(n => n, StringComparer.Ordinal), names);
+            var reloaded = SanctionsList.LoadFromDirectory(folder, includeNonSdnLists: false);
+            Assert.Equal(list.RawFileHashes, reloaded.RawFileHashes);
+            Assert.NotNull(reloaded.DownloadedAt);
+        }
+        finally
+        {
+            DeleteFolder(folder);
+        }
+    }
+
+    [Fact]
     public void A_list_loaded_from_readers_has_no_raw_hashes_and_its_record_shows_an_empty_set()
     {
         var list = TestList.Load();
@@ -234,10 +469,12 @@ public class RawFileHashTests
 
         public byte[]? SdnBytes { get; set; }
 
+        public HashSet<string> Missing { get; } = new();
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var file = request.RequestUri!.Segments.Last();
-            var bytes = file switch
+            var bytes = Missing.Contains(file) ? null : file switch
             {
                 "SDN.CSV" => SdnBytes ?? Utf8(TestList.Sdn),
                 "ALT.CSV" => Utf8(TestList.Alt),

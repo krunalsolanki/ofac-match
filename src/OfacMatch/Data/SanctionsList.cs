@@ -25,6 +25,7 @@ public sealed class SanctionsList
 
     // OFAC's non-SDN Consolidated Sanctions List, in the same layout as the SDN files.
     private static readonly string[] ConsolidatedFiles = { "CONS_PRIM.CSV", "CONS_ALT.CSV", "CONS_ADD.CSV", "CONS_COMMENTS.CSV" };
+    private static readonly string[] SdnFiles = { "SDN.CSV", "ALT.CSV", "ADD.CSV", CommentsFile };
 
     /// <summary>
     /// User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own,
@@ -139,8 +140,10 @@ public sealed class SanctionsList
     /// SDN_COMMENTS.CSV, and CONS_PRIM.CSV, CONS_ALT.CSV, CONS_ADD.CSV and CONS_COMMENTS.CSV when the non-SDN lists
     /// were loaded (only the files given). Each hash is of the file's text written as UTF-8 without a byte-order mark.
     /// For a file that is UTF-8 without a byte-order mark, as all of OFAC's CSV files are, this equals the hash of the
-    /// file's bytes (<see cref="RawFileHashes"/>). For a file with a byte-order mark, or saved in another encoding, it
-    /// does not. <see cref="Fingerprint"/> is built from these hashes, so it does not depend on how a file was encoded.
+    /// file's bytes (<see cref="RawFileHashes"/>). For a file saved with a byte-order mark (UTF-8, UTF-16 or UTF-32) it
+    /// does not, but the text, this hash and <see cref="Fingerprint"/> are the same as for the file without the mark. A
+    /// file saved in another encoding without a mark (for example Windows-1252) is read as UTF-8, so its text, this hash
+    /// and the fingerprint change.
     /// </summary>
     public IReadOnlyDictionary<string, string> FileHashes { get; }
 
@@ -468,24 +471,120 @@ public sealed class SanctionsList
             // RawFileHashes and the hash OFAC publishes for it. (For OFAC's files, which are UTF-8 without a
             // byte-order mark, it also equals FileHashes.)
             Directory.CreateDirectory(saveToDirectory);
-            foreach (var file in new[] { "SDN.CSV", "ALT.CSV", "ADD.CSV", CommentsFile }.Concat(ConsolidatedFiles))
-            {
-                var path = Path.Combine(saveToDirectory, file);
-                if (received.TryGetValue(file, out var bytes))
-                {
-                    File.WriteAllBytes(path, bytes);
-                }
-                else if (File.Exists(path))
-                {
-                    // Don't pair an old comments or CONS file with a newer SDN.CSV.
-                    File.Delete(path);
-                }
-            }
-
+            SaveFiles(saveToDirectory, received);
             WriteDownloadInfo(saveToDirectory, downloadedAt, baseUrl, list.FileHashes, raw);
         }
 
         return list;
+    }
+
+    // Saves the files received so that a failed save does not leave a new SDN.CSV next to older ALT, ADD or CONS files
+    // that look like one downloaded copy.
+    // 1. Every file is written in full under a name of its own ("<name>.<id>.tmp", so two saves into one folder do not
+    //    share files), and every existing file to be replaced or deleted is opened for exclusive use, which finds a file
+    //    held open by another program (on Windows) before anything changes. If either fails, the .tmp files are deleted
+    //    and the folder is left as it was.
+    // 2. The info file is deleted (best effort), so the folder has no download time until it describes the new files.
+    // 3. Each old file is deleted and its .tmp file moved into place; files not received this time are deleted, so an
+    //    old comments or CONS file is never paired with a newer SDN.CSV. If this step still fails, the folder has no
+    //    download record (or one whose hashes no longer match), so LoadFromDirectory gives no DownloadedAt for it.
+    private static void SaveFiles(string directory, IReadOnlyDictionary<string, byte[]> received)
+    {
+        var files = new[] { "SDN.CSV", "ALT.CSV", "ADD.CSV", CommentsFile }.Concat(ConsolidatedFiles).ToList();
+        RemoveOldTempFiles(directory, files);
+        var id = Guid.NewGuid().ToString("N");
+        var staged = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var file in files.Where(f => Directory.Exists(Path.Combine(directory, f))))
+            {
+                throw new IOException($"{file} in {directory} is a folder, so the list file cannot be saved there.");
+            }
+
+            foreach (var file in files.Where(received.ContainsKey))
+            {
+                var temp = Path.Combine(directory, file + "." + id + ".tmp");
+                staged[file] = temp;
+                File.WriteAllBytes(temp, received[file]);
+            }
+
+            // Windows refuses to delete a file another program holds open (a spreadsheet program holding a CSV file, for
+            // example) or a read-only file. Opening it for writing with no sharing finds both before anything changes,
+            // without changing the file. Elsewhere a file can be deleted while open or read-only (the folder's
+            // permissions decide), and an exclusive open there is an advisory lock that a reader in another process
+            // would make fail, so the check is made on Windows only.
+            if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+            {
+                foreach (var file in files)
+                {
+                    var path = Path.Combine(directory, file);
+                    if (File.Exists(path))
+                    {
+                        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                        {
+                        }
+                    }
+                }
+            }
+
+            TryDelete(Path.Combine(directory, DownloadInfoFile));
+            foreach (var file in files)
+            {
+                var path = Path.Combine(directory, file);
+                File.Delete(path);
+                if (staged.TryGetValue(file, out var temp))
+                {
+                    File.Move(temp, path);
+                    staged.Remove(file);
+                }
+            }
+        }
+        catch
+        {
+            foreach (var temp in staged.Values)
+            {
+                TryDelete(temp);
+            }
+
+            throw;
+        }
+    }
+
+    // .tmp files left by a save that stopped part-way (a crash or a lost power supply) more than an hour ago. A save
+    // running now in another process has newer ones, which are kept.
+    private static void RemoveOldTempFiles(string directory, IEnumerable<string> files)
+    {
+        var before = DateTime.UtcNow.AddHours(-1);
+        foreach (var file in files)
+        {
+            string[] leftovers;
+            try
+            {
+                leftovers = Directory.GetFiles(directory, file + ".*.tmp");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return;
+            }
+
+            foreach (var leftover in leftovers.Where(l => File.GetLastWriteTimeUtc(l) < before))
+            {
+                TryDelete(leftover);
+            }
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: a file left behind is either ignored (a .tmp file) or no longer matches the files it
+            // describes (the info file), so it is never trusted.
+        }
     }
 
     // The download time, source, file hashes and raw-byte hashes, written last so it describes the files saved with it.
@@ -510,7 +609,7 @@ public sealed class SanctionsList
     }
 
     // The download time from the info file, only when every loaded file still has the hash recorded at download. The
-    // raw-byte hashes are compared when the info file has them (2.7.0 and later), the text hashes otherwise.
+    // raw-byte hashes are compared when the info file has them (all released versions that write the file), the text hashes otherwise.
     private static DateTimeOffset? ReadDownloadInfo(string directory, IReadOnlyDictionary<string, string> hashes, IReadOnlyDictionary<string, string> rawHashes)
     {
         var path = Path.Combine(directory, DownloadInfoFile);
@@ -534,7 +633,13 @@ public sealed class SanctionsList
                 hashes = rawHashes;
             }
 
-            return hashes.All(h => recorded.GetString(h.Key) == h.Value) ? at : null;
+            // Every loaded file must have the hash recorded for it, and every file recorded for the lists loaded must
+            // still be there: a missing ALT.CSV, for example, is not the copy that was downloaded.
+            var loadedNonSdn = hashes.Keys.Any(k => ConsolidatedFiles.Contains(k, StringComparer.Ordinal));
+            var missing = recorded.Properties.Select(p => p.Key).Any(k =>
+                !hashes.ContainsKey(k)
+                && (SdnFiles.Contains(k, StringComparer.Ordinal) || (loadedNonSdn && ConsolidatedFiles.Contains(k, StringComparer.Ordinal))));
+            return !missing && hashes.All(h => recorded.GetString(h.Key) == h.Value) ? at : null;
         }
         catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
         {

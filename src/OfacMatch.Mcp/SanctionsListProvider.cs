@@ -93,13 +93,22 @@ public sealed class SanctionsListProvider : IDisposable
         {
             if (_current is null || IsStale(_current))
             {
-                _current = await LoadAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    _current = await LoadAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (_current?.RetryAfterUtc is not null && IsListFailure(ex, cancellationToken))
+                {
+                    // A cached copy that could not be checked stays in use until the next try; a checked copy that is
+                    // past its refresh time still fails, as before.
+                    _logger.LogWarning(ex, "Could not download the SDN list again; still using the cached copy that could not be checked");
+                    _current = _current with { RetryAfterUtc = DateTime.UtcNow + UncheckedRetry };
+                }
             }
 
             return _current;
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or HttpRequestException or UnauthorizedAccessException
-            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        catch (Exception ex) when (IsListFailure(ex, cancellationToken))
         {
             // Without this the client only sees "An error occurred". Never screen against a list that failed to load.
             _logger.LogError(ex, "Could not load the SDN list");
@@ -113,9 +122,12 @@ public sealed class SanctionsListProvider : IDisposable
 
     public void Dispose() => _lock.Dispose();
 
+    // How long a cached copy that could not be checked is used before a fresh download is tried again.
+    private static readonly TimeSpan UncheckedRetry = TimeSpan.FromMinutes(15);
+
     private bool IsStale(Loaded loaded) =>
         _settings.DataDirectory is null
-        && DateTime.UtcNow - loaded.FilesDate > TimeSpan.FromHours(_settings.RefreshHours);
+        && (DateTime.UtcNow - loaded.FilesDate > TimeSpan.FromHours(_settings.RefreshHours) || DateTime.UtcNow >= loaded.RetryAfterUtc);
 
     private async Task<Loaded> LoadAsync(CancellationToken cancellationToken)
     {
@@ -137,9 +149,55 @@ public sealed class SanctionsListProvider : IDisposable
             && DateTime.UtcNow - FileDate(cache) < TimeSpan.FromHours(_settings.RefreshHours))
         {
             _logger.LogInformation("Loading the cached SDN list from {Folder}", cache);
-            return Index(SanctionsList.LoadFromDirectory(cache, _settings.IncludeNonSdnLists), FileDate(cache), "OFAC Sanctions List Service (cached)");
+            // The file date is taken now: if the download below fails after saving some new files, it must still
+            // describe the copy loaded here.
+            var cachedDate = FileDate(cache);
+            SanctionsList? cached = null;
+            try
+            {
+                cached = SanctionsList.LoadFromDirectory(cache, _settings.IncludeNonSdnLists);
+            }
+            catch (Exception ex) when (IsListFailure(ex, cancellationToken))
+            {
+                _logger.LogWarning(ex, "The files in {Folder} could not be loaded, so a fresh copy is downloaded", cache);
+            }
+
+            // A folder without a matching download record (a save that failed part-way, a file changed by hand, or a
+            // cache from before 2.7.0) has no download time; download a fresh copy rather than screen against it, and
+            // fall back to it only if that download fails.
+            if (cached?.DownloadedAt is not null)
+            {
+                return Index(cached, cachedDate, "OFAC Sanctions List Service (cached)");
+            }
+
+            if (cached is not null)
+            {
+                if (File.Exists(Path.Combine(cache, SanctionsList.DownloadInfoFile)))
+                {
+                    _logger.LogWarning("The files in {Folder} do not match their download record, so a fresh copy is downloaded", cache);
+                }
+                else
+                {
+                    _logger.LogInformation("The files in {Folder} have no download record, so a fresh copy is downloaded", cache);
+                }
+
+                try
+                {
+                    return await DownloadAsync(cache, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (IsListFailure(ex, cancellationToken))
+                {
+                    _logger.LogWarning(ex, "The fresh download failed, so the files already in {Folder} are used; they could not be checked against a download record", cache);
+                    return Index(cached, cachedDate, "OFAC Sanctions List Service (cached, not checked)") with { RetryAfterUtc = DateTime.UtcNow + UncheckedRetry };
+                }
+            }
         }
 
+        return await DownloadAsync(cache, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Loaded> DownloadAsync(string cache, CancellationToken cancellationToken)
+    {
         _logger.LogInformation("Downloading the SDN list from OFAC into {Folder}", cache);
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
         var list = await SanctionsList.DownloadAsync(http, _settings.IncludeNonSdnLists, cache, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -155,6 +213,11 @@ public sealed class SanctionsListProvider : IDisposable
             ScreensWeakAliases = _settings.ScreenWeakAliases,
         };
 
+    // A failure to download, read or parse the list, as opposed to a bug or the caller cancelling.
+    private static bool IsListFailure(Exception ex, CancellationToken cancellationToken) =>
+        ex is IOException or InvalidDataException or HttpRequestException or UnauthorizedAccessException
+        || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested);
+
     private static DateTime FileDate(string folder) => File.GetLastWriteTimeUtc(Path.Combine(folder, "SDN.CSV"));
 
     /// <summary>A loaded list with its screener; each tool call sets its own threshold.</summary>
@@ -162,5 +225,11 @@ public sealed class SanctionsListProvider : IDisposable
     {
         /// <summary>Whether weak aliases are screened.</summary>
         public bool ScreensWeakAliases { get; init; }
+
+        /// <summary>
+        /// For a cached copy used because a fresh download failed, when to try downloading again (sooner than the
+        /// usual refresh); null for a copy that was checked.
+        /// </summary>
+        public DateTime? RetryAfterUtc { get; init; }
     }
 }
