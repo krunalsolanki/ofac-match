@@ -4,7 +4,9 @@ A dated record of every change to the U.S. Treasury OFAC Specially Designated Na
 
 The plain-English summaries are one folder up, in [docs/sdn-changes](../README.md).
 
-**Earlier years:** the [history](history/README.md) folder has OFAC's own dated changes from September 2022 and monthly snapshots of the list from June 2002.
+**Earlier years:** the [history](history/README.md) folder has OFAC's own dated changes from September 2022 and monthly snapshots of the list from June 2002, and ready-made tables built from them: one row per listing period (`listings.csv`), counts by month from 2005 and by day from 2022 (`panel-monthly.csv`, `panel-daily.csv`), and one row per OFAC publication (`publications.csv`).
+
+**Versioned releases:** the whole folder is released as a numbered version with its own DOI (see [CHANGELOG.md](CHANGELOG.md)). Each release adds Parquet copies of the larger tables and a `SHA256SUMS.txt` file. [`datapackage.json`](datapackage.json) describes every file and column in the [Frictionless Data](https://specs.frictionlessdata.io/data-package/) format.
 
 ## Files
 

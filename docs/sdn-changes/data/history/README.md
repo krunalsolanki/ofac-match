@@ -11,6 +11,56 @@ There are two series. They answer different questions, so they are kept apart.
 
 Use the official changes wherever they exist. Use the monthly snapshots for list size over time and for earlier years.
 
+## Ready-made tables
+
+Four tables are built from the two series by [`derived_tables.py`](../../../../scripts/backfill/derived_tables.py). They are rebuilt for each versioned release of the dataset.
+
+| File | One row per | Use it for |
+|---|---|---|
+| `listings.csv` | Period during which an entry was on the SDN list | "When was this entry listed, and for how long?" |
+| `panel-monthly.csv` | Month (from January 2005) and group | List size, additions and removals over time |
+| `panel-daily.csv` | OFAC publication date (from 22 September 2022) and group | The same, to the day, with countries |
+| `publications.csv` | OFAC publication (from 22 September 2022) | Linking changes to OFAC's notice of the day |
+
+### `listings.csv`
+
+An entry that was removed and listed again has one row for each period. Each start and end date is given as a range, `earliest` to `latest`, because the monthly copies only show that a change happened between two copies.
+
+| Column | Meaning |
+|---|---|
+| `entry_id`, `entry_name`, `entry_type`, `programs` | OFAC's entry number, and the latest known name, type and programs |
+| `countries` | Every country that appeared in the entry's addresses in OFAC's delta files since September 2022, separated by `;` (a country stays listed after its address is removed). Empty for entries removed before then and for entries without an address |
+| `listed_earliest`, `listed_latest` | The entry was listed on a day in this range: from the day after the last copy without the entry to the date of the first copy with it. They are equal when the day is known. `listed_earliest` is empty when the entry was already on the first copy with entry numbers (29 December 2004) |
+| `listed_precision` | `day` (official changes), `month` (between two monthly copies) or `before` (on the list before 29 December 2004) |
+| `listed_source` | `ofac_delta` or `monthly_copies` |
+| `delisted_earliest`, `delisted_latest`, `delisted_precision`, `delisted_source` | The same for the removal; empty while the entry is listed |
+| `still_listed` | `true` if the entry is on the list in the latest publication |
+
+An entry that moved onto or off the SDN list from one of OFAC's other lists counts as listed or removed on that day.
+
+### `panel-monthly.csv` and `panel-daily.csv`
+
+| Column | Meaning |
+|---|---|
+| `month` / `date` | The month, or the OFAC publication date |
+| `as_of` (monthly) | The date the count refers to. Up to August 2022 it is the date of the month's copy (a change after that date counts in the next month); in a month without a copy, the date of the last copy. From September 2022 it is the month end, or the latest publication for the current month |
+| `basis` (monthly) | `monthly_copies` (up to August 2022), `monthly_copies_and_official` (September 2022), `official_changes` (from October 2022), or `no_copy` (no copy that month; the count is carried forward and the changes are counted in the next month with a copy) |
+| `months_covered` (monthly) | How many months of changes the row's `added` and `removed` cover: more than 1 after months without a copy, 0 for `no_copy` rows |
+| `group_by`, `group` | `all`/`all` for the whole list; `entry_type`, `program` or (daily only) `country` and its value |
+| `listed` | Entries on the list at that point |
+| `added`, `removed` | Entries added and removed in the month, or by the publication |
+
+An entry with several programs or countries is counted once in each, so the program and country rows add up to more than the total. Programs and types are each entry's latest known values, and countries are every country seen in its addresses (see `listings.csv`); none of them are the values at each date. Rows where all three numbers are 0 are left out. The daily panel has a row only for dates with an OFAC publication.
+
+### `publications.csv`
+
+`publication_id`, `publication_date` (the date inside the delta file, US Eastern), `service_published_at` (when OFAC loaded it into its service: for publications before October 2023 this is the later loading time), `publication_type`, `baseline` (`true` for the file that holds the whole list on 22 September 2022), counts of SDN entries added and removed, of entries moved onto and off the SDN list from OFAC's other lists (`sdn_moved_on`, `sdn_moved_off`; the panels and `listings.csv` count these as added and removed), of SDN entries changed and of changed values, the same counts for OFAC's other lists, and the delta file's name, address and SHA-256.
+
+### Checks of the ready-made tables
+
+- The monthly `listed` total equals the number of entries in every monthly copy with entry numbers from January 2005 to August 2022 (146 months).
+- The daily `listed` total equals the number of entries in each of the 49 full copies of the list taken from 22 September 2022.
+
 ## Official changes: `changes-ofac-delta.csv`
 
 OFAC's Sanctions List Service publishes a delta file for each publication: every entry added or removed, and every value changed, with the old value. When the service started in September and October 2023, OFAC loaded its publications back to September 2022, each with its original date. The first of those files is the whole list as it stood on 22 September 2022 (the starting point); it is not counted as additions.
@@ -27,7 +77,11 @@ The columns are those of [`../changes.csv`](../README.md#changescsv), plus:
 - `field` has the values of the daily file, plus `feature` (for example date of birth, nationality, vessel flag), `identity_document` (passport and other ID numbers), `relationship` (links to other entries) and `list` (an entry moved onto or off a list).
 - Identifiers (`identifier`) are features whose type is a digital currency address, email address, website, phone or fax number.
 
-**Check:** starting from the 22 September 2022 list and applying every added and removed row in date order gives exactly the same set of SDN entry numbers as OFAC's full SDN.CSV on all 236 publication dates for which a full copy taken before the next publication exists (copies from github.com/markschaver/SDN). Script: [`check_deltas.py`](../../../../scripts/backfill/check_deltas.py).
+**Check:** starting from the 22 September 2022 list and applying every added and removed row in date order gives exactly the same set of SDN entry numbers as OFAC's full SDN.CSV on all 238 publication dates for which a full copy taken before the next publication exists (copies from github.com/markschaver/SDN). Script: [`check_deltas.py`](../../../../scripts/backfill/check_deltas.py).
+
+**Check against OFAC's notices:** for 20 publication dates drawn at random (3 to 5 a year, 2022–2026), every SDN entry added in this file on that date (239 entries) is named in OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) notice of the same date. The dates and counts are in `sources/recent-actions-check.csv`.
+
+From 2 December 2026 this file and the daily record in the folder above agree on every added and removed entry.
 
 ## Monthly snapshots
 
@@ -101,6 +155,7 @@ The `sources/` folder lists every file used, with its address and SHA-256 hash:
 - `sources/ofac-delta-index.csv`: OFAC publication id, publication time, file name and hash of each delta file (`https://sanctionslistservice.ofac.treas.gov/changes/<publication id>`).
 - `sources/monthly-copies.csv`: the copy chosen for each month, with its hash.
 - `sources/monthly-copies-rejected.csv`: copies that were cut short or unreadable and were not used.
+- `sources/recent-actions-check.csv`: the dates of the check against OFAC's Recent Actions notices, the notice pages, and how many additions were found.
 - `sources/ofac-yearly-change-files.csv`: OFAC's yearly change files 1994–2023 (`sdnew94.txt` … `sdnnew23.txt`), kept for the next stage, which will turn them into dated changes back to 1994.
 
 The scripts that rebuild everything are in [`scripts/backfill`](../../../../scripts/backfill/).

@@ -1,7 +1,7 @@
 """Download OFAC Sanctions List Service delta files (one per publication).
 
 Usage: python fetch_deltas.py OUT_DIR
-Writes OUT_DIR/index.csv (publication_id, date_published, file, sha256, bytes)
+Writes OUT_DIR/index.csv (publication_id, date_published, file, source_url, sha256, bytes)
 and OUT_DIR/<date>_<id>_delta.xml. Skips files already downloaded.
 """
 import csv, hashlib, json, os, sys, time, urllib.request
@@ -35,16 +35,16 @@ def main(out):
                 data = get(f"{BASE}/changes/{pid}")
             except Exception as e:
                 print("FAILED", pid, dp, e, flush=True)
-                rows.append([pid, dp, "", "", ""])
+                rows.append([pid, dp, "", f"{BASE}/changes/{pid}", "", ""])
                 continue
             with open(path, "wb") as f:
                 f.write(data)
             time.sleep(0.5)
         data = open(path, "rb").read()
-        rows.append([pid, dp, name, hashlib.sha256(data).hexdigest(), len(data)])
+        rows.append([pid, dp, name, f"{BASE}/changes/{pid}", hashlib.sha256(data).hexdigest(), len(data)])
     with open(os.path.join(out, "index.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["publication_id", "date_published", "file", "sha256", "bytes"])
+        w.writerow(["publication_id", "date_published", "file", "source_url", "sha256", "bytes"])
         w.writerows(rows)
     print("publications", len(pubs), "downloaded", sum(1 for r in rows if r[2]))
 

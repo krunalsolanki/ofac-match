@@ -23818,3 +23818,181 @@ list_date,previous_list_date,entry_id,entry_name,entry_type,programs,change,fiel
 2026-11-23,2026-11-20,59231,"AKHLAGHI, Mahmoud",Individual,IRAN-EO13902,added,,,"AKHLAGHI, Mahmoud",SDN,ofac_delta,2026-11-23_1113_delta.xml
 2026-11-23,2026-11-20,59232,"FAZLJU, Parviz",Individual,IRAN-EO13902,added,,,"FAZLJU, Parviz",SDN,ofac_delta,2026-11-23_1113_delta.xml
 2026-11-23,2026-11-20,59233,"ABBASI, Mohammad Hossein",Individual,IRAN-EO13902,added,,,"ABBASI, Mohammad Hossein",SDN,ofac_delta,2026-11-23_1113_delta.xml
+2026-12-02,2026-11-23,59177,"BUTT, Omer Farooq",Individual,IRAN-EO13902,added,,,"BUTT, Omer Farooq",SDN,ofac_delta,2026-12-02_1115_delta.xml
+2026-12-07,2026-12-02,7283,AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.,Entity,SDNT,removed,,AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7284,AGROPECUARIA MIRALINDO S.A.,Entity,SDNT,removed,,AGROPECUARIA MIRALINDO S.A.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7286,GANADERIA EL VERGEL LTDA.,Entity,SDNT,removed,,GANADERIA EL VERGEL LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7287,GANADERIAS BILBAO LTDA.,Entity,SDNT,removed,,GANADERIAS BILBAO LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7288,INMOBILIARIA EL ESCORIAL LTDA.,Entity,SDNT,removed,,INMOBILIARIA EL ESCORIAL LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7289,INMOBILIARIA LINARES LTDA.,Entity,SDNT,removed,,INMOBILIARIA LINARES LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7290,INMOBILIARIA PASADENA LTDA.,Entity,SDNT,removed,,INMOBILIARIA PASADENA LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7291,INVERSIONES LA QUINTA Y CIA. LTDA.,Entity,SDNT,removed,,INVERSIONES LA QUINTA Y CIA. LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7292,LADRILLERA LA CANDELARIA LTDA.,Entity,SDNT,removed,,LADRILLERA LA CANDELARIA LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7293,MONTOYA LUNA E HIJOS Y CIA. S.C.S.,Entity,SDNT,removed,,MONTOYA LUNA E HIJOS Y CIA. S.C.S.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7294,ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.,Entity,SDNT,removed,,ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7295,VISCAYA LTDA.,Entity,SDNT,removed,,VISCAYA LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7302,"GOMEZ APONTE, Laura Victoria",Individual,SDNT,removed,,"GOMEZ APONTE, Laura Victoria",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,address,"c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,address,"c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,address,"c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,address,"c/o VISCAYA LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,feature,,Gender Female,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,feature,,Nationality Country Colombia,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o GANADERIA EL VERGEL LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o INMOBILIARIA EL ESCORIAL LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o INMOBILIARIA LINARES LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"c/o VISCAYA LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,feature,,Gender Female,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,feature,,Nationality Country Colombia,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,identity_document,Passport 31398070,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7308,"HURTADO ROMERO, Jairo Jose",Individual,SDNT,removed,,"HURTADO ROMERO, Jairo Jose",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,address,"Diagonal 27 No. 27-104, Cali, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,address,"c/o LADRILLERA LA CANDELARIA LTDA., Cali, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,feature,,Gender Male,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,feature,,Nationality Country Colombia,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,identity_document,Passport 94307307,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,identity_document,Passport 16836750,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,address,"c/o MONTOYA LUNA E HIJOS Y CIA. S.C.S., Cali, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,feature,,Gender Male,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,feature,,Nationality Country Colombia,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,identity_document,Passport 16357049,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7316,"RUIZ CASTANO, Maria Helena",Individual,SDNT,removed,,"RUIZ CASTANO, Maria Helena",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7576,BANANERA AGRICOLA S.A.,Entity,SDNT,removed,,BANANERA AGRICOLA S.A.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7580,COMPANIA DE FOMENTO MERCANTIL S.A.,Entity,SDNT,removed,,COMPANIA DE FOMENTO MERCANTIL S.A.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7581,CONSTRUCCIONES PROGRESO DEL PUERTO S.A.,Entity,SDNT,removed,,CONSTRUCCIONES PROGRESO DEL PUERTO S.A.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7583,CREDISA S.A.,Entity,SDNT,removed,,CREDISA S.A.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7584,CRIADERO LA LUISA E.U.,Entity,SDNT,removed,,CRIADERO LA LUISA E.U.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7585,DRAGADOS Y MUELLES GAVIOTA LTDA.,Entity,SDNT,removed,,DRAGADOS Y MUELLES GAVIOTA LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7593,MIRA E.U.,Entity,SDNT,removed,,MIRA E.U.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7595,OCCIDENTAL DE PAPELES LTDA.,Entity,SDNT,removed,,OCCIDENTAL DE PAPELES LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7600,UNIDAS S.A.,Entity,SDNT,removed,,UNIDAS S.A.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7631,TODOBOLSAS Y COLSOBRES,Entity,SDNT,removed,,TODOBOLSAS Y COLSOBRES,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7665,"BRDJANIN, Radoslav",Individual,BALKANS,removed,,"BRDJANIN, Radoslav",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7688,"HADZIHASANOVIC, Enver",Individual,BALKANS,removed,,"HADZIHASANOVIC, Enver",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7745,"MORINA, Xhavit",Individual,BALKANS,removed,,"MORINA, Xhavit",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7753,"NALETILIC, Mladen",Individual,BALKANS,removed,,"NALETILIC, Mladen",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7766,"PAVKOVIC, Nebojsa",Individual,BALKANS,removed,,"PAVKOVIC, Nebojsa",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7814,"ZARIC, Simo",Individual,BALKANS,removed,,"ZARIC, Simo",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,7819,"DIAS DE MENDONCA, Leonardo",Individual,SDNTK,removed,,"DIAS DE MENDONCA, Leonardo",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,8118,"KUJUNDZIC, Predrag",Individual,BALKANS,removed,,"KUJUNDZIC, Predrag",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,address,"c/o GAVIOTAS LTDA., Cartago, Valle, Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,feature,,Gender Male,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,feature,,Nationality Country Colombia,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,identity_document,Passport AH345442,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,identity_document,Passport AF002565,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9993,"CANO ALZATE, Yolanda Sofia",Individual,SDNT,removed,,"CANO ALZATE, Yolanda Sofia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,address,"c/o GAVIOTAS LTDA., Colombia",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,feature,,Gender Male,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,feature,,Nationality Country Colombia,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,identity_document,Passport 4451571,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,10001,INVERSIONES MACARNIC PATINO Y CIA S.C.S.,Entity,SDNT,removed,,INVERSIONES MACARNIC PATINO Y CIA S.C.S.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,10003,GOMEZ MARIN LTDA.,Entity,SDNT,removed,,GOMEZ MARIN LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,10004,GAVIOTAS LTDA.,Entity,SDNT,removed,,GAVIOTAS LTDA.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,10369,AZZA AIR TRANSPORT COMPANY LTD.,Entity,DARFUR,removed,,AZZA AIR TRANSPORT COMPANY LTD.,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,10899,"BELTRAN LEYVA, Marcos Arturo",Individual,SDNTK,removed,,"BELTRAN LEYVA, Marcos Arturo",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11530,"CARDENAS GUILLEN, Ezequiel",Individual,SDNTK,removed,,"CARDENAS GUILLEN, Ezequiel",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11700,"CONTRERAS NOVOA, Hector",Individual,SDNTK,removed,,"CONTRERAS NOVOA, Hector",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11726,"BELTRAN LEYVA, Hector",Individual,SDNTK,removed,,"BELTRAN LEYVA, Hector",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11833,"GUERRERO CASTILLO, Pedro Oliveiro",Individual,SDNTK,removed,,"GUERRERO CASTILLO, Pedro Oliveiro",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11868,EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA,Entity,SDNTK,removed,,EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11920,"PENA MENDOZA, Sergio",Individual,SDNTK,removed,,"PENA MENDOZA, Sergio",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11926,"CASTREJON PENA, Victor Nazario",Individual,SDNTK,removed,,"CASTREJON PENA, Victor Nazario",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,11948,"REYES ENRIQUEZ, Luis",Individual,SDNTK,removed,,"REYES ENRIQUEZ, Luis",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,12309,"ALVAREZ ZEPEDA, Alfredo",Individual,SDNTK,removed,,"ALVAREZ ZEPEDA, Alfredo",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,12416,"MOLANO TORRES, Deysi Yamile",Individual,SDNTK,removed,,"MOLANO TORRES, Deysi Yamile",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,12423,"DORIA CASTILLO, Danit Dario",Individual,SDNTK,removed,,"DORIA CASTILLO, Danit Dario",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,12440,INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL,Entity,SDNTK,removed,,INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,12487,"RODRIGUEZ OLIVERA, Miguel",Individual,SDNTK,removed,,"RODRIGUEZ OLIVERA, Miguel",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,12751,"TORRES FELIX, Manuel",Individual,SDNTK,removed,,"TORRES FELIX, Manuel",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,13367,"ABD EL-RAHMAN, Suhayl Salim",Individual,SOMALIA,removed,,"ABD EL-RAHMAN, Suhayl Salim",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,25355,KHURAN,Vessel,IFSR;IRAN;NPWMD,removed,,KHURAN,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,29670,"OQUIST KELLEY, Paul Herbert",Individual,NICARAGUA,removed,,"OQUIST KELLEY, Paul Herbert",,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,50101,DIVINE POWER,Vessel,SDGT,removed,,DIVINE POWER,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,53889,GLOBAL STAR,Vessel,IRAN-EO13902,removed,,GLOBAL STAR,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,54799,URANUS,Vessel,IRAN-EO13902,removed,,URANUS,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,56549,KURDOS,Vessel,IRAN-EO13902,removed,,KURDOS,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,56644,DIANA,Vessel,IRAN-EO13902,removed,,DIANA,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,56839,AL DIAB II,Vessel,IRAN-EO13902,removed,,AL DIAB II,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-07,2026-12-02,57016,FELICITA,Vessel,IRAN-EO13902,removed,,FELICITA,,SDN,ofac_delta,2026-12-07_1116_delta.xml
+2026-12-08,2026-12-07,49498,3NOD DIGITAL HONG KONG LIMITED,Entity,RUSSIA-EO14024,removed,,3NOD DIGITAL HONG KONG LIMITED,,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,58739,DISTRIBUIDORA Y COMERCIALIZADORA ATAF,Entity,ILLICIT-DRUGS-EO14059;SDGT,removed,,DISTRIBUIDORA Y COMERCIALIZADORA ATAF,,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59310,SAPPHIRE MARITIME LTD,Entity,IRAN-EO13902,added,,,SAPPHIRE MARITIME LTD,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59311,"IVANOV, Mykhailo",Individual,IRAN-EO13902,added,,,"IVANOV, Mykhailo",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59312,HAO FAN,Vessel,IRAN-EO13902,added,,,HAO FAN,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59314,POWERFUL SUPER LIMITED,Entity,IRAN-EO13902,added,,,POWERFUL SUPER LIMITED,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59315,ZINGER SHIPPING LLC FZ,Entity,IRAN-EO13902,added,,,ZINGER SHIPPING LLC FZ,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59316,SALUTE LEGEND,Vessel,IRAN-EO13902,added,,,SALUTE LEGEND,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59317,ALLIED CHARTERING S.A.,Entity,IFSR;SDGT,added,,,ALLIED CHARTERING S.A.,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59318,"KUZNETSOV, Oleksii",Individual,IRAN-EO13902,added,,,"KUZNETSOV, Oleksii",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59322,"ROMANOVSCAIA, Ludmila",Individual,IRAN-EO13902,added,,,"ROMANOVSCAIA, Ludmila",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59325,MRK SHIPMANAGEMENT SRL,Entity,IRAN-EO13902,added,,,MRK SHIPMANAGEMENT SRL,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59326,"BARANSKYI, Viktor",Individual,IRAN-EO13902,added,,,"BARANSKYI, Viktor",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59328,EQUUS MARE SHIPPING AND TRADING CO. PTE. LTD.,Entity,IRAN-EO13902,added,,,EQUUS MARE SHIPPING AND TRADING CO. PTE. LTD.,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59329,"STERGIOPOULOS, Alexandros",Individual,SDGT,added,,,"STERGIOPOULOS, Alexandros",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59330,ZOLOS SHIPPING SRL,Entity,IRAN-EO13902,added,,,ZOLOS SHIPPING SRL,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59332,"SAMSON, Alina",Individual,IRAN-EO13902,added,,,"SAMSON, Alina",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59334,OCEAN WIND SHIPPING LTD,Entity,IRAN-EO13902,added,,,OCEAN WIND SHIPPING LTD,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59335,"FLOURIS, Ioannis",Individual,SDGT,added,,,"FLOURIS, Ioannis",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59338,"HAMED, Karim Mohamed Osman",Individual,SDGT,added,,,"HAMED, Karim Mohamed Osman",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59339,"CHRISTOFORIDI, Labrini",Individual,SDGT,added,,,"CHRISTOFORIDI, Labrini",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59340,ARADAS ENERGY FZCO,Entity,SDGT,added,,,ARADAS ENERGY FZCO,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59341,AMSTRAD MARITIME LP,Entity,IRAN-EO13902,added,,,AMSTRAD MARITIME LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59342,"IALAIA, Ariadne",Individual,SDGT,added,,,"IALAIA, Ariadne",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59343,DOMINION SHIP SERVICES LP,Entity,IRAN-EO13902,added,,,DOMINION SHIP SERVICES LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59344,EVERLOADING LP,Entity,IRAN-EO13902,added,,,EVERLOADING LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59345,OLIMA SHIP SERVICES LP,Entity,IRAN-EO13902,added,,,OLIMA SHIP SERVICES LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59346,"AVERIN, Kirill Vladimirovich",Individual,SDGT,added,,,"AVERIN, Kirill Vladimirovich",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59347,PORTO SHIPPING LP,Entity,IRAN-EO13902,added,,,PORTO SHIPPING LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59348,PROGRESSIVE TANKERS LP,Entity,IRAN-EO13902,added,,,PROGRESSIVE TANKERS LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59350,SELMA SHIPPING LP,Entity,IRAN-EO13902,added,,,SELMA SHIPPING LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59351,NAEMA TRADING LP,Entity,IRAN-EO13902,added,,,NAEMA TRADING LP,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59354,VICTORIA SHIPPING VENTURES LLC FZ,Entity,SDGT,added,,,VICTORIA SHIPPING VENTURES LLC FZ,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59355,"AMSTRAD MARITIME CO., LIMITED",Entity,IRAN-EO13902,added,,,"AMSTRAD MARITIME CO., LIMITED",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59356,"SYNC SOLUTION, SRL",Entity,IRAN-EO13902,added,,,"SYNC SOLUTION, SRL",SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59357,BUREVESTMARIN LLC,Entity,SDGT,added,,,BUREVESTMARIN LLC,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-08,2026-12-07,59359,LAKAN PRISON,Entity,CAATSA - IRAN,added,,,LAKAN PRISON,SDN,ofac_delta,2026-12-08_1118_delta.xml
+2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,program,,SDGT,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,name,REY MAGO,Rey Mago,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,address,,"Ahualulco de Mercado, Jalisco, Mexico",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,feature,,"Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,relationship,,Providing support to CARTEL DE JALISCO NUEVA GENERACION,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,58877,"GUTIERREZ AGUIRRE, Susana",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"GUTIERREZ AGUIRRE, Susana",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,58878,RANCHO ELIZABETH,Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,RANCHO ELIZABETH,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,58994,"BERRELLEZ PELAYO, Edgar Ruben",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"BERRELLEZ PELAYO, Edgar Ruben",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,58995,"CABALLERO BROUSSET, Alberto",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"CABALLERO BROUSSET, Alberto",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,58996,"ESPERON OTERO, Daniel",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"ESPERON OTERO, Daniel",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,58998,CUSTODIA REVENUE,Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,CUSTODIA REVENUE,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59000,"HOSPEDAJE MXMAR, S.A. DE C.V.",Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,"HOSPEDAJE MXMAR, S.A. DE C.V.",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59001,"KVY LA CRUZ, S.A. DE C.V.",Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,"KVY LA CRUZ, S.A. DE C.V.",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59002,"SERVICIOS DLMAR, S.A. DE C.V.",Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,"SERVICIOS DLMAR, S.A. DE C.V.",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59003,"VACACIONES VG, S.A. DE C.V.",Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,"VACACIONES VG, S.A. DE C.V.",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59190,"MEDRANO PALOMERA, Roberto",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MEDRANO PALOMERA, Roberto",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59191,"CUEVA COVARRUBIAS, Gabriel",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"CUEVA COVARRUBIAS, Gabriel",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59192,CENTRO CAMBIARIO TIO SAM S.A. DE C.V.,Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,CENTRO CAMBIARIO TIO SAM S.A. DE C.V.,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59193,SIDERCO S.A. DE C.V.,Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,SIDERCO S.A. DE C.V.,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59194,GRUPO EMPRESARIAL GORILLA CROWN S.A. DE C.V.,Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,GRUPO EMPRESARIAL GORILLA CROWN S.A. DE C.V.,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59195,MARANATHA RANCHO LOS CUEVA S. DE P.R. DE R.L.,Entity,ILLICIT-DRUGS-EO14059;SDGT,added,,,MARANATHA RANCHO LOS CUEVA S. DE P.R. DE R.L.,SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59196,"MORIN FLORES, Raul",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MORIN FLORES, Raul",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59197,"MACHUCA BAILON, Jose Antonio",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MACHUCA BAILON, Jose Antonio",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59198,"OLAZABA RAZO, Fernando Antonio",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"OLAZABA RAZO, Fernando Antonio",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59199,"ROJAS GARCIA, Jose Manuel",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"ROJAS GARCIA, Jose Manuel",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59200,"MURILLO PINEDA, Jose Ranferi",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MURILLO PINEDA, Jose Ranferi",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59201,"ARELLANO SANCHEZ, Eduardo",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"ARELLANO SANCHEZ, Eduardo",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59202,"MURILLO PINEDA, Ranferi Eduardo",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MURILLO PINEDA, Ranferi Eduardo",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59204,"MACHAIN CHAVARIN, Hector Ivan",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MACHAIN CHAVARIN, Hector Ivan",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59205,"CONEJO CHAVEZ, Virginio",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"CONEJO CHAVEZ, Virginio",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59206,"GARCIA ROJAS, Conrrado",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"GARCIA ROJAS, Conrrado",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59207,"DOMINGUEZ AGRAZ, Maclovio",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"DOMINGUEZ AGRAZ, Maclovio",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59208,"MEZA ESPINOSA, Carlos Vidal",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MEZA ESPINOSA, Carlos Vidal",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59209,"PARRA MARMOLEJO, Salvador Ulises",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"PARRA MARMOLEJO, Salvador Ulises",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59210,"ISIORDIA MARQUEZ, Jorge Luis",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"ISIORDIA MARQUEZ, Jorge Luis",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59211,"LARIOS GARCIA, Martin",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"LARIOS GARCIA, Martin",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59212,"MARMOLEJO CARMONA, Edgar Eduardo",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"MARMOLEJO CARMONA, Edgar Eduardo",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-09,2026-12-08,59213,"RIVERA NAVARRO, Nicolas",Individual,ILLICIT-DRUGS-EO14059;SDGT,added,,,"RIVERA NAVARRO, Nicolas",SDN,ofac_delta,2026-12-09_1119_delta.xml
+2026-12-10,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,feature,09 Mar 1996,23 Feb 1989,SDN,ofac_delta,2026-12-10_1120_delta.xml
+2026-12-10,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,identity_document,National ID No. A00044599,National ID No. CF89095102DDAE,SDN,ofac_delta,2026-12-10_1120_delta.xml
+2026-12-10,2026-12-09,59360,"AL-AWLAKI, Sa'ad bin Atef",Individual,SDGT,added,,,"AL-AWLAKI, Sa'ad bin Atef",SDN,ofac_delta,2026-12-10_1120_delta.xml
+2026-12-10,2026-12-09,59361,"AL-QOSI, Ibrahim Ahmed Mahmoud",Individual,SDGT,added,,,"AL-QOSI, Ibrahim Ahmed Mahmoud",SDN,ofac_delta,2026-12-10_1120_delta.xml

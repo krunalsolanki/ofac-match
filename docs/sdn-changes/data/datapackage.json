@@ -1,0 +1,700 @@
+{
+  "name": "ofac-sdn-change-history",
+  "title": "OFAC SDN List Change History",
+  "version": "1.0.0",
+  "description": "A dated record of changes to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list: official changes dated to the day from September 2022, monthly copies from June 2002, and a daily automatic record from December 2026.",
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "Creative Commons Attribution 4.0"
+    }
+  ],
+  "contributors": [
+    {
+      "title": "Krunal Solanki",
+      "role": "author"
+    }
+  ],
+  "homepage": "https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data",
+  "keywords": [
+    "OFAC",
+    "SDN list",
+    "Specially Designated Nationals",
+    "sanctions",
+    "change history",
+    "panel data"
+  ],
+  "resources": [
+    {
+      "name": "changes",
+      "path": "changes.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Daily automatic record from December 2026: one row per change between two copies of the list",
+      "schema": {
+        "fields": [
+          {
+            "name": "list_date",
+            "type": "date",
+            "description": "Date (US Eastern) of the OFAC publication that made the change"
+          },
+          {
+            "name": "previous_list_date",
+            "type": "date",
+            "description": "Date of the publication before it"
+          },
+          {
+            "name": "entry_id",
+            "type": "integer",
+            "description": "OFAC entry number (ent_num), stable across versions of the list"
+          },
+          {
+            "name": "entry_name",
+            "type": "string",
+            "description": "Primary name of the entry"
+          },
+          {
+            "name": "entry_type",
+            "type": "string",
+            "description": "Individual, Entity, Vessel or Aircraft"
+          },
+          {
+            "name": "programs",
+            "type": "string",
+            "description": "Sanctions program tags, separated by ;"
+          },
+          {
+            "name": "change",
+            "type": "string",
+            "description": "added, removed or changed"
+          },
+          {
+            "name": "field",
+            "type": "string",
+            "description": "For changed rows: the part of the entry that changed (name, program, identifier, address, remarks, ...)"
+          },
+          {
+            "name": "old_value",
+            "type": "string",
+            "description": "Value before the change; empty for a value that was added"
+          },
+          {
+            "name": "new_value",
+            "type": "string",
+            "description": "Value after the change; empty for a value that was removed"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "lists",
+      "path": "lists.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Each copy of the list used by the daily record, with its size and SHA-256 hashes of OFAC's files",
+      "schema": {
+        "fields": [
+          {
+            "name": "list_date",
+            "type": "date",
+            "description": "Date of the latest OFAC publication included in the copy"
+          },
+          {
+            "name": "entries",
+            "type": "integer",
+            "description": "Entries on the SDN list"
+          },
+          {
+            "name": "aliases",
+            "type": "integer",
+            "description": "Aliases"
+          },
+          {
+            "name": "identifiers",
+            "type": "integer",
+            "description": "Identifiers in remarks"
+          },
+          {
+            "name": "sha256_sdn",
+            "type": "string",
+            "description": "SHA-256 of SDN.CSV as downloaded"
+          },
+          {
+            "name": "sha256_alt",
+            "type": "string",
+            "description": "SHA-256 of ALT.CSV"
+          },
+          {
+            "name": "sha256_add",
+            "type": "string",
+            "description": "SHA-256 of ADD.CSV"
+          },
+          {
+            "name": "sha256_comments",
+            "type": "string",
+            "description": "SHA-256 of SDN_COMMENTS.CSV; empty if not part of the copy"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "changes-ofac-delta",
+      "path": "history/changes-ofac-delta.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Official changes from OFAC's delta files, one per publication, from 22 September 2022",
+      "schema": {
+        "fields": [
+          {
+            "name": "list_date",
+            "type": "date",
+            "description": "Date (US Eastern) of the OFAC publication that made the change"
+          },
+          {
+            "name": "previous_list_date",
+            "type": "date",
+            "description": "Date of the publication before it"
+          },
+          {
+            "name": "entry_id",
+            "type": "integer",
+            "description": "OFAC entry number (ent_num), stable across versions of the list"
+          },
+          {
+            "name": "entry_name",
+            "type": "string",
+            "description": "Primary name of the entry"
+          },
+          {
+            "name": "entry_type",
+            "type": "string",
+            "description": "Individual, Entity, Vessel or Aircraft"
+          },
+          {
+            "name": "programs",
+            "type": "string",
+            "description": "Sanctions program tags, separated by ;"
+          },
+          {
+            "name": "change",
+            "type": "string",
+            "description": "added, removed or changed"
+          },
+          {
+            "name": "field",
+            "type": "string",
+            "description": "For changed rows: the part of the entry that changed (name, program, identifier, address, remarks, ...)"
+          },
+          {
+            "name": "old_value",
+            "type": "string",
+            "description": "Value before the change; empty for a value that was added"
+          },
+          {
+            "name": "new_value",
+            "type": "string",
+            "description": "Value after the change; empty for a value that was removed"
+          },
+          {
+            "name": "list",
+            "type": "string",
+            "description": "SDN or non-SDN; filter on SDN for the SDN list only"
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "description": "ofac_delta"
+          },
+          {
+            "name": "source_ref",
+            "type": "string",
+            "description": "Delta file the row comes from (see sources/ofac-delta-index.csv)"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "publications",
+      "path": "history/publications.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "One row per OFAC publication since 22 September 2022, with counts and the delta file",
+      "schema": {
+        "fields": [
+          {
+            "name": "publication_id",
+            "type": "integer",
+            "description": "OFAC Sanctions List Service publication id"
+          },
+          {
+            "name": "publication_date",
+            "type": "date",
+            "description": "Publication date given inside the delta file (US Eastern)"
+          },
+          {
+            "name": "service_published_at",
+            "type": "string",
+            "description": "Time the publication was loaded into OFAC's service; for publications before October 2023 this is the later loading time, not the original date"
+          },
+          {
+            "name": "publication_type",
+            "type": "string",
+            "description": "Publication type given by OFAC"
+          },
+          {
+            "name": "baseline",
+            "type": "string",
+            "description": "true for the first file, which holds the whole list on 22 September 2022 and is not counted as changes"
+          },
+          {
+            "name": "sdn_added",
+            "type": "integer",
+            "description": "SDN entries added"
+          },
+          {
+            "name": "sdn_removed",
+            "type": "integer",
+            "description": "SDN entries removed"
+          },
+          {
+            "name": "sdn_moved_on",
+            "type": "integer",
+            "description": "Entries moved onto the SDN list from another OFAC list (not counted in sdn_added)"
+          },
+          {
+            "name": "sdn_moved_off",
+            "type": "integer",
+            "description": "Entries moved off the SDN list to another OFAC list (not counted in sdn_removed)"
+          },
+          {
+            "name": "sdn_entries_changed",
+            "type": "integer",
+            "description": "SDN entries with at least one changed value"
+          },
+          {
+            "name": "sdn_values_changed",
+            "type": "integer",
+            "description": "Changed values on SDN entries"
+          },
+          {
+            "name": "non_sdn_added",
+            "type": "integer",
+            "description": "Entries added to OFAC's other lists"
+          },
+          {
+            "name": "non_sdn_removed",
+            "type": "integer",
+            "description": "Entries removed from OFAC's other lists"
+          },
+          {
+            "name": "non_sdn_entries_changed",
+            "type": "integer",
+            "description": "Entries on OFAC's other lists with a changed value"
+          },
+          {
+            "name": "file",
+            "type": "string",
+            "description": "Delta file name"
+          },
+          {
+            "name": "source_url",
+            "type": "string",
+            "description": "Address of the delta file"
+          },
+          {
+            "name": "sha256",
+            "type": "string",
+            "description": "SHA-256 of the delta file"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "listings",
+      "path": "history/listings.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "One row per period during which an entry was on the SDN list, with the earliest and latest possible start and end dates",
+      "schema": {
+        "fields": [
+          {
+            "name": "entry_id",
+            "type": "integer",
+            "description": "OFAC entry number"
+          },
+          {
+            "name": "entry_name",
+            "type": "string",
+            "description": "Latest known primary name"
+          },
+          {
+            "name": "entry_type",
+            "type": "string",
+            "description": "Latest known type"
+          },
+          {
+            "name": "programs",
+            "type": "string",
+            "description": "Latest known program tags, separated by ;"
+          },
+          {
+            "name": "countries",
+            "type": "string",
+            "description": "Every country that appeared in the entry's addresses in OFAC's delta files since September 2022, separated by ;; empty for entries removed before then or without an address"
+          },
+          {
+            "name": "listed_earliest",
+            "type": "date",
+            "description": "Earliest possible listing date (the day after the last copy without the entry); empty when the entry was already on the first numbered copy (December 2004)"
+          },
+          {
+            "name": "listed_latest",
+            "type": "date",
+            "description": "Latest possible listing date; equal to listed_earliest when the day is known"
+          },
+          {
+            "name": "listed_precision",
+            "type": "string",
+            "description": "day (official changes), month (between two monthly copies) or before (on the list before 29 December 2004)"
+          },
+          {
+            "name": "listed_source",
+            "type": "string",
+            "description": "ofac_delta or monthly_copies"
+          },
+          {
+            "name": "delisted_earliest",
+            "type": "date",
+            "description": "Earliest possible removal date; empty while listed"
+          },
+          {
+            "name": "delisted_latest",
+            "type": "date",
+            "description": "Latest possible removal date"
+          },
+          {
+            "name": "delisted_precision",
+            "type": "string",
+            "description": "day or month; empty while listed"
+          },
+          {
+            "name": "delisted_source",
+            "type": "string",
+            "description": "ofac_delta or monthly_copies"
+          },
+          {
+            "name": "still_listed",
+            "type": "string",
+            "description": "true if the entry is on the list in the latest publication"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "panel-monthly",
+      "path": "history/panel-monthly.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Entries listed at month end, and added and removed in the month, from January 2005, for all entries and by entry type and program",
+      "schema": {
+        "fields": [
+          {
+            "name": "month",
+            "type": "string",
+            "description": "Month (YYYY-MM)"
+          },
+          {
+            "name": "as_of",
+            "type": "date",
+            "description": "Date the count refers to: the date of the month's copy up to August 2022 (carried forward in months without a copy), then the month end, or the latest publication for the current month"
+          },
+          {
+            "name": "basis",
+            "type": "string",
+            "description": "monthly_copies, monthly_copies_and_official (September 2022), official_changes, or no_copy (no copy that month: counts carried forward)"
+          },
+          {
+            "name": "months_covered",
+            "type": "integer",
+            "description": "Months whose changes are counted in this row: more than 1 after months without a copy; 0 for no_copy rows"
+          },
+          {
+            "name": "group_by",
+            "type": "string",
+            "description": "all, entry_type or program"
+          },
+          {
+            "name": "group",
+            "type": "string",
+            "description": "The type or program; all for the total"
+          },
+          {
+            "name": "listed",
+            "type": "integer",
+            "description": "Entries listed at as_of"
+          },
+          {
+            "name": "added",
+            "type": "integer",
+            "description": "Entries added in the month"
+          },
+          {
+            "name": "removed",
+            "type": "integer",
+            "description": "Entries removed in the month"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "panel-daily",
+      "path": "history/panel-daily.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Entries listed, added and removed on each OFAC publication date from 22 September 2022, for all entries and by entry type, program and country",
+      "schema": {
+        "fields": [
+          {
+            "name": "date",
+            "type": "date",
+            "description": "OFAC publication date"
+          },
+          {
+            "name": "group_by",
+            "type": "string",
+            "description": "all, entry_type, program or country"
+          },
+          {
+            "name": "group",
+            "type": "string",
+            "description": "The type, program or country; all for the total; 'none given' for entries without an address country"
+          },
+          {
+            "name": "listed",
+            "type": "integer",
+            "description": "Entries listed after the publication"
+          },
+          {
+            "name": "added",
+            "type": "integer",
+            "description": "Entries added by the publication"
+          },
+          {
+            "name": "removed",
+            "type": "integer",
+            "description": "Entries removed by the publication"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "snapshots",
+      "path": "history/snapshots.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "The copy of the list used for each month from June 2002, with its source and size",
+      "schema": {
+        "fields": [
+          {
+            "name": "month",
+            "type": "string",
+            "description": "Month (YYYY-MM)"
+          },
+          {
+            "name": "copy_date",
+            "type": "string",
+            "description": "Date of the copy (YYYYMMDD)"
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "description": "wayback or github"
+          },
+          {
+            "name": "format",
+            "type": "string",
+            "description": "OFAC file used: csv, del, del_zip, xml or txt"
+          },
+          {
+            "name": "source_ref",
+            "type": "string",
+            "description": "Address of the copy, or the GitHub commit"
+          },
+          {
+            "name": "sha256",
+            "type": "string",
+            "description": "SHA-256 of the file as downloaded"
+          },
+          {
+            "name": "entries",
+            "type": "integer",
+            "description": "Entries found in the copy"
+          },
+          {
+            "name": "numbered_entries",
+            "type": "integer",
+            "description": "Entries with an OFAC entry number"
+          },
+          {
+            "name": "unmatched_entries",
+            "type": "integer",
+            "description": "txt copies: paragraphs not matched to an entry number"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "snapshot-changes",
+      "path": "history/snapshot_changes.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Entries added or removed between monthly copies, from January 2005",
+      "schema": {
+        "fields": [
+          {
+            "name": "month",
+            "type": "string",
+            "description": "First monthly copy in the new state"
+          },
+          {
+            "name": "previous_month",
+            "type": "string",
+            "description": "Last monthly copy in the old state"
+          },
+          {
+            "name": "copy_date",
+            "type": "string",
+            "description": "Date of the copy for month (YYYYMMDD)"
+          },
+          {
+            "name": "previous_copy_date",
+            "type": "string",
+            "description": "Date of the copy for previous_month"
+          },
+          {
+            "name": "entry_id",
+            "type": "integer",
+            "description": "OFAC entry number"
+          },
+          {
+            "name": "entry_name",
+            "type": "string",
+            "description": "Primary name"
+          },
+          {
+            "name": "entry_type",
+            "type": "string",
+            "description": "Type"
+          },
+          {
+            "name": "programs",
+            "type": "string",
+            "description": "Program tags"
+          },
+          {
+            "name": "change",
+            "type": "string",
+            "description": "added or removed"
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "description": "github_snapshot or wayback_snapshot"
+          },
+          {
+            "name": "source_ref",
+            "type": "string",
+            "description": "The two numbered copies compared"
+          },
+          {
+            "name": "numbered_from_month",
+            "type": "string",
+            "description": "Numbered copy before the change"
+          },
+          {
+            "name": "numbered_to_month",
+            "type": "string",
+            "description": "Numbered copy after the change"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "source-ofac-delta-index",
+      "path": "history/sources/ofac-delta-index.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Every OFAC delta file used, with its address and SHA-256"
+    },
+    {
+      "name": "source-monthly-copies",
+      "path": "history/sources/monthly-copies.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "The archived copy chosen for each month, with its hash"
+    },
+    {
+      "name": "source-monthly-copies-rejected",
+      "path": "history/sources/monthly-copies-rejected.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Archived copies that were cut short or unreadable and not used"
+    },
+    {
+      "name": "source-ofac-yearly-change-files",
+      "path": "history/sources/ofac-yearly-change-files.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "OFAC's yearly change files 1994-2023, for the next version"
+    },
+    {
+      "name": "source-recent-actions-check",
+      "path": "history/sources/recent-actions-check.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "description": "Check of sample additions against OFAC's Recent Actions notices"
+    }
+  ]
+}

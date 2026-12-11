@@ -12,7 +12,10 @@ python check_deltas.py RAW/delta RAW/out/changes-ofac-delta.csv RAW/markschaver.
 python wayback_index.py RAW/wayback/cdx.csv
 python fetch_monthly.py RAW/wayback/cdx.csv RAW/markschaver.git RAW/monthly
 python monthly_series.py RAW/monthly RAW/out
+python derived_tables.py ../../docs/sdn-changes/data/history RAW/delta
 ```
+
+`derived_tables.py` reads the files that the steps before it produced, once they are copied into `docs/sdn-changes/data/history` (and `RAW/delta/index.csv` into its `sources/ofac-delta-index.csv`).
 
 | Script | What it does |
 |---|---|
@@ -22,5 +25,8 @@ python monthly_series.py RAW/monthly RAW/out
 | `wayback_index.py` | Lists the Internet Archive copies of OFAC's list files |
 | `fetch_monthly.py` | Picks one complete copy per month and downloads it |
 | `monthly_series.py` | Builds `snapshots.csv` and `snapshot_changes.csv` |
+| `derived_tables.py` | Builds `listings.csv`, `panel-monthly.csv`, `panel-daily.csv` and `publications.csv` |
+
+A versioned release of the whole dataset (the zip published on Zenodo, with Parquet copies and checksums) is built by [`../dataset/build_release.py`](../dataset/build_release.py): `python build_release.py 1.0.0 OUT_DIR`. It needs `pyarrow` for the Parquet copies.
 
 The Internet Archive is slow and sometimes returns a copy cut short; `fetch_monthly.py` retries, checks each copy, and skips files it already has, so it can be run again until it finishes.

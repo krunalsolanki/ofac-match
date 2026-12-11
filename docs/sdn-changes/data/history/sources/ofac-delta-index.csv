@@ -536,3 +536,8 @@ publication_id,date_published,file,source_url,sha256,bytes
 1110,2026-11-19T09:31:54.161672,2026-11-19_1110_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1110,6feb82fb5127e00d01f193ff34a5ca3578e32ee7eb1a55cc5eab070bfb7d43c0,126686
 1112,2026-11-20T15:32:24.33322,2026-11-20_1112_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1112,2ff62a5cc3476cf4137c4c1f619a538597ab20c26a1a9c27548cd97d98909531,25804
 1113,2026-11-23T12:32:46.982058,2026-11-23_1113_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1113,28b090e6360f76efc04bf866c6b99a787e2e55dfa0e4f681ec9d06da6a9e8c2b,161134
+1115,2026-12-02T09:33:12.872989,2026-12-02_1115_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1115,af3bbeaa3e75c168ab2c426081b66bf91cc5428b6c13d98a78a72720362d3fc9,6613
+1116,2026-12-07T10:02:01.399624,2026-12-07_1116_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1116,4672c950acd7eb259a8b194f9430dbb3d39648353c51d90a01b62754175cdb95,320828
+1118,2026-12-08T09:01:50.442765,2026-12-08_1118_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1118,7ac90a10df8955e85017efe6213dc4f9398832a50bb224bb85e8635a0fc9565b,183275
+1119,2026-12-09T10:04:57.769326,2026-12-09_1119_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1119,73d5df8ec64ee6422b299006b362bd3a2effb70d3a7279916afe60d81b4cdfac,183674
+1120,2026-12-10T10:01:51.207152,2026-12-10_1120_delta.xml,https://sanctionslistservice.ofac.treas.gov/changes/1120,87cb9528b5dd2f9300944a1c6842f6ae70dee33ec1b003d35875bff151e46473,17635
