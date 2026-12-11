@@ -1251,88 +1251,88 @@ list_date,previous_list_date,entry_id,entry_name,entry_type,programs,change,fiel
 2026-12-01,2026-11-02,58991,TEJARAT GOSTAR ATLAS PARSIAN KISH COMPANY,Entity,IRAN-EO13902,changed,remarks,"Additional Sanctions Information - Subject to Secondary Sanctions; Organization Established Date 24 Feb 2015; National ID No. 14004757110 (Iran); Linked To: RAZAVI, Sayyed Ruhollah.","Additional Sanctions Information - Subject to Secondary Sanctions; Secondary sanctions risk: See Section 2 of E.O. 13902; Organization Established Date 24 Feb 2015; National ID No. 14004757110 (Iran); Linked To: RAZAVI, Sayyed Ruhollah."
 2026-12-01,2026-11-02,58992,FARZANEGAN ENERGY PARS COMPANY,Entity,IRAN-EO13902,changed,remarks,"Additional Sanctions Information - Subject to Secondary Sanctions; Organization Established Date 26 Oct 2015; National ID No. 14005314445 (Iran); Linked To: RAZAVI, Sayyed Ruhollah.","Additional Sanctions Information - Subject to Secondary Sanctions; Secondary sanctions risk: See Section 2 of E.O. 13902; Organization Established Date 26 Oct 2015; National ID No. 14005314445 (Iran); Linked To: RAZAVI, Sayyed Ruhollah."
 2026-12-02,2026-12-01,59177,"BUTT, Omer Farooq",Individual,IRAN-EO13902,added,,,"BUTT, Omer Farooq"
-2026-12-07,2026-12-06,7283,AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.,Entity,SDNT,removed,,AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.,
-2026-12-07,2026-12-06,7284,AGROPECUARIA MIRALINDO S.A.,Entity,SDNT,removed,,AGROPECUARIA MIRALINDO S.A.,
-2026-12-07,2026-12-06,7286,GANADERIA EL VERGEL LTDA.,Entity,SDNT,removed,,GANADERIA EL VERGEL LTDA.,
-2026-12-07,2026-12-06,7287,GANADERIAS BILBAO LTDA.,Entity,SDNT,removed,,GANADERIAS BILBAO LTDA.,
-2026-12-07,2026-12-06,7288,INMOBILIARIA EL ESCORIAL LTDA.,Entity,SDNT,removed,,INMOBILIARIA EL ESCORIAL LTDA.,
-2026-12-07,2026-12-06,7289,INMOBILIARIA LINARES LTDA.,Entity,SDNT,removed,,INMOBILIARIA LINARES LTDA.,
-2026-12-07,2026-12-06,7290,INMOBILIARIA PASADENA LTDA.,Entity,SDNT,removed,,INMOBILIARIA PASADENA LTDA.,
-2026-12-07,2026-12-06,7291,INVERSIONES LA QUINTA Y CIA. LTDA.,Entity,SDNT,removed,,INVERSIONES LA QUINTA Y CIA. LTDA.,
-2026-12-07,2026-12-06,7292,LADRILLERA LA CANDELARIA LTDA.,Entity,SDNT,removed,,LADRILLERA LA CANDELARIA LTDA.,
-2026-12-07,2026-12-06,7293,MONTOYA LUNA E HIJOS Y CIA. S.C.S.,Entity,SDNT,removed,,MONTOYA LUNA E HIJOS Y CIA. S.C.S.,
-2026-12-07,2026-12-06,7294,ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.,Entity,SDNT,removed,,ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.,
-2026-12-07,2026-12-06,7295,VISCAYA LTDA.,Entity,SDNT,removed,,VISCAYA LTDA.,
-2026-12-07,2026-12-06,7302,"GOMEZ APONTE, Laura Victoria",Individual,SDNT,removed,,"GOMEZ APONTE, Laura Victoria",
-2026-12-07,2026-12-06,7308,"HURTADO ROMERO, Jairo Jose",Individual,SDNT,removed,,"HURTADO ROMERO, Jairo Jose",
-2026-12-07,2026-12-06,7316,"RUIZ CASTANO, Maria Helena",Individual,SDNT,removed,,"RUIZ CASTANO, Maria Helena",
-2026-12-07,2026-12-06,7576,BANANERA AGRICOLA S.A.,Entity,SDNT,removed,,BANANERA AGRICOLA S.A.,
-2026-12-07,2026-12-06,7580,COMPANIA DE FOMENTO MERCANTIL S.A.,Entity,SDNT,removed,,COMPANIA DE FOMENTO MERCANTIL S.A.,
-2026-12-07,2026-12-06,7581,CONSTRUCCIONES PROGRESO DEL PUERTO S.A.,Entity,SDNT,removed,,CONSTRUCCIONES PROGRESO DEL PUERTO S.A.,
-2026-12-07,2026-12-06,7583,CREDISA S.A.,Entity,SDNT,removed,,CREDISA S.A.,
-2026-12-07,2026-12-06,7584,CRIADERO LA LUISA E.U.,Entity,SDNT,removed,,CRIADERO LA LUISA E.U.,
-2026-12-07,2026-12-06,7585,DRAGADOS Y MUELLES GAVIOTA LTDA.,Entity,SDNT,removed,,DRAGADOS Y MUELLES GAVIOTA LTDA.,
-2026-12-07,2026-12-06,7593,MIRA E.U.,Entity,SDNT,removed,,MIRA E.U.,
-2026-12-07,2026-12-06,7595,OCCIDENTAL DE PAPELES LTDA.,Entity,SDNT,removed,,OCCIDENTAL DE PAPELES LTDA.,
-2026-12-07,2026-12-06,7600,UNIDAS S.A.,Entity,SDNT,removed,,UNIDAS S.A.,
-2026-12-07,2026-12-06,7631,TODOBOLSAS Y COLSOBRES,Entity,SDNT,removed,,TODOBOLSAS Y COLSOBRES,
-2026-12-07,2026-12-06,7665,"BRDJANIN, Radoslav",Individual,BALKANS,removed,,"BRDJANIN, Radoslav",
-2026-12-07,2026-12-06,7688,"HADZIHASANOVIC, Enver",Individual,BALKANS,removed,,"HADZIHASANOVIC, Enver",
-2026-12-07,2026-12-06,7745,"MORINA, Xhavit",Individual,BALKANS,removed,,"MORINA, Xhavit",
-2026-12-07,2026-12-06,7753,"NALETILIC, Mladen",Individual,BALKANS,removed,,"NALETILIC, Mladen",
-2026-12-07,2026-12-06,7766,"PAVKOVIC, Nebojsa",Individual,BALKANS,removed,,"PAVKOVIC, Nebojsa",
-2026-12-07,2026-12-06,7814,"ZARIC, Simo",Individual,BALKANS,removed,,"ZARIC, Simo",
-2026-12-07,2026-12-06,7819,"DIAS DE MENDONCA, Leonardo",Individual,SDNTK,removed,,"DIAS DE MENDONCA, Leonardo",
-2026-12-07,2026-12-06,8118,"KUJUNDZIC, Predrag",Individual,BALKANS,removed,,"KUJUNDZIC, Predrag",
-2026-12-07,2026-12-06,9993,"CANO ALZATE, Yolanda Sofia",Individual,SDNT,removed,,"CANO ALZATE, Yolanda Sofia",
-2026-12-07,2026-12-06,10001,INVERSIONES MACARNIC PATINO Y CIA S.C.S.,Entity,SDNT,removed,,INVERSIONES MACARNIC PATINO Y CIA S.C.S.,
-2026-12-07,2026-12-06,10003,GOMEZ MARIN LTDA.,Entity,SDNT,removed,,GOMEZ MARIN LTDA.,
-2026-12-07,2026-12-06,10004,GAVIOTAS LTDA.,Entity,SDNT,removed,,GAVIOTAS LTDA.,
-2026-12-07,2026-12-06,10369,AZZA AIR TRANSPORT COMPANY LTD.,Entity,DARFUR,removed,,AZZA AIR TRANSPORT COMPANY LTD.,
-2026-12-07,2026-12-06,10899,"BELTRAN LEYVA, Marcos Arturo",Individual,SDNTK,removed,,"BELTRAN LEYVA, Marcos Arturo",
-2026-12-07,2026-12-06,11530,"CARDENAS GUILLEN, Ezequiel",Individual,SDNTK,removed,,"CARDENAS GUILLEN, Ezequiel",
-2026-12-07,2026-12-06,11700,"CONTRERAS NOVOA, Hector",Individual,SDNTK,removed,,"CONTRERAS NOVOA, Hector",
-2026-12-07,2026-12-06,11726,"BELTRAN LEYVA, Hector",Individual,SDNTK,removed,,"BELTRAN LEYVA, Hector",
-2026-12-07,2026-12-06,11833,"GUERRERO CASTILLO, Pedro Oliveiro",Individual,SDNTK,removed,,"GUERRERO CASTILLO, Pedro Oliveiro",
-2026-12-07,2026-12-06,11868,EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA,Entity,SDNTK,removed,,EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA,
-2026-12-07,2026-12-06,11920,"PENA MENDOZA, Sergio",Individual,SDNTK,removed,,"PENA MENDOZA, Sergio",
-2026-12-07,2026-12-06,11926,"CASTREJON PENA, Victor Nazario",Individual,SDNTK,removed,,"CASTREJON PENA, Victor Nazario",
-2026-12-07,2026-12-06,11948,"REYES ENRIQUEZ, Luis",Individual,SDNTK,removed,,"REYES ENRIQUEZ, Luis",
-2026-12-07,2026-12-06,12309,"ALVAREZ ZEPEDA, Alfredo",Individual,SDNTK,removed,,"ALVAREZ ZEPEDA, Alfredo",
-2026-12-07,2026-12-06,12416,"MOLANO TORRES, Deysi Yamile",Individual,SDNTK,removed,,"MOLANO TORRES, Deysi Yamile",
-2026-12-07,2026-12-06,12423,"DORIA CASTILLO, Danit Dario",Individual,SDNTK,removed,,"DORIA CASTILLO, Danit Dario",
-2026-12-07,2026-12-06,12440,INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL,Entity,SDNTK,removed,,INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL,
-2026-12-07,2026-12-06,12487,"RODRIGUEZ OLIVERA, Miguel",Individual,SDNTK,removed,,"RODRIGUEZ OLIVERA, Miguel",
-2026-12-07,2026-12-06,12751,"TORRES FELIX, Manuel",Individual,SDNTK,removed,,"TORRES FELIX, Manuel",
-2026-12-07,2026-12-06,13367,"ABD EL-RAHMAN, Suhayl Salim",Individual,SOMALIA,removed,,"ABD EL-RAHMAN, Suhayl Salim",
-2026-12-07,2026-12-06,25355,KHURAN,Vessel,IRAN;NPWMD;IFSR,removed,,KHURAN,
-2026-12-07,2026-12-06,29670,"OQUIST KELLEY, Paul Herbert",Individual,NICARAGUA,removed,,"OQUIST KELLEY, Paul Herbert",
-2026-12-07,2026-12-06,50101,DIVINE POWER,Vessel,SDGT,removed,,DIVINE POWER,
-2026-12-07,2026-12-06,53889,GLOBAL STAR,Vessel,IRAN-EO13902,removed,,GLOBAL STAR,
-2026-12-07,2026-12-06,54799,URANUS,Vessel,IRAN-EO13902,removed,,URANUS,
-2026-12-07,2026-12-06,56549,KURDOS,Vessel,IRAN-EO13902,removed,,KURDOS,
-2026-12-07,2026-12-06,56644,DIANA,Vessel,IRAN-EO13902,removed,,DIANA,
-2026-12-07,2026-12-06,56839,AL DIAB II,Vessel,IRAN-EO13902,removed,,AL DIAB II,
-2026-12-07,2026-12-06,57016,FELICITA,Vessel,IRAN-EO13902,removed,,FELICITA,
-2026-12-07,2026-12-06,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,address,"Carrera 4 No. 12-20 of. 206, Cartago, Valle, Colombia | c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia | c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia | c/o VISCAYA LTDA., Cartago, Valle, Colombia","Cartago, Valle, Colombia"
-2026-12-07,2026-12-06,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,remarks,DOB 17 Oct 1982; NIT # 681946748-1 (Colombia).,DOB 17 Oct 1982; nationality Colombia; Gender Female; NIT # 681946748-1 (Colombia).
-2026-12-07,2026-12-06,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,identifier,Passport 31398070 (Colombia),
-2026-12-07,2026-12-06,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"Carrera 4 No. 12-20 of. 206, Cartago, Valle, Colombia | c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia | c/o GANADERIA EL VERGEL LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA EL ESCORIAL LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA LINARES LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia | c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia | c/o VISCAYA LTDA., Cartago, Valle, Colombia","Cartago, Valle, Colombia"
-2026-12-07,2026-12-06,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,remarks,DOB 29 Feb 1956; Cedula No. 31398070 (Colombia); Passport 31398070 (Colombia).,DOB 29 Feb 1956; nationality Colombia; Gender Female; Cedula No. 31398070 (Colombia).
-2026-12-07,2026-12-06,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,identifier,Passport 94307307 (Colombia),
-2026-12-07,2026-12-06,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,identifier,Passport 16836750 (Colombia),
-2026-12-07,2026-12-06,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,address,"Diagonal 27 No. 27-104, Cali, Colombia | Calle 7 No. 45-25, Cali, Colombia | c/o LADRILLERA LA CANDELARIA LTDA., Cali, Colombia","Cali, Colombia"
-2026-12-07,2026-12-06,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,remarks,"DOB 17 Apr 1970; alt. DOB 15 Apr 1972; POB Trujillo, Valle, Colombia; Cedula No. 94307307 (Colombia); alt. Cedula No. 16836750 (Colombia); Passport AC814028 (Colombia); alt. Passport 94307307 (Colombia); alt. Passport 16836750 (Colombia).","DOB 17 Apr 1970; alt. DOB 15 Apr 1972; POB Trujillo, Valle, Colombia; nationality Colombia; Gender Male; Cedula No. 94307307 (Colombia); alt. Cedula No. 16836750 (Colombia); Passport AC814028 (Colombia)."
-2026-12-07,2026-12-06,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,identifier,Passport 16357049 (Colombia),
-2026-12-07,2026-12-06,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,address,"Carrera 85B No. 13A-136, Cali, Colombia | c/o MONTOYA LUNA E HIJOS Y CIA. S.C.S., Cali, Colombia","Cali, Colombia"
-2026-12-07,2026-12-06,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,remarks,"DOB 03 Sep 1962; POB Riofrio, Valle, Colombia; Cedula No. 16357049 (Colombia); Passport 16357049 (Colombia).","DOB 03 Sep 1962; POB Riofrio, Valle, Colombia; nationality Colombia; Gender Male; Cedula No. 16357049 (Colombia)."
-2026-12-07,2026-12-06,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,identifier,Passport AH345442 (Colombia),
-2026-12-07,2026-12-06,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,identifier,Passport AF002565 (Colombia),
-2026-12-07,2026-12-06,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,address,"c/o GAVIOTAS LTDA., Cartago, Valle, Colombia | Calle 17A No. 8N-15, Cartago, Valle, Colombia","Cartago, Valle, Colombia"
-2026-12-07,2026-12-06,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,remarks,"DOB 26 Jan 1970; POB Aguila, Valle; Cedula No. 16223940 (Colombia); Passport AH345442 (Colombia); alt. Passport AF002565 (Colombia).","DOB 26 Jan 1970; POB Aguila, Valle; nationality Colombia; Gender Male; Cedula No. 16223940 (Colombia)."
-2026-12-07,2026-12-06,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,identifier,Passport 4451571 (Colombia),
-2026-12-07,2026-12-06,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,address,"c/o GAVIOTAS LTDA., Colombia | Calle 1B No. 1-26, Barrio El Prado, Cartago, Valle, Colombia | Carrera 5 No. 1-82, Obando, Valle, Colombia","Cartago, Valle, Colombia | Obando, Valle, Colombia"
-2026-12-07,2026-12-06,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,remarks,DOB 01 Nov 1953; Cedula No. 4451571 (Colombia); Passport 4451571 (Colombia).,DOB 01 Nov 1953; nationality Colombia; Gender Male; Cedula No. 4451571 (Colombia).
+2026-12-07,2026-12-02,7283,AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.,Entity,SDNT,removed,,AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA.,
+2026-12-07,2026-12-02,7284,AGROPECUARIA MIRALINDO S.A.,Entity,SDNT,removed,,AGROPECUARIA MIRALINDO S.A.,
+2026-12-07,2026-12-02,7286,GANADERIA EL VERGEL LTDA.,Entity,SDNT,removed,,GANADERIA EL VERGEL LTDA.,
+2026-12-07,2026-12-02,7287,GANADERIAS BILBAO LTDA.,Entity,SDNT,removed,,GANADERIAS BILBAO LTDA.,
+2026-12-07,2026-12-02,7288,INMOBILIARIA EL ESCORIAL LTDA.,Entity,SDNT,removed,,INMOBILIARIA EL ESCORIAL LTDA.,
+2026-12-07,2026-12-02,7289,INMOBILIARIA LINARES LTDA.,Entity,SDNT,removed,,INMOBILIARIA LINARES LTDA.,
+2026-12-07,2026-12-02,7290,INMOBILIARIA PASADENA LTDA.,Entity,SDNT,removed,,INMOBILIARIA PASADENA LTDA.,
+2026-12-07,2026-12-02,7291,INVERSIONES LA QUINTA Y CIA. LTDA.,Entity,SDNT,removed,,INVERSIONES LA QUINTA Y CIA. LTDA.,
+2026-12-07,2026-12-02,7292,LADRILLERA LA CANDELARIA LTDA.,Entity,SDNT,removed,,LADRILLERA LA CANDELARIA LTDA.,
+2026-12-07,2026-12-02,7293,MONTOYA LUNA E HIJOS Y CIA. S.C.S.,Entity,SDNT,removed,,MONTOYA LUNA E HIJOS Y CIA. S.C.S.,
+2026-12-07,2026-12-02,7294,ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.,Entity,SDNT,removed,,ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA S.C.S.,
+2026-12-07,2026-12-02,7295,VISCAYA LTDA.,Entity,SDNT,removed,,VISCAYA LTDA.,
+2026-12-07,2026-12-02,7302,"GOMEZ APONTE, Laura Victoria",Individual,SDNT,removed,,"GOMEZ APONTE, Laura Victoria",
+2026-12-07,2026-12-02,7308,"HURTADO ROMERO, Jairo Jose",Individual,SDNT,removed,,"HURTADO ROMERO, Jairo Jose",
+2026-12-07,2026-12-02,7316,"RUIZ CASTANO, Maria Helena",Individual,SDNT,removed,,"RUIZ CASTANO, Maria Helena",
+2026-12-07,2026-12-02,7576,BANANERA AGRICOLA S.A.,Entity,SDNT,removed,,BANANERA AGRICOLA S.A.,
+2026-12-07,2026-12-02,7580,COMPANIA DE FOMENTO MERCANTIL S.A.,Entity,SDNT,removed,,COMPANIA DE FOMENTO MERCANTIL S.A.,
+2026-12-07,2026-12-02,7581,CONSTRUCCIONES PROGRESO DEL PUERTO S.A.,Entity,SDNT,removed,,CONSTRUCCIONES PROGRESO DEL PUERTO S.A.,
+2026-12-07,2026-12-02,7583,CREDISA S.A.,Entity,SDNT,removed,,CREDISA S.A.,
+2026-12-07,2026-12-02,7584,CRIADERO LA LUISA E.U.,Entity,SDNT,removed,,CRIADERO LA LUISA E.U.,
+2026-12-07,2026-12-02,7585,DRAGADOS Y MUELLES GAVIOTA LTDA.,Entity,SDNT,removed,,DRAGADOS Y MUELLES GAVIOTA LTDA.,
+2026-12-07,2026-12-02,7593,MIRA E.U.,Entity,SDNT,removed,,MIRA E.U.,
+2026-12-07,2026-12-02,7595,OCCIDENTAL DE PAPELES LTDA.,Entity,SDNT,removed,,OCCIDENTAL DE PAPELES LTDA.,
+2026-12-07,2026-12-02,7600,UNIDAS S.A.,Entity,SDNT,removed,,UNIDAS S.A.,
+2026-12-07,2026-12-02,7631,TODOBOLSAS Y COLSOBRES,Entity,SDNT,removed,,TODOBOLSAS Y COLSOBRES,
+2026-12-07,2026-12-02,7665,"BRDJANIN, Radoslav",Individual,BALKANS,removed,,"BRDJANIN, Radoslav",
+2026-12-07,2026-12-02,7688,"HADZIHASANOVIC, Enver",Individual,BALKANS,removed,,"HADZIHASANOVIC, Enver",
+2026-12-07,2026-12-02,7745,"MORINA, Xhavit",Individual,BALKANS,removed,,"MORINA, Xhavit",
+2026-12-07,2026-12-02,7753,"NALETILIC, Mladen",Individual,BALKANS,removed,,"NALETILIC, Mladen",
+2026-12-07,2026-12-02,7766,"PAVKOVIC, Nebojsa",Individual,BALKANS,removed,,"PAVKOVIC, Nebojsa",
+2026-12-07,2026-12-02,7814,"ZARIC, Simo",Individual,BALKANS,removed,,"ZARIC, Simo",
+2026-12-07,2026-12-02,7819,"DIAS DE MENDONCA, Leonardo",Individual,SDNTK,removed,,"DIAS DE MENDONCA, Leonardo",
+2026-12-07,2026-12-02,8118,"KUJUNDZIC, Predrag",Individual,BALKANS,removed,,"KUJUNDZIC, Predrag",
+2026-12-07,2026-12-02,9993,"CANO ALZATE, Yolanda Sofia",Individual,SDNT,removed,,"CANO ALZATE, Yolanda Sofia",
+2026-12-07,2026-12-02,10001,INVERSIONES MACARNIC PATINO Y CIA S.C.S.,Entity,SDNT,removed,,INVERSIONES MACARNIC PATINO Y CIA S.C.S.,
+2026-12-07,2026-12-02,10003,GOMEZ MARIN LTDA.,Entity,SDNT,removed,,GOMEZ MARIN LTDA.,
+2026-12-07,2026-12-02,10004,GAVIOTAS LTDA.,Entity,SDNT,removed,,GAVIOTAS LTDA.,
+2026-12-07,2026-12-02,10369,AZZA AIR TRANSPORT COMPANY LTD.,Entity,DARFUR,removed,,AZZA AIR TRANSPORT COMPANY LTD.,
+2026-12-07,2026-12-02,10899,"BELTRAN LEYVA, Marcos Arturo",Individual,SDNTK,removed,,"BELTRAN LEYVA, Marcos Arturo",
+2026-12-07,2026-12-02,11530,"CARDENAS GUILLEN, Ezequiel",Individual,SDNTK,removed,,"CARDENAS GUILLEN, Ezequiel",
+2026-12-07,2026-12-02,11700,"CONTRERAS NOVOA, Hector",Individual,SDNTK,removed,,"CONTRERAS NOVOA, Hector",
+2026-12-07,2026-12-02,11726,"BELTRAN LEYVA, Hector",Individual,SDNTK,removed,,"BELTRAN LEYVA, Hector",
+2026-12-07,2026-12-02,11833,"GUERRERO CASTILLO, Pedro Oliveiro",Individual,SDNTK,removed,,"GUERRERO CASTILLO, Pedro Oliveiro",
+2026-12-07,2026-12-02,11868,EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA,Entity,SDNTK,removed,,EJERCITO REVOLUCIONARIO POPULAR ANTITERRORISTA DE COLOMBIA,
+2026-12-07,2026-12-02,11920,"PENA MENDOZA, Sergio",Individual,SDNTK,removed,,"PENA MENDOZA, Sergio",
+2026-12-07,2026-12-02,11926,"CASTREJON PENA, Victor Nazario",Individual,SDNTK,removed,,"CASTREJON PENA, Victor Nazario",
+2026-12-07,2026-12-02,11948,"REYES ENRIQUEZ, Luis",Individual,SDNTK,removed,,"REYES ENRIQUEZ, Luis",
+2026-12-07,2026-12-02,12309,"ALVAREZ ZEPEDA, Alfredo",Individual,SDNTK,removed,,"ALVAREZ ZEPEDA, Alfredo",
+2026-12-07,2026-12-02,12416,"MOLANO TORRES, Deysi Yamile",Individual,SDNTK,removed,,"MOLANO TORRES, Deysi Yamile",
+2026-12-07,2026-12-02,12423,"DORIA CASTILLO, Danit Dario",Individual,SDNTK,removed,,"DORIA CASTILLO, Danit Dario",
+2026-12-07,2026-12-02,12440,INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL,Entity,SDNTK,removed,,INVERSIONES MINERAS H.D. EMPRESA UNIPERSONAL,
+2026-12-07,2026-12-02,12487,"RODRIGUEZ OLIVERA, Miguel",Individual,SDNTK,removed,,"RODRIGUEZ OLIVERA, Miguel",
+2026-12-07,2026-12-02,12751,"TORRES FELIX, Manuel",Individual,SDNTK,removed,,"TORRES FELIX, Manuel",
+2026-12-07,2026-12-02,13367,"ABD EL-RAHMAN, Suhayl Salim",Individual,SOMALIA,removed,,"ABD EL-RAHMAN, Suhayl Salim",
+2026-12-07,2026-12-02,25355,KHURAN,Vessel,IRAN;NPWMD;IFSR,removed,,KHURAN,
+2026-12-07,2026-12-02,29670,"OQUIST KELLEY, Paul Herbert",Individual,NICARAGUA,removed,,"OQUIST KELLEY, Paul Herbert",
+2026-12-07,2026-12-02,50101,DIVINE POWER,Vessel,SDGT,removed,,DIVINE POWER,
+2026-12-07,2026-12-02,53889,GLOBAL STAR,Vessel,IRAN-EO13902,removed,,GLOBAL STAR,
+2026-12-07,2026-12-02,54799,URANUS,Vessel,IRAN-EO13902,removed,,URANUS,
+2026-12-07,2026-12-02,56549,KURDOS,Vessel,IRAN-EO13902,removed,,KURDOS,
+2026-12-07,2026-12-02,56644,DIANA,Vessel,IRAN-EO13902,removed,,DIANA,
+2026-12-07,2026-12-02,56839,AL DIAB II,Vessel,IRAN-EO13902,removed,,AL DIAB II,
+2026-12-07,2026-12-02,57016,FELICITA,Vessel,IRAN-EO13902,removed,,FELICITA,
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,address,"Carrera 4 No. 12-20 of. 206, Cartago, Valle, Colombia | c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia | c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia | c/o VISCAYA LTDA., Cartago, Valle, Colombia","Cartago, Valle, Colombia"
+2026-12-07,2026-12-02,7303,"GOMEZ GOMEZ, Viviana",Individual,SDNT,changed,remarks,DOB 17 Oct 1982; NIT # 681946748-1 (Colombia).,DOB 17 Oct 1982; nationality Colombia; Gender Female; NIT # 681946748-1 (Colombia).
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,identifier,Passport 31398070 (Colombia),
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,address,"Carrera 4 No. 12-20 of. 206, Cartago, Valle, Colombia | c/o AGRICOLA DOIMA DEL NORTE DEL VALLE LTDA., Cartago, Valle, Colombia | c/o GANADERIA EL VERGEL LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA EL ESCORIAL LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA LINARES LTDA., Cartago, Valle, Colombia | c/o INMOBILIARIA PASADENA LTDA., Cartago, Valle, Colombia | c/o ORGANIZACION LUIS HERNANDO GOMEZ BUSTAMANTE Y CIA. S.C.S., Cartago, Valle, Colombia | c/o VISCAYA LTDA., Cartago, Valle, Colombia","Cartago, Valle, Colombia"
+2026-12-07,2026-12-02,7304,"GOMEZ JARAMILLO, Olga Cecilia",Individual,SDNT,changed,remarks,DOB 29 Feb 1956; Cedula No. 31398070 (Colombia); Passport 31398070 (Colombia).,DOB 29 Feb 1956; nationality Colombia; Gender Female; Cedula No. 31398070 (Colombia).
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,identifier,Passport 94307307 (Colombia),
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,identifier,Passport 16836750 (Colombia),
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,address,"Diagonal 27 No. 27-104, Cali, Colombia | Calle 7 No. 45-25, Cali, Colombia | c/o LADRILLERA LA CANDELARIA LTDA., Cali, Colombia","Cali, Colombia"
+2026-12-07,2026-12-02,7313,"MONTOYA SANCHEZ, Eugenio",Individual,SDNT,changed,remarks,"DOB 17 Apr 1970; alt. DOB 15 Apr 1972; POB Trujillo, Valle, Colombia; Cedula No. 94307307 (Colombia); alt. Cedula No. 16836750 (Colombia); Passport AC814028 (Colombia); alt. Passport 94307307 (Colombia); alt. Passport 16836750 (Colombia).","DOB 17 Apr 1970; alt. DOB 15 Apr 1972; POB Trujillo, Valle, Colombia; nationality Colombia; Gender Male; Cedula No. 94307307 (Colombia); alt. Cedula No. 16836750 (Colombia); Passport AC814028 (Colombia)."
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,identifier,Passport 16357049 (Colombia),
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,address,"Carrera 85B No. 13A-136, Cali, Colombia | c/o MONTOYA LUNA E HIJOS Y CIA. S.C.S., Cali, Colombia","Cali, Colombia"
+2026-12-07,2026-12-02,7314,"MONTOYA SANCHEZ, Juan Carlos",Individual,SDNT,changed,remarks,"DOB 03 Sep 1962; POB Riofrio, Valle, Colombia; Cedula No. 16357049 (Colombia); Passport 16357049 (Colombia).","DOB 03 Sep 1962; POB Riofrio, Valle, Colombia; nationality Colombia; Gender Male; Cedula No. 16357049 (Colombia)."
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,identifier,Passport AH345442 (Colombia),
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,identifier,Passport AF002565 (Colombia),
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,address,"c/o GAVIOTAS LTDA., Cartago, Valle, Colombia | Calle 17A No. 8N-15, Cartago, Valle, Colombia","Cartago, Valle, Colombia"
+2026-12-07,2026-12-02,9990,"GOMEZ BUSTAMANTE, Wilmer de Jesus",Individual,SDNT,changed,remarks,"DOB 26 Jan 1970; POB Aguila, Valle; Cedula No. 16223940 (Colombia); Passport AH345442 (Colombia); alt. Passport AF002565 (Colombia).","DOB 26 Jan 1970; POB Aguila, Valle; nationality Colombia; Gender Male; Cedula No. 16223940 (Colombia)."
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,identifier,Passport 4451571 (Colombia),
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,address,"c/o GAVIOTAS LTDA., Colombia | Calle 1B No. 1-26, Barrio El Prado, Cartago, Valle, Colombia | Carrera 5 No. 1-82, Obando, Valle, Colombia","Cartago, Valle, Colombia | Obando, Valle, Colombia"
+2026-12-07,2026-12-02,9996,"GOMEZ BUSTAMANTE, Luis Alfonso",Individual,SDNT,changed,remarks,DOB 01 Nov 1953; Cedula No. 4451571 (Colombia); Passport 4451571 (Colombia).,DOB 01 Nov 1953; nationality Colombia; Gender Male; Cedula No. 4451571 (Colombia).
 2026-12-08,2026-12-07,59310,SAPPHIRE MARITIME LTD,Entity,IRAN-EO13902,added,,,SAPPHIRE MARITIME LTD
 2026-12-08,2026-12-07,59311,"IVANOV, Mykhailo",Individual,IRAN-EO13902,added,,,"IVANOV, Mykhailo"
 2026-12-08,2026-12-07,59312,HAO FAN,Vessel,IRAN-EO13902,added,,,HAO FAN
@@ -1406,8 +1406,8 @@ list_date,previous_list_date,entry_id,entry_name,entry_type,programs,change,fiel
 2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,program,,SDGT
 2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,address,"Ameca, Jalisco, Mexico","Ameca, Jalisco, Mexico | Ahualulco de Mercado, Jalisco, Mexico"
 2026-12-09,2026-12-08,35939,"FLORES MENDOZA, Severo",Individual,SDGT;ILLICIT-DRUGS-EO14059,changed,remarks,"DOB 09 Nov 1976; POB Tequila, Jalisco, Mexico; nationality Mexico; Gender Male; C.U.R.P. FOMS761109HJCLNV04 (Mexico); a.k.a. 'REY MAGO'.","DOB 09 Nov 1976; POB Tequila, Jalisco, Mexico; nationality Mexico; Gender Male; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; C.U.R.P. FOMS761109HJCLNV04 (Mexico); a.k.a. 'Rey Mago'; Linked To: CARTEL DE JALISCO NUEVA GENERACION."
-2026-12-11,2026-12-09,59360,"AL-AWLAKI, Sa'ad bin Atef",Individual,SDGT,added,,,"AL-AWLAKI, Sa'ad bin Atef"
-2026-12-11,2026-12-09,59361,"AL-QOSI, Ibrahim Ahmed Mahmoud",Individual,SDGT,added,,,"AL-QOSI, Ibrahim Ahmed Mahmoud"
-2026-12-11,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,identifier,,National ID No. CF89095102DDAE (Uganda)
-2026-12-11,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,identifier,Passport A00044599 (Uganda),
-2026-12-11,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,remarks,"DOB 09 Mar 1996; nationality Uganda; Gender Female; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; Passport A00044599 (Uganda) expires 19 Mar 2029; Linked To: ISLAMIC STATE OF IRAQ AND THE LEVANT.","DOB 23 Feb 1989; nationality Uganda; Gender Female; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; National ID No. CF89095102DDAE (Uganda); Linked To: ISLAMIC STATE OF IRAQ AND THE LEVANT."
+2026-12-10,2026-12-09,59360,"AL-AWLAKI, Sa'ad bin Atef",Individual,SDGT,added,,,"AL-AWLAKI, Sa'ad bin Atef"
+2026-12-10,2026-12-09,59361,"AL-QOSI, Ibrahim Ahmed Mahmoud",Individual,SDGT,added,,,"AL-QOSI, Ibrahim Ahmed Mahmoud"
+2026-12-10,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,identifier,,National ID No. CF89095102DDAE (Uganda)
+2026-12-10,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,identifier,Passport A00044599 (Uganda),
+2026-12-10,2026-12-09,49967,"NABAGALA, Hamidah",Individual,SDGT,changed,remarks,"DOB 09 Mar 1996; nationality Uganda; Gender Female; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; Passport A00044599 (Uganda) expires 19 Mar 2029; Linked To: ISLAMIC STATE OF IRAQ AND THE LEVANT.","DOB 23 Feb 1989; nationality Uganda; Gender Female; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; National ID No. CF89095102DDAE (Uganda); Linked To: ISLAMIC STATE OF IRAQ AND THE LEVANT."

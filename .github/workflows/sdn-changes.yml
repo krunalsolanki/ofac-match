@@ -1,21 +1,22 @@
 name: SDN list changes
 
-# Every day: download the SDN list and compare it with the copy saved the day before. On days when OFAC
-# changed the list, commit a plain-English summary to docs/sdn-changes/ and the research data to
-# docs/sdn-changes/data/; on other days, commit nothing. Runs on GitHub's servers, free for public repositories.
-# The list itself is kept as a workflow artifact (not in the repository) for the next day's comparison.
+# Four times a day: download the SDN list and compare it with the copy saved before the day of OFAC's latest
+# publication. When OFAC changed the list, commit a plain-English summary to docs/sdn-changes/ and the research data to
+# docs/sdn-changes/data/, dated by OFAC's publication date (US Eastern), not by the day the run started; when
+# nothing changed, commit nothing. Runs on GitHub's servers, free for public repositories. The list itself is
+# kept as a workflow artifact (not in the repository) for the next comparison.
 on:
   schedule:
-    # Twice a day, at 07:17 and 19:17 UTC. GitHub sometimes skips a scheduled run, so the second time covers a
-    # missed one, and 19:17 is after OFAC usually publishes. Both runs compare with the list from the day before,
-    # so the second run only adds changes OFAC published in between. Not on the hour: GitHub delays or skips many
-    # scheduled runs at :00, when it is busiest. In December 2026 the runs started 6 to 9 hours late (about 16:20
-    # and 01:00 UTC), so a change OFAC publishes in the afternoon may appear on the next day's summary.
-    - cron: "17 7,19 * * *"
+    # Every six hours, at 03:17, 09:17, 15:17 and 21:17 UTC. OFAC usually publishes between about 09:00 and
+    # 16:00 US Eastern (14:00 to 21:00 UTC in winter, an hour earlier in summer). GitHub often starts scheduled runs hours late (6 to 9 hours in
+    # December 2026) and sometimes skips one, so four runs keep the summary within a day of OFAC. Every run
+    # compares with the list saved before the publication day, so a later run on the same day rewrites that
+    # day's summary with all of its changes. Not on the hour: GitHub delays or skips many runs at :00.
+    - cron: "17 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:
       start_again:
-        description: "Save today's list without comparing (only when the saved list has expired)"
+        description: "Save the current list without comparing (when the saved list has expired, or a run says to)"
         type: boolean
         default: false
 
@@ -37,7 +38,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Download this week's list from OFAC
+      - name: Download the list from OFAC
         run: |
           mkdir -p new
           for file in SDN.CSV ALT.CSV ADD.CSV SDN_COMMENTS.CSV; do
@@ -50,42 +51,89 @@ jobs:
             echo "::error::SDN.CSV looks wrong ($lines lines)."
             exit 1
           fi
-          date -u +%Y-%m-%d > new/list-date.txt
+          # When the list was downloaded (UTC). Shown in the run summary only.
           date -u +%Y-%m-%dT%H:%M:%SZ > new/list-time.txt
 
-          # The number of OFAC's latest publication, so that the next run can tell whether OFAC published
-          # something since this list was saved. A missing number only skips that check.
+          # OFAC's latest publication: its number, and its date and time as OFAC gives them (US Eastern time).
+          # The list is dated by this publication, not by the day this run happened to start, so a change OFAC
+          # published on 10 December is filed under 10 December even when GitHub starts the run after midnight
+          # UTC. The number also lets the next run check that it missed no publication.
           year=$(date -u +%Y)
           if for y in $((year - 1)) "$year"; do
                curl -fsSL --retry 3 -A "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)" \
                  "https://sanctionslistservice.ofac.treas.gov/changes/history/$y"
-             done | jq -s 'add' > "$RUNNER_TEMP/publications.json"; then
-            latest=$(jq 'max_by(.datePublished)' "$RUNNER_TEMP/publications.json")
-            echo "$latest" | jq -r '.publicationID // empty' > new/publication-id.txt
-            echo "OFAC's latest publication: $(echo "$latest" | jq -r '"\(.publicationID), \(.datePublished)"')"
+             done | jq -s 'add' > "$RUNNER_TEMP/publications.json" \
+             && latest=$(jq -e 'max_by(.datePublished)' "$RUNNER_TEMP/publications.json"); then
+            echo "$latest" | jq -r '.publicationID' > new/publication-id.txt
+            echo "$latest" | jq -r '.datePublished[0:19]' > new/publication-time.txt
+            cut -c1-10 new/publication-time.txt > new/list-date.txt
+            echo "OFAC's latest publication: $(cat new/publication-id.txt), $(cat new/publication-time.txt) US Eastern"
           else
-            echo "::warning::Could not read OFAC's list of publications, so this run cannot check that it missed none."
-            : > new/publication-id.txt
+            # Without OFAC's publication list the list cannot be dated, so compare and save nothing. Dating it by
+            # the day of the run instead would file changes under the wrong day, and the next run would move them.
+            echo "::error::Could not read OFAC's list of publications, which dates the list. Nothing was compared or saved; the next run will try again."
+            exit 1
           fi
+          # Name of the saved list: its date and publication number, so the next run can pick the right one.
+          # A list saved by 'start again' ends in "-restart", so the next runs compare with it.
+          suffix=""
+          if [ "$START_AGAIN" = "true" ]; then suffix="-restart"; fi
+          echo "SAVE_NAME=sdn-list-$(cat new/list-date.txt)-$(cat new/publication-id.txt)$suffix" >> "$GITHUB_ENV"
+        env:
+          START_AGAIN: ${{ inputs.start_again || false }}
 
       - name: Find the last saved list
         id: previous
         if: ${{ !inputs.start_again }}
         env:
           GH_TOKEN: ${{ github.token }}
-        # The last list saved on an earlier day, not today: a second run on the same day then rewrites the
-        # day's summary with all of that day's changes, instead of only those since the morning run.
+        # The newest saved list dated before the new list's publication day (by OFAC's publication date, which
+        # is in the saved list's name). A later run on the same publication day then rewrites that day's summary
+        # with all of the day's changes, instead of only those since the earlier run. Lists saved before
+        # 11 December 2026 are named just "sdn-list"; they count only when no list from an earlier publication
+        # day exists. A list saved by 'start again' after the chosen one is used instead.
+        # Only lists saved on this branch count, so a test run on another branch cannot become main's baseline.
         # Fail rather than skip: a run that cannot compare must not look like a day without changes.
         run: |
-          today=$(date -u +%Y-%m-%d)
-          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sdn-changes.yml --status success \
-            --limit 50 --json databaseId,createdAt \
-            --jq "[.[] | select(.createdAt[0:10] < \"$today\")][0].databaseId // empty")
-          if [ -z "$run_id" ]; then
-            echo "::error::No list was saved by an earlier run, so there is nothing to compare with. To start again, run this workflow by hand with 'start_again' ticked."
+          to=$(cat new/list-date.txt)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | select(.name == "sdn-list" or (.name | startswith("sdn-list-")))
+                  | [.name, (.workflow_run.id | tostring), .created_at, .workflow_run.head_branch] | @tsv' \
+            | awk -F'\t' -v b="$GITHUB_REF_NAME" '$4 == b' > "$RUNNER_TEMP/saved.tsv"
+          pick=$(awk -F'\t' -v to="$to" '$1 ~ /^sdn-list-/ && substr($1, 10, 10) < to' "$RUNNER_TEMP/saved.tsv" \
+                   | sort -t$'\t' -k1.10,1.19 -k3 | tail -n 1)
+          if [ -z "$pick" ]; then
+            # No list from an earlier publication day: right after this change (only old-style lists), or right
+            # after a start again. Use the newest saved list; it shows the changes since that list was saved.
+            pick=$(sort -t$'\t' -k3 "$RUNNER_TEMP/saved.tsv" | tail -n 1)
+            [ -n "$pick" ] && echo "::notice::No list from before $to was saved, so this run compares with the newest saved list."
+          fi
+          restart=$(awk -F'\t' '$1 ~ /-restart$/' "$RUNNER_TEMP/saved.tsv" | sort -t$'\t' -k3 | tail -n 1)
+          if [ -n "$restart" ] && [[ "$(cut -f3 <<< "$restart")" > "$(cut -f3 <<< "$pick")" ]]; then
+            echo "::notice::Comparing with the list saved by 'start again' on $(cut -f3 <<< "$restart")."
+            pick=$restart
+          fi
+          if [ -z "$pick" ]; then
+            echo "::error::No list saved before $to was found, so there is nothing to compare with. To start again, run this workflow by hand with 'start_again' ticked."
             exit 1
           fi
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Comparing with the saved list $(cut -f1 <<< "$pick") (run $(cut -f2 <<< "$pick"))."
+          echo "name=$(cut -f1 <<< "$pick")" >> "$GITHUB_OUTPUT"
+          echo "run_id=$(cut -f2 <<< "$pick")" >> "$GITHUB_OUTPUT"
+          # This list is already saved if a list with the same date and publication number exists from the
+          # last 30 days; the run then saves nothing new unless it commits a change.
+          since=$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          if awk -F'\t' -v n="$SAVE_NAME" -v s="$since" '$1 == n && $3 > s {f = 1} END {exit !f}' "$RUNNER_TEMP/saved.tsv"; then
+            echo "already_saved=true" >> "$GITHUB_OUTPUT"
+          fi
+          # The newest saved copy of the same publication (with or without "-restart"), to check below that
+          # OFAC's files have not changed without OFAC listing a new publication.
+          same=$(awk -F'\t' -v n="$SAVE_NAME" '$1 == n || $1 == n "-restart"' "$RUNNER_TEMP/saved.tsv" | sort -t$'\t' -k3 | tail -n 1)
+          if [ -n "$same" ]; then
+            echo "same_name=$(cut -f1 <<< "$same")" >> "$GITHUB_OUTPUT"
+            echo "same_run_id=$(cut -f2 <<< "$same")" >> "$GITHUB_OUTPUT"
+            echo "same_saved=$(cut -f3 <<< "$same")" >> "$GITHUB_OUTPUT"
+          fi
 
       # Lists are kept for 90 days. If the saved list has expired, this step fails; run the workflow by hand
       # with 'start_again' ticked to save a new list.
@@ -93,21 +141,75 @@ jobs:
         id: download
         if: ${{ !inputs.start_again }}
         with:
-          name: sdn-list
+          name: ${{ steps.previous.outputs.name }}
           path: old
           run-id: ${{ steps.previous.outputs.run_id }}
           github-token: ${{ github.token }}
 
+      # The copy of the same publication saved by an earlier run, if any (see "same_name" above).
+      - uses: actions/download-artifact@v4
+        if: ${{ !inputs.start_again && steps.previous.outputs.same_name != '' }}
+        with:
+          name: ${{ steps.previous.outputs.same_name }}
+          path: same
+          run-id: ${{ steps.previous.outputs.same_run_id }}
+          github-token: ${{ github.token }}
+
       - name: Write the summary
+        id: summary
         if: steps.download.outcome == 'success'
+        env:
+          SAME_SAVED: ${{ steps.previous.outputs.same_saved }}
         run: |
+          # OFAC's files differ from the copy already saved for the same publication: usually OFAC has changed
+          # the files but not yet listed the new publication. Wait for the listing, so the change is dated by it
+          # and never saved under the older publication's name. Wait at most 12 hours: the files may also have
+          # changed without a listed publication, or the saved copy may have been incomplete or saved by
+          # 'start again'. After that, compare anyway; the change is then dated by the latest listed publication.
+          if [ -d same ]; then
+            for file in SDN.CSV ALT.CSV ADD.CSV SDN_COMMENTS.CSV; do
+              if ! cmp -s "same/$file" "new/$file"; then
+                if [[ "$SAME_SAVED" > "$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+                  echo "::warning::OFAC's $file changed but its latest listed publication is still $(cat new/publication-id.txt). Nothing was compared or saved; the next run will try again (for up to 12 hours after $SAME_SAVED)." | tee -a "$GITHUB_STEP_SUMMARY"
+                  echo "hold=true" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+                echo "::warning::OFAC's $file has differed from the copy saved for publication $(cat new/publication-id.txt) for more than 12 hours; comparing anyway." | tee -a "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+            done
+          fi
+
+          # The older list's date: the date of its OFAC publication. Lists saved before 11 December 2026 carry
+          # only the day of the run that saved them, so their publication number is looked up instead.
           from=$(cat old/list-date.txt)
+          old_id=$(cat old/publication-id.txt 2>/dev/null || true)
+          if [ ! -f old/publication-time.txt ] && [ -n "$old_id" ] && [ -f "$RUNNER_TEMP/publications.json" ]; then
+            from=$(jq -r --arg id "$old_id" '.[] | select((.publicationID | tostring) == $id) | .datePublished[0:10]' \
+                     "$RUNNER_TEMP/publications.json" | head -n 1 || true)
+            from=${from:-$(cat old/list-date.txt)}
+          fi
           to=$(cat new/list-date.txt)
           label() { date -u -d "$1" "+%-d %B %Y"; }
           mkdir -p docs/sdn-changes
           dotnet run --project samples/OfacMatch.Cli --configuration Release -- \
             diff old new --from "$(label "$from")" --to "$(label "$to")" --out "docs/sdn-changes/$to.md" \
             --data-out docs/sdn-changes/data --from-date "$from" --to-date "$to"
+
+          # Under the title: which OFAC publication the newer list includes, and when OFAC published it.
+          # (Not the download time, which changes on every run and would make every run commit.)
+          new_id=$(cat new/publication-id.txt)
+          if [ -n "$new_id" ]; then
+            at=$(date -d "$(cat new/publication-time.txt)" "+%-d %B %Y at %H:%M")
+            md="docs/sdn-changes/$to.md"
+            {
+              head -n 1 "$md"
+              echo
+              echo "Includes OFAC's publications up to number $new_id, published on $at US Eastern time."
+              tail -n +2 "$md"
+            } > "$RUNNER_TEMP/summary.md"
+            mv "$RUNNER_TEMP/summary.md" "$md"
+          fi
 
           # No change since the last check: keep nothing, so the repository only records days with changes.
           total=$(jq '.counts.added + .counts.removed + .counts.changed' "docs/sdn-changes/data/$to.json")
@@ -126,7 +228,7 @@ jobs:
                 delta=$(curl -fsSL --retry 3 -A "OfacMatch/0.1 (+https://github.com/krunalsolanki/ofac-match)" \
                           "https://sanctionslistservice.ofac.treas.gov/changes/$id")
                 if grep -q '>SDN List<' <<< "$delta"; then
-                  echo "::error::OFAC changed the SDN list in publication $id, but the downloaded list shows no change. Check OFAC's files by hand. If the change is not in the CSV files, run this workflow by hand with 'start_again' ticked."
+                  echo "::error::OFAC changed the SDN list in publication $id, but the downloaded list shows no change. Check OFAC's files by hand. If the change is not in the CSV files, run this workflow by hand with 'start_again' ticked. If OFAC reversed the change on the same day, also remove that day's summary and its rows from docs/sdn-changes by hand."
                   exit 1
                 fi
               done
@@ -141,9 +243,9 @@ jobs:
           {
             echo "# Changes to the OFAC SDN list"
             echo
-            echo "Every day, a workflow compares the SDN list with the copy from the day before. On days when OFAC changed"
-            echo "the list, it writes a plain-English summary: new entries, removed entries, and changes that need customers"
-            echo "to be rescreened."
+            echo "Four times a day, a workflow compares the SDN list with the copy saved before the day of OFAC's latest"
+            echo "publication. When OFAC changed the list, it writes a plain-English summary, dated by OFAC's publication: new"
+            echo "entries, removed entries, and changes that need customers to be rescreened."
             echo "These are automatic summaries, not the official record; see OFAC's"
             echo "[Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices."
             echo
@@ -153,10 +255,12 @@ jobs:
             done
             echo
             echo "The same changes as research data (CSV and JSON, with file hashes): [data](data/README.md)."
+            echo "Earlier years (official changes from September 2022, monthly snapshots from 2002): [data/history](data/history/README.md)."
           } > docs/sdn-changes/README.md
 
       - name: Commit the summary
-        if: steps.download.outcome == 'success'
+        id: commit
+        if: steps.download.outcome == 'success' && steps.summary.outputs.hold != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -168,11 +272,18 @@ jobs:
             # Someone may have pushed while this run was working.
             git pull --rebase -q origin "$GITHUB_REF_NAME"
             git push
+            echo "committed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # Saved last, so that a failed run never becomes the list the next run compares with.
+      # Saved last, so that a failed run never becomes the list the next run compares with. Named by OFAC's
+      # publication date and number. Not saved again when the same publication is already saved (the runs
+      # several times a day would otherwise keep many identical copies), unless this run committed a change,
+      # and not saved while OFAC's files are ahead of its publication list (see "Write the summary").
       - uses: actions/upload-artifact@v4
+        if: >-
+          steps.summary.outputs.hold != 'true'
+          && (steps.previous.outputs.already_saved != 'true' || steps.commit.outputs.committed == 'true')
         with:
-          name: sdn-list
+          name: ${{ env.SAVE_NAME }}
           path: new
           retention-days: 90

@@ -1,8 +1,8 @@
 # OFAC SDN list change history (data)
 
-A dated record of every change to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list, in machine-readable form. The [SDN list changes workflow](../../../.github/workflows/sdn-changes.yml) checks the list every day and compares OFAC's files with the copy from the day before; a comparison is added on each day the list changed.
+A dated record of every change to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list, in machine-readable form. The [SDN list changes workflow](../../../.github/workflows/sdn-changes.yml) checks the list four times a day and compares OFAC's files with the copy saved before the day of OFAC's latest publication; a comparison is added for each OFAC publication day on which the list changed.
 
-The plain-English weekly summaries are one folder up, in [docs/sdn-changes](../README.md).
+The plain-English summaries are one folder up, in [docs/sdn-changes](../README.md).
 
 **Earlier years:** the [history](history/README.md) folder has OFAC's own dated changes from September 2022 and monthly snapshots of the list from June 2002.
 
@@ -18,8 +18,8 @@ The plain-English weekly summaries are one folder up, in [docs/sdn-changes](../R
 
 | Column | Meaning |
 |---|---|
-| `list_date` | Date (UTC) of the newer copy of the list |
-| `previous_list_date` | Date (UTC) of the older copy it was compared with |
+| `list_date` | Date of the newer copy of the list: the date (US Eastern) of the latest OFAC publication it includes |
+| `previous_list_date` | Date of the older copy it was compared with, set the same way |
 | `entry_id` | OFAC's entry number (`ent_num`), stable across versions |
 | `entry_name` | The entry's primary name in the newer copy (the older copy for removed entries) |
 | `entry_type` | `Individual`, `Entity`, `Vessel` or `Aircraft` |
@@ -40,7 +40,7 @@ Entries are matched by OFAC's entry number. An entry only in the newer copy is `
 
 ## Known limits
 
-- **Daily checks from 2 December 2026.** Each change is dated by the day it was first seen (`list_date`) and the day of the previous check (`previous_list_date`), not by OFAC's publication time. Days without changes add no rows. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official dates.
+- **Checks four times a day from 11 December 2026** (daily from 2 December). Each change is dated by OFAC's publication: `list_date` is the date, in US Eastern time, of the latest OFAC publication included in the newer copy, and each summary names that publication's number and time. Before 11 December the dates were the day of the check (UTC); the summary of OFAC's 10 December publication was moved from 11 to 10 December, the 7 December comparison now starts from 2 December (the list saved on 6 December was OFAC's 2 December publication), and the other dates already matched OFAC's except 1 December, which covers OFAC's publications up to 23 November. Days without changes add no rows. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official notices.
 - **The first comparison covers four weeks** (2 November to 1 December 2026), and it was made without SDN_COMMENTS.CSV on either side, because the 2 November copy did not include that file. Later comparisons include it.
 - **Remarks changes are recorded in full**, including notes OFAC adds to many entries at once (for example a secondary-sanctions note added to 1,078 entries in November 2026).
 - A name moved from an alias to the primary name appears as one name removed and one added.

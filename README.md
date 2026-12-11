@@ -276,7 +276,7 @@ dotnet run -c Release --project eval/OfacMatch.Evaluation -- --data ofac-data --
 | [API and configuration reference](https://github.com/krunalsolanki/ofac-match/blob/main/docs/reference.md) | Types, options and defaults |
 | [Using OfacMatch responsibly](https://github.com/krunalsolanki/ofac-match/blob/main/docs/compliance-notes.md) | Thresholds, review, record keeping, limits |
 | [Compare your screening tool](https://github.com/krunalsolanki/ofac-match/blob/main/docs/vendor-comparison.md) | A 25-row test file to run through any tool, with the answer key |
-| [SDN list changes](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes) | Checked every day: what OFAC added, removed and changed, which entries to rescreen customers against, and the same changes as research data |
+| [SDN list changes](https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes) | Checked four times a day and dated by OFAC's publication: what OFAC added, removed and changed, which entries to rescreen customers against, and the same changes as research data |
 | [Evaluation protocol](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-protocol.md) | How the development and held-out sets are kept apart, and how settings were chosen |
 | [Held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout.md) and [comparison](https://github.com/krunalsolanki/ofac-match/blob/main/docs/baselines-heldout.md) | Results on names never used during development, and against eight standard methods (version 2.0) |
 | [Second held-out results](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-heldout-2.md) | Version 2.3, on a new held-out set with ordinary company names |
@@ -303,7 +303,7 @@ Things I'd like to work on, roughly in order:
 - [x] Faster screening (about 4 times faster, same results)
 - [x] Email, phone, website and crypto-address screening (2.1)
 - [x] Passport, national ID, tax ID, registration, vessel IMO and SWIFT/BIC numbers
-- [x] Daily summary of SDN list changes, and which entries to rescreen against
+- [x] Summary of SDN list changes, checked four times a day and dated by OFAC's publication, and which entries to rescreen against
 - [ ] A dated, citable history of SDN list changes (CSV and JSON, with a DOI)
 - [x] A fingerprint (SHA-256) of the list files with every result
 - [x] Self-hosted REST API in Docker
