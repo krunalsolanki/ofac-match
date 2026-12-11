@@ -1,0 +1,59 @@
+{
+  "list_date": "2026-12-11",
+  "previous_list_date": "2026-12-09",
+  "counts": {
+    "added": 2,
+    "removed": 0,
+    "changed": 1,
+    "to_rescreen": 3
+  },
+  "added": [
+    {
+      "id": 59360,
+      "name": "AL-AWLAKI, Sa\u0027ad bin Atef",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [
+        "AL-\u0027ATIQI AL-\u0027AWLAQI, Sa\u0027d Muhammad \u0027Ali \u0027Atif"
+      ],
+      "identifiers": []
+    },
+    {
+      "id": 59361,
+      "name": "AL-QOSI, Ibrahim Ahmed Mahmoud",
+      "type": "Individual",
+      "programs": [
+        "SDGT"
+      ],
+      "aliases": [],
+      "identifiers": []
+    }
+  ],
+  "removed": [],
+  "changed": [
+    {
+      "id": 49967,
+      "name": "NABAGALA, Hamidah",
+      "affects_screening": true,
+      "changes": [
+        {
+          "field": "identifier",
+          "old_value": null,
+          "new_value": "National ID No. CF89095102DDAE (Uganda)"
+        },
+        {
+          "field": "identifier",
+          "old_value": "Passport A00044599 (Uganda)",
+          "new_value": null
+        },
+        {
+          "field": "remarks",
+          "old_value": "DOB 09 Mar 1996; nationality Uganda; Gender Female; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; Passport A00044599 (Uganda) expires 19 Mar 2029; Linked To: ISLAMIC STATE OF IRAQ AND THE LEVANT.",
+          "new_value": "DOB 23 Feb 1989; nationality Uganda; Gender Female; Secondary sanctions risk: section 1(b) of Executive Order 13224, as amended by Executive Order 13886; National ID No. CF89095102DDAE (Uganda); Linked To: ISLAMIC STATE OF IRAQ AND THE LEVANT."
+        }
+      ]
+    }
+  ]
+}
