@@ -4,7 +4,7 @@ The dataset has its own version numbers, separate from the OfacMatch software. E
 
 ## 1.0.0 (December 2026)
 
-First release.
+First release. DOI: [10.5281/zenodo.25139989](https://doi.org/10.5281/zenodo.25139989)
 
 - Official changes dated to the day, from OFAC's delta files: 22 September 2022 to 10 December 2026 (`history/changes-ofac-delta.csv`, 542 publications). Checked by replay against 238 full copies of the list, and against OFAC's Recent Actions notices on 20 sample dates.
 - Monthly copies of the list from June 2002, and entries added and removed between them from January 2005 (`history/snapshots.csv`, `history/snapshot_changes.csv`).

@@ -52,8 +52,20 @@ Entries are matched by OFAC's entry number. An entry only in the newer copy is `
 
 The underlying OFAC data is a U.S. government work in the public domain. This compiled history (the selection, structure and change records) is released under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/): you may reuse it for any purpose, with attribution.
 
-Please cite it as:
+Please cite the versioned release on Zenodo:
 
-> Solanki, K. (2026). OFAC SDN list change history [Data set]. https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data
+> Solanki, K. (2026). OFAC SDN List Change History, 2002–2026 (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25139989
 
-A versioned release with its own DOI is planned; this section will then give the DOI to cite.
+```bibtex
+@dataset{solanki_2026_sdn_history,
+  author    = {Solanki, Krunal},
+  title     = {{OFAC SDN List Change History, 2002--2026}},
+  year      = {2026},
+  publisher = {Zenodo},
+  version   = {1.0.0},
+  doi       = {10.5281/zenodo.25139989},
+  url       = {https://doi.org/10.5281/zenodo.25139989}
+}
+```
+
+This DOI points to version 1.0.0, which covers OFAC's publications up to 10 December 2026. Each later version will have its own DOI, listed in [CHANGELOG.md](CHANGELOG.md). If you use the daily record in this folder after 10 December 2026, please also give the GitHub address and the date you downloaded it: https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data

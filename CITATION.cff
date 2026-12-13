@@ -65,3 +65,17 @@ preferred-citation:
     name: Zenodo
   doi: 10.5281/zenodo.23930926
   url: "https://doi.org/10.5281/zenodo.23930926"
+references:
+  - type: data
+    title: "OFAC SDN List Change History, 2002–2026"
+    authors:
+      - family-names: Solanki
+        given-names: Krunal
+        orcid: "https://orcid.org/0009-0008-2350-8196"
+    version: 1.0.0
+    year: 2026
+    publisher:
+      name: Zenodo
+    license: CC-BY-4.0
+    doi: 10.5281/zenodo.25139989
+    url: "https://doi.org/10.5281/zenodo.25139989"

@@ -7,6 +7,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/krunalsolanki/ofac-match/blob/main/LICENSE)
 [![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23926803.svg)](https://doi.org/10.5281/zenodo.23926803)
 [![Paper DOI](https://img.shields.io/badge/paper-10.5281%2Fzenodo.23930926-blue)](https://doi.org/10.5281/zenodo.23930926)
+[![Dataset DOI](https://img.shields.io/badge/dataset-10.5281%2Fzenodo.25139989-blue)](https://doi.org/10.5281/zenodo.25139989)
 [![krunalsolanki/ofac-match MCP server](https://glama.ai/mcp/servers/krunalsolanki/ofac-match/badges/score.svg)](https://glama.ai/mcp/servers/krunalsolanki/ofac-match)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/krunalsolanki/ofac-match)
 
@@ -304,7 +305,7 @@ Things I'd like to work on, roughly in order:
 - [x] Email, phone, website and crypto-address screening (2.1)
 - [x] Passport, national ID, tax ID, registration, vessel IMO and SWIFT/BIC numbers
 - [x] Summary of SDN list changes, checked four times a day and dated by OFAC's publication, and which entries to rescreen against
-- [ ] A dated, citable history of SDN list changes (CSV and JSON, with a DOI)
+- [x] A dated, citable history of SDN list changes from 2002, with a DOI ([dataset](https://github.com/krunalsolanki/ofac-match/blob/main/docs/sdn-changes/data/README.md))
 - [x] A fingerprint (SHA-256) of the list files with every result
 - [x] Self-hosted REST API in Docker
 - [x] A Python client for the REST API
@@ -335,7 +336,11 @@ To cite the software itself:
 
 > Solanki, K. *OfacMatch: explainable OFAC sanctions name screening* (software). Zenodo. https://doi.org/10.5281/zenodo.23926803
 
-Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. Both DOIs always point to the latest version; each version also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
+To cite the history of SDN list changes (the dataset):
+
+> Solanki, K. (2026). *OFAC SDN List Change History, 2002–2026* (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25139989
+
+Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. The paper and software DOIs always point to the latest version. The dataset DOI is for version 1.0.0. Each version of all three also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
 
 ## Credits
 

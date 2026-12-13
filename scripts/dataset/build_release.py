@@ -18,6 +18,8 @@ DATA = os.path.join(REPO, "docs", "sdn-changes", "data")
 GITHUB = "https://github.com/krunalsolanki/ofac-match/blob/main/"
 TITLE = "OFAC SDN List Change History"
 NAME = "ofac-sdn-change-history"
+# DOI of each released version on Zenodo (reserved before the release is built)
+DOIS = {"1.0.0": "10.5281/zenodo.25139989"}
 
 S, I, D = "string", "integer", "date"
 
@@ -126,7 +128,8 @@ def datapackage(version):
                                "missingValues": [""]}})
     for name, path, desc in SOURCE_FILES:
         res.append({"name": name, "path": path, "format": "csv", "mediatype": "text/csv", "encoding": "utf-8", "description": desc})
-    return {
+    pkg = {"id": "https://doi.org/" + DOIS[version]} if version in DOIS else {}
+    return pkg | {
         "name": NAME, "title": TITLE, "version": version,
         "description": "A dated record of changes to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list: "
                        "official changes dated to the day from September 2022, monthly copies from June 2002, "
