@@ -1,6 +1,6 @@
 # Changelog: OFAC SDN list change history (dataset)
 
-The dataset has its own version numbers, separate from the OfacMatch software. Each version is published on Zenodo under one "all versions" DOI. Between versions, the daily record in this folder keeps growing; the versioned releases are fixed copies.
+The dataset has its own version numbers, separate from the OfacMatch software. Each version is published on Zenodo under one "all versions" DOI: [10.5281/zenodo.25139988](https://doi.org/10.5281/zenodo.25139988). Between versions, the daily record in this folder keeps growing; the versioned releases are fixed copies.
 
 ## 1.0.0 (December 2026)
 

@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/krunalsolanki/ofac-match/blob/main/LICENSE)
 [![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23926803.svg)](https://doi.org/10.5281/zenodo.23926803)
 [![Paper DOI](https://img.shields.io/badge/paper-10.5281%2Fzenodo.23930926-blue)](https://doi.org/10.5281/zenodo.23930926)
-[![Dataset DOI](https://img.shields.io/badge/dataset-10.5281%2Fzenodo.25139989-blue)](https://doi.org/10.5281/zenodo.25139989)
+[![Dataset DOI](https://img.shields.io/badge/dataset-10.5281%2Fzenodo.25139988-blue)](https://doi.org/10.5281/zenodo.25139988)
 [![krunalsolanki/ofac-match MCP server](https://glama.ai/mcp/servers/krunalsolanki/ofac-match/badges/score.svg)](https://glama.ai/mcp/servers/krunalsolanki/ofac-match)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/krunalsolanki/ofac-match)
 
@@ -340,7 +340,7 @@ To cite the history of SDN list changes (the dataset):
 
 > Solanki, K. (2026). *OFAC SDN List Change History, 2002–2026* (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25139989
 
-Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. The paper and software DOIs always point to the latest version. The dataset DOI is for version 1.0.0. Each version of all three also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
+Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. The paper and software DOIs always point to the latest version. The dataset citation gives the DOI of version 1.0.0; the dataset badge at the top uses its "all versions" DOI, https://doi.org/10.5281/zenodo.25139988. Each version of all three also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
 
 ## Credits
 

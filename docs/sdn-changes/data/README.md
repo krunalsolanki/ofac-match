@@ -65,4 +65,4 @@ Please cite the versioned release on Zenodo:
 }
 ```
 
-This DOI points to version 1.0.0, which covers OFAC's publications up to 10 December 2026. Each later version will have its own DOI, listed in [CHANGELOG.md](CHANGELOG.md). If you use the daily record in this folder after 10 December 2026, please also give the GitHub address and the date you downloaded it: https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data
+This DOI points to version 1.0.0, which covers OFAC's publications up to 10 December 2026. To cite the dataset in general rather than one version, use the "all versions" DOI, which always points to the latest version: https://doi.org/10.5281/zenodo.25139988. Each later version will have its own DOI, listed in [CHANGELOG.md](CHANGELOG.md). If you use the daily record in this folder after 10 December 2026, please also give the GitHub address and the date you downloaded it: https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data
