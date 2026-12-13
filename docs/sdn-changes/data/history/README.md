@@ -99,7 +99,7 @@ From 2 December 2026 this file and the daily record in the folder above agree on
 | `sha256` | SHA-256 hash of the file as downloaded |
 | `entries` | Number of entries found in the copy (for `txt`: numbered plus unmatched) |
 | `numbered_entries` | Entries with an OFAC entry number |
-| `unmatched_entries` | `txt` copies only: paragraphs that could not be matched to an entry number (see limits) |
+| `unmatched_entries` | `txt` copies only: paragraphs that could not be matched to an entry number (see [Matching the plain-text list](#matching-the-plain-text-list)) |
 
 ### `snapshot_changes.csv`
 
@@ -138,15 +138,11 @@ Months with no usable copy are missing from `snapshots.csv`, and a change across
 
 `sdnlist.txt` has no entry numbers. Each paragraph is matched to an entry number by the longest name it starts with, using every primary name seen in the numbered copies. Older lists repeat an entry under each of its aliases; those paragraphs are matched through their a.k.a. names and counted once. When several entries share a name (for example one bank at several addresses), the number of paragraphs with that name decides how many of its entry numbers are counted.
 
-## Known limits
+## Notes
 
-- **Monthly changes are not dated to the day.** An entry added on 3 March and removed on 20 March appears in neither month. Use the official changes from September 2022.
-- **Plain-text counts are approximate** (within about 1% where checked). Entries whose name never appears in a numbered copy cannot be matched; this matters most before December 2004, when no numbered copy exists yet, so entries removed before then are not counted in `numbered_entries`.
-- **No changes before December 2004.** The first copy with entry numbers is from December 2004, so `snapshot_changes.csv` starts in January 2005. The 2002–2004 text copies give list sizes only.
-- **An entry added and removed again between two numbered copies is not seen.** Numbered copies are monthly up to 2012 and from June 2021, but between 2013 and 2021 they can be several months apart (the longest gap is April 2018 to August 2019).
-- **Gaps:** 36 of the 294 months from June 2002 to November 2026 have no usable copy: 2002-07, 2002-09, 2002-11, 2003-01, 2003-03, 2003-05 to 2004-07, 2006-05, 2017-09, 2017-11, 2018-01 to 2018-03, 2018-05, 2018-06, 2018-08 to 2018-10, 2019-03, 2019-12, 2020-01, 2020-03 and 2020-06.
-- The Internet Archive and GitHub copies are third-party captures of OFAC's files. Their hashes are given so anyone can download the same copies and check them.
-- This is a rebuilt record, not OFAC's official one, and not legal advice.
+- Before September 2022, changes are dated to the month (between two archived copies), not to the day, and an entry added and removed again between two copies is not seen. Use the official changes wherever they exist.
+- Entry-level changes (`snapshot_changes.csv`) start in January 2005. The copies from June 2002 to November 2004 give approximate list sizes only.
+- This is a record rebuilt from public copies, not OFAC's official one, and not legal advice.
 
 ## Sources and manifests
 

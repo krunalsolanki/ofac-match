@@ -40,12 +40,9 @@ Identifiers are the email addresses, websites, phone and fax numbers and digital
 
 Entries are matched by OFAC's entry number. An entry only in the newer copy is `added`; only in the older copy, `removed`. For an entry in both, the primary name and aliases, type, programs, identifiers, addresses, title and remarks are compared. The code is [`SanctionsListDiff`](../../../src/OfacMatch/Data/SanctionsListDiff.cs).
 
-## Known limits
+## Notes
 
-- **Checks four times a day from 11 December 2026** (daily from 2 December). Each change is dated by OFAC's publication: `list_date` is the date, in US Eastern time, of the latest OFAC publication included in the newer copy, and each summary names that publication's number and time. Before 11 December the dates were the day of the check (UTC); the summary of OFAC's 10 December publication was moved from 11 to 10 December, the 7 December comparison now starts from 2 December (the list saved on 6 December was OFAC's 2 December publication), and the other dates already matched OFAC's except 1 December, which covers OFAC's publications up to 23 November. Days without changes add no rows. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official notices.
-- **The first comparison covers four weeks** (2 November to 1 December 2026), and it was made without SDN_COMMENTS.CSV on either side, because the 2 November copy did not include that file. Later comparisons include it.
-- **Remarks changes are recorded in full**, including notes OFAC adds to many entries at once (for example a secondary-sanctions note added to 1,078 entries in November 2026).
-- A name moved from an alias to the primary name appears as one name removed and one added.
+- Each change is dated by OFAC's publication: `list_date` is the date, in US Eastern time, of the latest OFAC publication included in the newer copy. Days without changes add no rows. The first comparison covers four weeks (2 November to 1 December 2026), and its newer copy includes OFAC's publications up to 23 November. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official notices.
 - This is an automatic record, not the official one, and not legal advice.
 
 ## Licence and citation
