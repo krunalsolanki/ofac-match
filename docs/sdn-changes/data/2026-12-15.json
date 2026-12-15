@@ -1,0 +1,94 @@
+{
+  "list_date": "2026-12-15",
+  "previous_list_date": "2026-12-10",
+  "counts": {
+    "added": 8,
+    "removed": 0,
+    "changed": 0,
+    "to_rescreen": 8
+  },
+  "added": [
+    {
+      "id": 59321,
+      "name": "LEAP SOMNANG SECURITY CO., LTD.",
+      "type": "Entity",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59323,
+      "name": "SOPHAT, Ban",
+      "type": "Individual",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59327,
+      "name": "KIMLEAP, Phat",
+      "type": "Individual",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59331,
+      "name": "SECURITY RESPONSE CAMBODIA CO., LTD.",
+      "type": "Entity",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59336,
+      "name": "BEST CAMBODIA SECURITY SERVICE CO., LTD.",
+      "type": "Entity",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59362,
+      "name": "ZD SECURITY CO., LTD.",
+      "type": "Entity",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59363,
+      "name": "DARA SECURITY SERVICE CO., LTD.",
+      "type": "Entity",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    },
+    {
+      "id": 59396,
+      "name": "LAOS MOBILE COMMUNICATIONS SOLE CO LTD",
+      "type": "Entity",
+      "programs": [
+        "CYBER4"
+      ],
+      "aliases": [],
+      "identifiers": []
+    }
+  ],
+  "removed": [],
+  "changed": []
+}
