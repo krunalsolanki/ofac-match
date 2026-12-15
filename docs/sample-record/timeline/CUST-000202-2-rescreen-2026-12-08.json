@@ -1,0 +1,222 @@
+{
+  "schemaVersion": "1",
+  "screenedAtUtc": "2026-12-08T16:00:00.000Z",
+  "ofacMatchVersion": "2.6.0",
+  "previousRecordHash": "5ab2e83492b90e4b1b1bf8b72f707e10ac5be1bbf22f7e07e62b46c3916eca3e",
+  "subject": {
+    "customerId": "CUST-000202",
+    "accountId": "CHK-004612"
+  },
+  "trigger": {
+    "type": "list update",
+    "reference": "OFAC list update: OFAC publication 1118 of 8 December 2026"
+  },
+  "list": {
+    "fingerprint": "7f1e7ad1eee14662d2d0a147d9fd0bf55c66fdd37b6d1b31dddffc87cafa550c",
+    "fileHashes": {
+      "ADD.CSV": "2e5d62f24bad840217eb9193ad222123b28eb8d2138fb67864d96ae798885c37",
+      "ALT.CSV": "742baa58bdf99dd471e095a52e0c2ac1f106c83458e7fe0f2d3471fa67d68ade",
+      "CONS_ADD.CSV": "ccd31b540b0f864ff07ffbb3faab645d96db04561a5797915cf992a43fd2128a",
+      "CONS_ALT.CSV": "106ba0e33579c5d20693e414ad66a9145329f1db012a18c3bdc8f84491a32b81",
+      "CONS_COMMENTS.CSV": "90598524c9b4df9d1bda33e34036be990b761ddc376c6c4b191fe10f7a3353c3",
+      "CONS_PRIM.CSV": "4fe4f7faf8c5c329bb9f7cd5e145794aa267b21ec2ee5df82bacdd1d60a20545",
+      "SDN.CSV": "0cc3a63a9bd13771188cbc638ee47f2df73166ec23ae8090143a0b65f33b8c5a",
+      "SDN_COMMENTS.CSV": "8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1"
+    },
+    "loadedAtUtc": "2026-12-15T17:11:47.360Z",
+    "listDate": "2026-12-08T00:00:00.000Z",
+    "includesNonSdnLists": true
+  },
+  "options": {
+    "MaxResults": "25",
+    "MinScore": "85",
+    "Scoring.AllowExtraSearchedParts": "true",
+    "Scoring.CommonPartCoverageWeight": "0.7",
+    "Scoring.CommonPartEntries": "35",
+    "Scoring.CommonPartWeakFloor": "0.85",
+    "Scoring.CoverageWeight": "0.05",
+    "Scoring.ExtraPartPenalty": "0.1",
+    "Scoring.MiddleExtraWordOnly": "true",
+    "Scoring.MinPartScoreForFullName": "0.7",
+    "Scoring.OtherExtraWordPenalty": "0.5",
+    "Scoring.PatronymicAware": "true",
+    "Scoring.PrefixBoostThreshold": "0.7",
+    "Scoring.RareWordHalfEntries": "10",
+    "Scoring.RareWordWeight": "1",
+    "Scoring.RareWordWeightingForPeople": "false",
+    "Scoring.RelaxGivenNameWhenSurnamesExact": "true",
+    "Scoring.RelaxedGivenNameWeight": "0.4",
+    "Scoring.RequireAllPartsForFullName": "true",
+    "Scoring.UseNameEquivalents": "true",
+    "Scoring.UseRareWordWeighting": "true",
+    "ScreenWeakAliases": "false",
+    "YearOfBirthTolerance": "1"
+  },
+  "policy": {
+    "thresholdApproval": {
+      "approvedBy": "J. Smith, BSA Officer",
+      "approvedAtUtc": "2026-11-30T15:00:00.000Z",
+      "reference": "Risk committee minutes 2026-11-30, item 4: threshold 85, weak aliases not screened, up to 25 results kept in each record"
+    },
+    "excludedNames": [
+      {
+        "name": "EXAMPLE CREDIT UNION",
+        "reason": "Own institution's name, appears on internal transfers",
+        "approvedBy": "J. Smith, BSA Officer",
+        "approvedAtUtc": "2026-11-30T15:00:00.000Z"
+      }
+    ],
+    "builtInExclusions": {
+      "honorificsRemoved": [
+        "DR",
+        "MISS",
+        "MR",
+        "MRS",
+        "MS"
+      ],
+      "legalFormsRemovedFromCompanyNames": [
+        "AG",
+        "BHD",
+        "BV",
+        "CJSC",
+        "CO",
+        "COMPANY",
+        "CORP",
+        "CORPORATION",
+        "DMCC",
+        "FZCO",
+        "FZE",
+        "GMBH",
+        "INC",
+        "INCORPORATED",
+        "JSC",
+        "LIMITED",
+        "LLC",
+        "LLP",
+        "LP",
+        "LTD",
+        "NV",
+        "OAO",
+        "OJSC",
+        "OOO",
+        "PJSC",
+        "PLC",
+        "PTE",
+        "PVT",
+        "SA",
+        "SARL",
+        "SAS",
+        "SDN",
+        "SPA",
+        "SRL",
+        "ZAO"
+      ],
+      "weakAliasesScreened": false
+    }
+  },
+  "dataSources": {
+    "country": "Residential address, utility bill",
+    "email": "Account opening form",
+    "name": "Account opening form (online application)",
+    "nationality": "Passport, verified at onboarding",
+    "yearOfBirth": "Passport, verified at onboarding"
+  },
+  "query": {
+    "hashMethod": null,
+    "name": "Gabriel Cueva",
+    "type": null,
+    "yearOfBirth": 1979,
+    "yearOfBirthHash": null,
+    "country": "United States",
+    "nationality": "United States",
+    "email": "g.cueva@example.com",
+    "phone": null,
+    "website": null,
+    "cryptoAddress": null,
+    "idNumber": null
+  },
+  "totalMatches": 1,
+  "matchesLeftOut": 0,
+  "matches": [
+    {
+      "entryId": 7221,
+      "listedName": "GONZALEZ QUIRARTE, Eduardo",
+      "entryType": "Individual",
+      "lists": [
+        "SDN"
+      ],
+      "isOnSdnList": true,
+      "programs": [
+        "SDNTK"
+      ],
+      "score": 89,
+      "matchedBy": "Name",
+      "matchedName": "GOMEZ CHAVEZ, Gabriel",
+      "nameKind": "Aka",
+      "matchedWeakAlias": false,
+      "dateOfBirthConflict": true,
+      "countryConflict": false,
+      "nationalityConflict": false,
+      "identifierMatches": [],
+      "comparedFields": [
+        {
+          "field": "name",
+          "result": "score 89",
+          "listedValues": null,
+          "searchedSource": "Account opening form (online application)",
+          "listedSource": "ALT.CSV (aka)"
+        },
+        {
+          "field": "yearOfBirth",
+          "result": "conflict",
+          "listedValues": [
+            "1962-08-28",
+            "1962-08-20"
+          ],
+          "searchedSource": "Passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)"
+        },
+        {
+          "field": "country",
+          "result": "not listed",
+          "listedValues": [],
+          "searchedSource": "Residential address, utility bill",
+          "listedSource": "ADD.CSV (address country)"
+        },
+        {
+          "field": "nationality",
+          "result": "not listed",
+          "listedValues": [],
+          "searchedSource": "Passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (nationality and citizenship)"
+        },
+        {
+          "field": "email",
+          "result": "not listed",
+          "listedValues": null,
+          "searchedSource": "Account opening form",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        }
+      ],
+      "explanation": "Score 89.0 via NameParts against Aka name \"GOMEZ CHAVEZ, Gabriel\"\n  Entry 7221: GONZALEZ QUIRARTE, Eduardo (Individual; programs: SDNTK)\n  Full-name score 87.1; name-parts score 89.0\n  GABRIEL -> GABRIEL: similarity 1.000, sounds alike\n  CUEVA -> CHAVEZ: similarity 0.765\n  Date of birth conflict: listed 1962-08-28, 1962-08-20",
+      "fingerprint": "ba9b00e7f0e1107ba0f273df416129f7c66f79066522d0876a85047111d6f098"
+    }
+  ],
+  "rescreen": {
+    "previousScreeningHash": "5ab2e83492b90e4b1b1bf8b72f707e10ac5be1bbf22f7e07e62b46c3916eca3e",
+    "previousRecordHash": "4fe5c2b2d35107bbf129d09c826e1ef9b68343aa8ef1cb2bb91df3797f933b4b",
+    "previousReviewCount": 1,
+    "previousScreenedAtUtc": "2026-12-04T15:20:00.000Z",
+    "previousListFingerprint": "e2455bd76bbd5271c599a12e68d93dcb309e2531ec697d99e52833fcc5e646e6",
+    "listChanged": true,
+    "sameQuery": true,
+    "matchesAdded": [],
+    "matchesRemoved": [],
+    "matchesChanged": [],
+    "matchesUnchanged": [
+      7221
+    ]
+  },
+  "screeningHash": "76aff03788fa9622cc66582421416dfdc19a87b653787cf0411e33c3f6ebca8d",
+  "reviews": []
+}

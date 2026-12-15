@@ -1,0 +1,354 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using OfacMatch.Data;
+using OfacMatch.Screening;
+
+// A larger set of sample screening records, made with the released OfacMatch 2.6.0 (NuGet), for an outside test of
+// as-of queries. Five fictional customers, screened against real copies of the OFAC lists of 2, 8, 9 and 10 December 2026.
+// args: listsRoot outDir
+var listsRoot = args[0];
+var outDir = args[1];
+Directory.CreateDirectory(outDir);
+
+DateTimeOffset U(int day, int hour, int minute) => new(2026, 12, day, hour, minute, 0, TimeSpan.Zero);
+
+var lists = new Dictionary<string, (SanctionsScreener Screener, DateTimeOffset ListDate, string Reference)>
+{
+    ["2026-12-02"] = (Load("2026-12-02"), U(2, 0, 0), "OFAC publication 1115 of 2 December 2026"),
+    ["2026-12-08"] = (Load("2026-12-08"), U(8, 0, 0), "OFAC publication 1118 of 8 December 2026"),
+    ["2026-12-09"] = (Load("2026-12-09"), U(9, 0, 0), "OFAC publication 1119 of 9 December 2026"),
+    ["2026-12-10"] = (Load("2026-12-10"), U(10, 0, 0), "OFAC publication 1120 of 10 December 2026"),
+};
+
+SanctionsScreener Load(string date)
+{
+    var list = SanctionsList.LoadFromDirectory(Path.Combine(listsRoot, date), includeNonSdnLists: true);
+    Console.WriteLine($"list {date}: fingerprint {list.Fingerprint}, entries {list.Entries.Count}, SDN.CSV {list.FileHashes["SDN.CSV"]}");
+    return new SanctionsScreener(list); // MaxResults 25 and MinScore 85, the defaults, as in the earlier samples
+}
+
+var approvedAt = U(30, 15, 0).AddMonths(-1); // 30 November 2026, 15:00 UTC
+
+ScreeningRecordOptions Options(Customer c, string listKey, string? previous, string trigger, string? reference) => new()
+{
+    ListDate = lists[listKey].ListDate,
+    DataSources = new Dictionary<string, string>(c.Sources),
+    ThresholdApproval = new ThresholdApproval("J. Smith, BSA Officer", approvedAt, "Risk committee minutes 2026-11-30, item 4: threshold 85, weak aliases not screened, up to 25 results kept in each record"),
+    ExcludedNames = { new ExcludedName("EXAMPLE CREDIT UNION", "Own institution's name, appears on internal transfers") { ApprovedBy = "J. Smith, BSA Officer", ApprovedAtUtc = approvedAt } },
+    PreviousRecordHash = previous,
+    CustomerId = c.CustomerId,
+    AccountId = c.AccountId,
+    Trigger = trigger,
+    TriggerReference = reference,
+};
+
+var personSources = new Dictionary<string, string>
+{
+    ["name"] = "Account opening form (online application)",
+    ["yearOfBirth"] = "Passport, verified at onboarding",
+    ["nationality"] = "Passport, verified at onboarding",
+    ["country"] = "Residential address, utility bill",
+    ["email"] = "Account opening form",
+};
+
+var customers = new List<Customer>
+{
+    new("CUST-000201", "CHK-004611", new ScreeningRequest("Hector Contreras") { YearOfBirth = 1990, Country = "United States", Nationality = "United States", Email = "h.contreras@example.com" }, personSources),
+    new("CUST-000202", "CHK-004612", new ScreeningRequest("Gabriel Cueva") { YearOfBirth = 1979, Country = "United States", Nationality = "United States", Email = "g.cueva@example.com" }, personSources),
+    new("CUST-000203", "CHK-004613", new ScreeningRequest("Hamida Nabagala") { YearOfBirth = 1975, Country = "United States", Nationality = "Uganda", Email = "h.nabagala@example.com" }, personSources),
+    new("CUST-000204", "CHK-004614", new ScreeningRequest("Oleksiy Kuznetsov") { YearOfBirth = 1984, Country = "United States", Nationality = "Ukraine", Email = "o.kuznetsov@example.com" }, personSources),
+    new("CUST-000205", "SAV-007702", new ScreeningRequest("Emily Hartwell") { YearOfBirth = 1992, Country = "United States", Nationality = "United States", Email = "e.hartwell@example.com" }, personSources),
+};
+
+var manifest = new List<string> { "file,customerId,accountId,sequence,trigger,listDate,screenedAtUtc,previousRecordHash,screeningHash,recordHash,matches,added,removed,changed,unchanged,reviews" };
+var reviewRows = new List<string> { "file,customerId,sequence,reviewer,role,decision,entryIds,reviewedAtUtc,hash" };
+var allChains = new List<(Customer C, List<(string File, ScreeningRecord Rec, string Json)> Chain)>();
+
+// Steps for each customer: onboarding, then a rescreen at each list update after it, with reviews at set times.
+// A review step: (reviewer, role, decision, time, entries: "all" | "added" | "changed", reason builder)
+foreach (var c in customers)
+{
+    var chain = new List<(string File, ScreeningRecord Rec, string Json)>();
+    foreach (var step in Plan(c))
+    {
+        var (screener, _, listRef) = lists[step.ListKey];
+        ScreeningRecord rec;
+        if (chain.Count == 0)
+        {
+            rec = screener.CreateRecord(c.Request, screener.Screen(c.Request), step.At,
+                recordOptions: Options(c, step.ListKey, null, ScreeningTriggers.Onboarding, step.Reference));
+        }
+        else
+        {
+            var prev = chain[^1];
+            rec = screener.Rescreen(prev.Json, c.Request,
+                recordOptions: Options(c, step.ListKey, prev.Rec.ScreeningHash, ScreeningTriggers.ListUpdate, "OFAC list update: " + listRef),
+                screenedAt: step.At);
+        }
+
+        foreach (var r in step.Reviews)
+        {
+            var ids = r.Entries switch
+            {
+                "all" => rec.Matches.Select(m => m.EntryId).ToList(),
+                "added" => rec.Rescreen!.MatchesAdded.ToList(),
+                "changed" => rec.Rescreen!.MatchesChanged.ToList(),
+                _ => throw new InvalidOperationException(r.Entries),
+            };
+            if (ids.Count == 0)
+            {
+                throw new InvalidOperationException($"{c.CustomerId} step {chain.Count + 1}: review '{r.Decision}' covers no entries.");
+            }
+
+            var review = new ScreeningReview(r.Reviewer, r.Role, r.Decision, r.At) { Reason = r.Reason(rec, ids) };
+            foreach (var id in ids)
+            {
+                review.EntryIds.Add(id);
+            }
+
+            rec.AddReview(review);
+        }
+
+        var json = rec.ToJson();
+        var file = $"{c.CustomerId}-{chain.Count + 1}-{(chain.Count == 0 ? "onboarding" : "rescreen")}-{step.ListKey}.json";
+        File.WriteAllText(Path.Combine(outDir, file), json, new UTF8Encoding(false));
+        chain.Add((file, rec, json));
+
+        var rs = rec.Rescreen;
+        manifest.Add(string.Join(",", file, c.CustomerId, c.AccountId, chain.Count, rec.Trigger, step.ListKey, Iso(rec.ScreenedAtUtc),
+            rec.PreviousRecordHash ?? "", rec.ScreeningHash, rec.RecordHash, Ids(rec.Matches.Select(m => m.EntryId)),
+            Ids(rs?.MatchesAdded), Ids(rs?.MatchesRemoved), Ids(rs?.MatchesChanged), Ids(rs?.MatchesUnchanged), rec.Reviews.Count));
+        foreach (var r in rec.Reviews)
+        {
+            reviewRows.Add(string.Join(",", file, c.CustomerId, r.Sequence, Csv(r.Reviewer), Csv(r.Role), Csv(r.Decision), Ids(r.EntryIds), Iso(r.ReviewedAtUtc), r.Hash));
+        }
+    }
+
+    allChains.Add((c, chain));
+}
+
+File.WriteAllText(Path.Combine(outDir, "records.csv"), string.Join("\n", manifest) + "\n", new UTF8Encoding(false));
+File.WriteAllText(Path.Combine(outDir, "reviews.csv"), string.Join("\n", reviewRows) + "\n", new UTF8Encoding(false));
+
+// Verify every file as stored on disk, and each customer's chain.
+var ok = true;
+foreach (var (c, chain) in allChains)
+{
+    var texts = chain.Select(x => File.ReadAllText(Path.Combine(outDir, x.File))).ToList();
+    foreach (var (x, text) in chain.Zip(texts))
+    {
+        var v = ScreeningRecordVerifier.Verify(text);
+        ok &= v.IsValid && v.RecordHash == x.Rec.RecordHash;
+        Console.WriteLine($"verify {x.File}: {v.IsValid} {v.RecordHash} {string.Join(" ", v.Problems)}");
+    }
+
+    var vc = ScreeningRecordVerifier.VerifyChain(texts);
+    ok &= vc.IsValid;
+    Console.WriteLine($"chain {c.CustomerId}: {vc.IsValid} {string.Join(" ", vc.Problems)}");
+}
+
+Console.WriteLine(ok ? "ALL VERIFIED" : "VERIFICATION FAILED");
+
+// What each record shows.
+foreach (var (c, chain) in allChains)
+{
+    Console.WriteLine($"\n=== {c.CustomerId} {c.Request.Name} ({c.Request.YearOfBirth}, {c.Request.Nationality})");
+    foreach (var (file, rec, _) in chain)
+    {
+        var rs = rec.Rescreen;
+        Console.WriteLine($"{file}: screened {Iso(rec.ScreenedAtUtc)}, list {rec.ListDate:yyyy-MM-dd}, loaded {Iso(rec.ListLoadedAtUtc)}, total {rec.TotalMatches}"
+            + (rs is null ? "" : $", listChanged {rs.ListChanged}, sameQuery {rs.SameQuery}, added [{Ids(rs.MatchesAdded)}], removed [{Ids(rs.MatchesRemoved)}], changed [{Ids(rs.MatchesChanged)}], unchanged [{Ids(rs.MatchesUnchanged)}]"));
+        foreach (var m in rec.Matches)
+        {
+            Console.WriteLine($"   match {m.EntryId} {m.ListedName} {m.Score:0.0} [{string.Join(",", m.Programs)}] | " + string.Join("; ", m.ComparedFields.Where(f => f.Field != "name").Select(f => $"{f.Field}: {f.Result} [{string.Join(",", f.ListedValues ?? Array.Empty<string>())}]")));
+        }
+
+        foreach (var r in rec.Reviews)
+        {
+            Console.WriteLine($"   review {r.Sequence} {r.Reviewer} ({r.Role}) {r.Decision} [{Ids(r.EntryIds)}] at {Iso(r.ReviewedAtUtc)} alsoApprovedThreshold={r.AlsoApprovedThreshold}: {r.Reason}");
+        }
+    }
+}
+
+// As-of state of each customer at checkpoints, from the stored records only.
+var checkpoints = new[]
+{
+    U(3, 14, 0), U(3, 14, 20), U(3, 15, 0), U(3, 16, 0), U(4, 15, 30), U(4, 16, 10), U(4, 16, 30), U(5, 0, 0), U(5, 13, 50), U(6, 0, 0),
+    U(8, 15, 0), U(8, 16, 15), U(8, 17, 0), U(8, 19, 0), U(9, 12, 0), U(9, 16, 40), U(9, 17, 0), U(9, 20, 0), U(10, 12, 0), U(10, 14, 30),
+    U(10, 16, 40), U(10, 17, 0), U(10, 18, 0), U(15, 12, 0),
+};
+Console.WriteLine();
+foreach (var (c, chain) in allChains)
+{
+    foreach (var t in checkpoints)
+    {
+        Console.WriteLine($"asof {c.CustomerId} {Iso(t)}: {AsOf.State(chain.Select(x => x.Json).ToList(), t)}");
+    }
+}
+
+static string Iso(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+static string Ids(IEnumerable<int>? ids) => ids is null ? "" : string.Join(" ", ids);
+static string Csv(string s) => s.Contains(',') || s.Contains('"') ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+
+static string Years(ScreeningRecord rec, IEnumerable<int> ids) => string.Join("; ", rec.Matches.Where(m => ids.Contains(m.EntryId)).Select(m =>
+    $"entry {m.EntryId}: {string.Join(" or ", (m.ComparedFields.Single(f => f.Field == "yearOfBirth").ListedValues ?? Array.Empty<string>()).Select(v => v.Substring(0, 4)).Distinct())}"));
+
+static void RequireDobConflict(ScreeningRecord rec, IEnumerable<int> ids)
+{
+    foreach (var m in rec.Matches.Where(m => ids.Contains(m.EntryId)))
+    {
+        var dob = m.ComparedFields.Single(f => f.Field == "yearOfBirth");
+        if (dob.Result != "conflict")
+        {
+            throw new InvalidOperationException($"Entry {m.EntryId}: year of birth is '{dob.Result}', so it does not clear the hit.");
+        }
+    }
+}
+
+static string ClearOnDob(ScreeningRecord rec, List<int> ids, string born, string extra = "")
+{
+    RequireDobConflict(rec, ids);
+    return $"Not {(ids.Count == 1 ? "the listed person" : "any of the listed persons")}. Cleared on the date of birth: the customer was born in {born} (passport, verified at onboarding), and no listed date of birth is within one year of it ({Years(rec, ids)}). No identifier matched.{extra}";
+}
+
+IEnumerable<Step> Plan(Customer c)
+{
+    const string analyst = "A. Jones", analystRole = "Analyst", officer = "J. Smith", officerRole = "OFAC Officer";
+    string Scores(ScreeningRecord rec, List<int> ids)
+    {
+        var s = rec.Matches.Where(m => ids.Contains(m.EntryId)).Select(m => m.Score).ToList();
+        return s.Count == 1 ? $"scored {s[0]:0.0}" : $"scored {s.Min():0.0} to {s.Max():0.0}";
+    }
+
+    switch (c.CustomerId)
+    {
+        case "CUST-000201": // Hector Contreras: a matched entry is removed from the list (delisted on 7 December)
+            yield return new Step("2026-12-02", U(3, 14, 10), "Online application APP-2026-1203-041", new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Escalated, U(3, 14, 25), "all", (r, ids) => $"{ids.Count} potential matches {Scores(r, ids)}, on the name alone. Passed to the OFAC Officer for a second review because one name score is above 95."),
+                new(officer, officerRole, ScreeningDecisions.Cleared, U(3, 15, 5), "all", (r, ids) => ClearOnDob(r, ids, "1990")),
+            });
+            yield return new Step("2026-12-08", U(8, 16, 0), null, new());
+            yield return new Step("2026-12-09", U(9, 16, 30), null, new());
+            yield return new Step("2026-12-10", U(10, 16, 30), null, new());
+            break;
+        case "CUST-000202": // Gabriel Cueva: a rescreen finds a new match (9 December additions), escalated, cleared the next day
+            yield return new Step("2026-12-02", U(4, 15, 20), "Online application APP-2026-1204-077", new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Cleared, U(4, 15, 35), "all", (r, ids) => ClearOnDob(r, ids, "1979")),
+            });
+            yield return new Step("2026-12-08", U(8, 16, 0), null, new());
+            yield return new Step("2026-12-09", U(9, 16, 30), null, new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Escalated, U(9, 16, 50), "added", (r, ids) => $"New potential match after the list update of 9 December: entry {ids[0]}, {Scores(r, ids)} on the name alone, added to the list that day. Passed to the OFAC Officer for a second review because the name score is high and the entry is new."),
+                new(officer, officerRole, ScreeningDecisions.Cleared, U(10, 14, 15), "added", (r, ids) => ClearOnDob(r, ids, "1979")),
+            });
+            yield return new Step("2026-12-10", U(10, 16, 30), null, new());
+            break;
+        case "CUST-000203": // Hamida Nabagala: a matched entry's identifiers and date of birth change (10 December)
+            yield return new Step("2026-12-02", U(4, 16, 0), "Online application APP-2026-1204-093", new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Escalated, U(4, 16, 20), "all", (r, ids) => $"{ids.Count} potential matches {Scores(r, ids)}, on the name alone. The listed nationality of entry 49967 is the same as the customer's (Uganda). Passed to the OFAC Officer for a second review."),
+                new(officer, officerRole, ScreeningDecisions.Cleared, U(4, 16, 45), "all", (r, ids) => ClearOnDob(r, ids, "1975", " The listed nationality of entry 49967 is the same as the customer's, but a nationality shared by many people does not show that the customer is the listed person.")),
+            });
+            yield return new Step("2026-12-08", U(8, 16, 0), null, new());
+            yield return new Step("2026-12-09", U(9, 16, 30), null, new());
+            yield return new Step("2026-12-10", U(10, 16, 30), null, new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Cleared, U(10, 16, 55), "changed", (r, ids) => $"Entry {ids[0]} changed in the list update of 10 December: OFAC replaced the passport with a national ID number and changed the listed date of birth. Reviewed again. " + ClearOnDob(r, ids, "1975")),
+            });
+            break;
+        case "CUST-000204": // Oleksiy Kuznetsov: a new match (8 December additions), escalated, second review still pending
+            yield return new Step("2026-12-02", U(5, 13, 40), "Online application APP-2026-1205-012", new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Cleared, U(5, 13, 55), "all", (r, ids) => ClearOnDob(r, ids, "1984")),
+            });
+            yield return new Step("2026-12-08", U(8, 16, 0), null, new()
+            {
+                new(analyst, analystRole, ScreeningDecisions.Escalated, U(8, 16, 30), "added", (r, ids) => $"New potential match after the list update of 8 December: entry {ids[0]}, {Scores(r, ids)}, added to the list that day. The listed date of birth differs from the customer's, but the name score is high and the listed nationality is the same as the customer's (Ukraine). Passed to the OFAC Officer for a second review."),
+            });
+            yield return new Step("2026-12-09", U(9, 16, 30), null, new());
+            yield return new Step("2026-12-10", U(10, 16, 30), null, new());
+            break;
+        case "CUST-000205": // Emily Hartwell: no potential matches at onboarding or at any rescreen
+            yield return new Step("2026-12-08", U(8, 18, 0), "Branch application BR-2026-1208-005", new());
+            yield return new Step("2026-12-09", U(9, 16, 30), null, new());
+            yield return new Step("2026-12-10", U(10, 16, 30), null, new());
+            break;
+    }
+}
+
+internal sealed record Customer(string CustomerId, string AccountId, ScreeningRequest Request, Dictionary<string, string> Sources);
+
+internal sealed record ReviewStep(string Reviewer, string Role, string Decision, DateTimeOffset At, string Entries, Func<ScreeningRecord, List<int>, string> Reason);
+
+internal sealed record Step(string ListKey, DateTimeOffset At, string? Reference, List<ReviewStep> Reviews);
+
+// The as-of answer, computed from the stored JSON only (as an outside database would): the newest record screened at or
+// before the time, the reviews made at or before the time, and, for a match that a rescreen found unchanged, the
+// decision carried over from the record before.
+internal static class AsOf
+{
+    public static string State(List<string> chain, DateTimeOffset t)
+    {
+        var docs = chain.Select(j => JsonDocument.Parse(j).RootElement).ToList();
+        var idx = docs.FindLastIndex(d => Time(d, "screenedAtUtc") <= t);
+        if (idx < 0)
+        {
+            return "not yet a customer (no record)";
+        }
+
+        var status = StatusAt(docs, idx, t);
+        var d = docs[idx];
+        var head = $"record {idx + 1} (list {d.GetProperty("list").GetProperty("listDate").GetString()?.Substring(0, 10)})";
+        if (status.Count == 0)
+        {
+            return head + ": no potential matches";
+        }
+
+        var groups = status.GroupBy(kv => kv.Value).Select(g => $"{g.Key} [{string.Join(" ", g.Select(kv => kv.Key))}]");
+        var open = status.Any(kv => kv.Value != "cleared");
+        return head + (open ? ": OPEN - " : ": all cleared - ") + string.Join("; ", groups);
+    }
+
+    private static Dictionary<int, string> StatusAt(List<JsonElement> docs, int idx, DateTimeOffset t)
+    {
+        var d = docs[idx];
+        var result = new Dictionary<int, string>();
+        var unchanged = new HashSet<int>();
+        if (d.TryGetProperty("rescreen", out var rs) && rs.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var x in rs.GetProperty("matchesUnchanged").EnumerateArray())
+            {
+                unchanged.Add(x.GetInt32());
+            }
+        }
+
+        var earlier = idx > 0 && unchanged.Count > 0 ? StatusAt(docs, idx - 1, t) : new Dictionary<int, string>();
+        foreach (var m in d.GetProperty("matches").EnumerateArray())
+        {
+            var id = m.GetProperty("entryId").GetInt32();
+            result[id] = unchanged.Contains(id) && earlier.TryGetValue(id, out var s) ? s : "awaiting review";
+        }
+
+        foreach (var r in d.GetProperty("reviews").EnumerateArray())
+        {
+            if (Time(r, "reviewedAtUtc") > t)
+            {
+                continue;
+            }
+
+            var decision = r.GetProperty("decision").GetString()!;
+            var label = decision == "escalated" ? "escalated, awaiting second review" : decision;
+            foreach (var x in r.GetProperty("entryIds").EnumerateArray())
+            {
+                result[x.GetInt32()] = label;
+            }
+        }
+
+        return result;
+    }
+
+    private static DateTimeOffset Time(JsonElement e, string name) => DateTimeOffset.Parse(e.GetProperty(name).GetString()!, CultureInfo.InvariantCulture);
+}

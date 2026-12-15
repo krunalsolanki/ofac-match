@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1",
+  "screenedAtUtc": "2026-12-08T18:00:00.000Z",
+  "ofacMatchVersion": "2.6.0",
+  "previousRecordHash": null,
+  "subject": {
+    "customerId": "CUST-000205",
+    "accountId": "SAV-007702"
+  },
+  "trigger": {
+    "type": "onboarding",
+    "reference": "Branch application BR-2026-1208-005"
+  },
+  "list": {
+    "fingerprint": "7f1e7ad1eee14662d2d0a147d9fd0bf55c66fdd37b6d1b31dddffc87cafa550c",
+    "fileHashes": {
+      "ADD.CSV": "2e5d62f24bad840217eb9193ad222123b28eb8d2138fb67864d96ae798885c37",
+      "ALT.CSV": "742baa58bdf99dd471e095a52e0c2ac1f106c83458e7fe0f2d3471fa67d68ade",
+      "CONS_ADD.CSV": "ccd31b540b0f864ff07ffbb3faab645d96db04561a5797915cf992a43fd2128a",
+      "CONS_ALT.CSV": "106ba0e33579c5d20693e414ad66a9145329f1db012a18c3bdc8f84491a32b81",
+      "CONS_COMMENTS.CSV": "90598524c9b4df9d1bda33e34036be990b761ddc376c6c4b191fe10f7a3353c3",
+      "CONS_PRIM.CSV": "4fe4f7faf8c5c329bb9f7cd5e145794aa267b21ec2ee5df82bacdd1d60a20545",
+      "SDN.CSV": "0cc3a63a9bd13771188cbc638ee47f2df73166ec23ae8090143a0b65f33b8c5a",
+      "SDN_COMMENTS.CSV": "8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1"
+    },
+    "loadedAtUtc": "2026-12-15T17:11:47.360Z",
+    "listDate": "2026-12-08T00:00:00.000Z",
+    "includesNonSdnLists": true
+  },
+  "options": {
+    "MaxResults": "25",
+    "MinScore": "85",
+    "Scoring.AllowExtraSearchedParts": "true",
+    "Scoring.CommonPartCoverageWeight": "0.7",
+    "Scoring.CommonPartEntries": "35",
+    "Scoring.CommonPartWeakFloor": "0.85",
+    "Scoring.CoverageWeight": "0.05",
+    "Scoring.ExtraPartPenalty": "0.1",
+    "Scoring.MiddleExtraWordOnly": "true",
+    "Scoring.MinPartScoreForFullName": "0.7",
+    "Scoring.OtherExtraWordPenalty": "0.5",
+    "Scoring.PatronymicAware": "true",
+    "Scoring.PrefixBoostThreshold": "0.7",
+    "Scoring.RareWordHalfEntries": "10",
+    "Scoring.RareWordWeight": "1",
+    "Scoring.RareWordWeightingForPeople": "false",
+    "Scoring.RelaxGivenNameWhenSurnamesExact": "true",
+    "Scoring.RelaxedGivenNameWeight": "0.4",
+    "Scoring.RequireAllPartsForFullName": "true",
+    "Scoring.UseNameEquivalents": "true",
+    "Scoring.UseRareWordWeighting": "true",
+    "ScreenWeakAliases": "false",
+    "YearOfBirthTolerance": "1"
+  },
+  "policy": {
+    "thresholdApproval": {
+      "approvedBy": "J. Smith, BSA Officer",
+      "approvedAtUtc": "2026-11-30T15:00:00.000Z",
+      "reference": "Risk committee minutes 2026-11-30, item 4: threshold 85, weak aliases not screened, up to 25 results kept in each record"
+    },
+    "excludedNames": [
+      {
+        "name": "EXAMPLE CREDIT UNION",
+        "reason": "Own institution's name, appears on internal transfers",
+        "approvedBy": "J. Smith, BSA Officer",
+        "approvedAtUtc": "2026-11-30T15:00:00.000Z"
+      }
+    ],
+    "builtInExclusions": {
+      "honorificsRemoved": [
+        "DR",
+        "MISS",
+        "MR",
+        "MRS",
+        "MS"
+      ],
+      "legalFormsRemovedFromCompanyNames": [
+        "AG",
+        "BHD",
+        "BV",
+        "CJSC",
+        "CO",
+        "COMPANY",
+        "CORP",
+        "CORPORATION",
+        "DMCC",
+        "FZCO",
+        "FZE",
+        "GMBH",
+        "INC",
+        "INCORPORATED",
+        "JSC",
+        "LIMITED",
+        "LLC",
+        "LLP",
+        "LP",
+        "LTD",
+        "NV",
+        "OAO",
+        "OJSC",
+        "OOO",
+        "PJSC",
+        "PLC",
+        "PTE",
+        "PVT",
+        "SA",
+        "SARL",
+        "SAS",
+        "SDN",
+        "SPA",
+        "SRL",
+        "ZAO"
+      ],
+      "weakAliasesScreened": false
+    }
+  },
+  "dataSources": {
+    "country": "Residential address, utility bill",
+    "email": "Account opening form",
+    "name": "Account opening form (online application)",
+    "nationality": "Passport, verified at onboarding",
+    "yearOfBirth": "Passport, verified at onboarding"
+  },
+  "query": {
+    "hashMethod": null,
+    "name": "Emily Hartwell",
+    "type": null,
+    "yearOfBirth": 1992,
+    "yearOfBirthHash": null,
+    "country": "United States",
+    "nationality": "United States",
+    "email": "e.hartwell@example.com",
+    "phone": null,
+    "website": null,
+    "cryptoAddress": null,
+    "idNumber": null
+  },
+  "totalMatches": 0,
+  "matchesLeftOut": 0,
+  "matches": [],
+  "rescreen": null,
+  "screeningHash": "13a15498ff6a87f6f82b58654d4de5bd11800d14986c456d79424251d0a61de5",
+  "reviews": []
+}

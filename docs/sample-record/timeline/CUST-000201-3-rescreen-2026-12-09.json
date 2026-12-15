@@ -1,0 +1,225 @@
+{
+  "schemaVersion": "1",
+  "screenedAtUtc": "2026-12-09T16:30:00.000Z",
+  "ofacMatchVersion": "2.6.0",
+  "previousRecordHash": "53111dcb73f6f5b8ee6b884b44c4d00ebb5a66d64bf7cfafba9ef755233ba43c",
+  "subject": {
+    "customerId": "CUST-000201",
+    "accountId": "CHK-004611"
+  },
+  "trigger": {
+    "type": "list update",
+    "reference": "OFAC list update: OFAC publication 1119 of 9 December 2026"
+  },
+  "list": {
+    "fingerprint": "2fdd9225685cd74b58bb6da87e3dde6ab5f5b0d4fab3d7ff6886183b03076ef1",
+    "fileHashes": {
+      "ADD.CSV": "f14ee6ba43b913b9135262939030888350b65cbefb64f698e05c188dbec92e64",
+      "ALT.CSV": "1866db08cfbdd5718b75ada040bbe2eaa101f9ad9b47eca8f89f9722c304b880",
+      "CONS_ADD.CSV": "ccd31b540b0f864ff07ffbb3faab645d96db04561a5797915cf992a43fd2128a",
+      "CONS_ALT.CSV": "106ba0e33579c5d20693e414ad66a9145329f1db012a18c3bdc8f84491a32b81",
+      "CONS_COMMENTS.CSV": "90598524c9b4df9d1bda33e34036be990b761ddc376c6c4b191fe10f7a3353c3",
+      "CONS_PRIM.CSV": "4fe4f7faf8c5c329bb9f7cd5e145794aa267b21ec2ee5df82bacdd1d60a20545",
+      "SDN.CSV": "318431aca44ef537b82f5269aa87585f26532648d59a3fa21e5169756b29c066",
+      "SDN_COMMENTS.CSV": "8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1"
+    },
+    "loadedAtUtc": "2026-12-15T17:11:48.189Z",
+    "listDate": "2026-12-09T00:00:00.000Z",
+    "includesNonSdnLists": true
+  },
+  "options": {
+    "MaxResults": "25",
+    "MinScore": "85",
+    "Scoring.AllowExtraSearchedParts": "true",
+    "Scoring.CommonPartCoverageWeight": "0.7",
+    "Scoring.CommonPartEntries": "35",
+    "Scoring.CommonPartWeakFloor": "0.85",
+    "Scoring.CoverageWeight": "0.05",
+    "Scoring.ExtraPartPenalty": "0.1",
+    "Scoring.MiddleExtraWordOnly": "true",
+    "Scoring.MinPartScoreForFullName": "0.7",
+    "Scoring.OtherExtraWordPenalty": "0.5",
+    "Scoring.PatronymicAware": "true",
+    "Scoring.PrefixBoostThreshold": "0.7",
+    "Scoring.RareWordHalfEntries": "10",
+    "Scoring.RareWordWeight": "1",
+    "Scoring.RareWordWeightingForPeople": "false",
+    "Scoring.RelaxGivenNameWhenSurnamesExact": "true",
+    "Scoring.RelaxedGivenNameWeight": "0.4",
+    "Scoring.RequireAllPartsForFullName": "true",
+    "Scoring.UseNameEquivalents": "true",
+    "Scoring.UseRareWordWeighting": "true",
+    "ScreenWeakAliases": "false",
+    "YearOfBirthTolerance": "1"
+  },
+  "policy": {
+    "thresholdApproval": {
+      "approvedBy": "J. Smith, BSA Officer",
+      "approvedAtUtc": "2026-11-30T15:00:00.000Z",
+      "reference": "Risk committee minutes 2026-11-30, item 4: threshold 85, weak aliases not screened, up to 25 results kept in each record"
+    },
+    "excludedNames": [
+      {
+        "name": "EXAMPLE CREDIT UNION",
+        "reason": "Own institution's name, appears on internal transfers",
+        "approvedBy": "J. Smith, BSA Officer",
+        "approvedAtUtc": "2026-11-30T15:00:00.000Z"
+      }
+    ],
+    "builtInExclusions": {
+      "honorificsRemoved": [
+        "DR",
+        "MISS",
+        "MR",
+        "MRS",
+        "MS"
+      ],
+      "legalFormsRemovedFromCompanyNames": [
+        "AG",
+        "BHD",
+        "BV",
+        "CJSC",
+        "CO",
+        "COMPANY",
+        "CORP",
+        "CORPORATION",
+        "DMCC",
+        "FZCO",
+        "FZE",
+        "GMBH",
+        "INC",
+        "INCORPORATED",
+        "JSC",
+        "LIMITED",
+        "LLC",
+        "LLP",
+        "LP",
+        "LTD",
+        "NV",
+        "OAO",
+        "OJSC",
+        "OOO",
+        "PJSC",
+        "PLC",
+        "PTE",
+        "PVT",
+        "SA",
+        "SARL",
+        "SAS",
+        "SDN",
+        "SPA",
+        "SRL",
+        "ZAO"
+      ],
+      "weakAliasesScreened": false
+    }
+  },
+  "dataSources": {
+    "country": "Residential address, utility bill",
+    "email": "Account opening form",
+    "name": "Account opening form (online application)",
+    "nationality": "Passport, verified at onboarding",
+    "yearOfBirth": "Passport, verified at onboarding"
+  },
+  "query": {
+    "hashMethod": null,
+    "name": "Hector Contreras",
+    "type": null,
+    "yearOfBirth": 1990,
+    "yearOfBirthHash": null,
+    "country": "United States",
+    "nationality": "United States",
+    "email": "h.contreras@example.com",
+    "phone": null,
+    "website": null,
+    "cryptoAddress": null,
+    "idNumber": null
+  },
+  "totalMatches": 1,
+  "matchesLeftOut": 0,
+  "matches": [
+    {
+      "entryId": 52387,
+      "listedName": "OBREGON PEREZ, Hector Andres",
+      "entryType": "Individual",
+      "lists": [
+        "SDN"
+      ],
+      "isOnSdnList": true,
+      "programs": [
+        "VENEZUELA"
+      ],
+      "score": 85,
+      "matchedBy": "Name",
+      "matchedName": "OBREGON PEREZ, Hector Andres",
+      "nameKind": "Primary",
+      "matchedWeakAlias": false,
+      "dateOfBirthConflict": true,
+      "countryConflict": true,
+      "nationalityConflict": true,
+      "identifierMatches": [],
+      "comparedFields": [
+        {
+          "field": "name",
+          "result": "score 85",
+          "listedValues": null,
+          "searchedSource": "Account opening form (online application)",
+          "listedSource": "SDN.CSV (primary name)"
+        },
+        {
+          "field": "yearOfBirth",
+          "result": "conflict",
+          "listedValues": [
+            "1983-08-29"
+          ],
+          "searchedSource": "Passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (date of birth)"
+        },
+        {
+          "field": "country",
+          "result": "conflict",
+          "listedValues": [
+            "Venezuela"
+          ],
+          "searchedSource": "Residential address, utility bill",
+          "listedSource": "ADD.CSV (address country)"
+        },
+        {
+          "field": "nationality",
+          "result": "conflict",
+          "listedValues": [
+            "Venezuela"
+          ],
+          "searchedSource": "Passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV (nationality and citizenship)"
+        },
+        {
+          "field": "email",
+          "result": "not listed",
+          "listedValues": null,
+          "searchedSource": "Account opening form",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        }
+      ],
+      "explanation": "Score 85.0 via FullName against Primary name \"OBREGON PEREZ, Hector Andres\"\n  Entry 52387: OBREGON PEREZ, Hector Andres (Individual; programs: VENEZUELA)\n  Full-name score 85.0; name-parts score 80.2\n  HECTOR -> HECTOR: similarity 1.000, sounds alike\n  CONTRERAS -> ANDRES: similarity 0.704\n  Date of birth conflict: listed 1983-08-29\n  Address country conflict: listed addresses in Venezuela\n  Nationality conflict: listed nationality or citizenship Venezuela",
+      "fingerprint": "cfef4325627388f268a8c3c6b9c1c8e56210c1c3c433eceb405426237ef2de20"
+    }
+  ],
+  "rescreen": {
+    "previousScreeningHash": "53111dcb73f6f5b8ee6b884b44c4d00ebb5a66d64bf7cfafba9ef755233ba43c",
+    "previousRecordHash": "53111dcb73f6f5b8ee6b884b44c4d00ebb5a66d64bf7cfafba9ef755233ba43c",
+    "previousReviewCount": 0,
+    "previousScreenedAtUtc": "2026-12-08T16:00:00.000Z",
+    "previousListFingerprint": "7f1e7ad1eee14662d2d0a147d9fd0bf55c66fdd37b6d1b31dddffc87cafa550c",
+    "listChanged": true,
+    "sameQuery": true,
+    "matchesAdded": [],
+    "matchesRemoved": [],
+    "matchesChanged": [],
+    "matchesUnchanged": [
+      52387
+    ]
+  },
+  "screeningHash": "4c3f59af2083ddc8b3ecdbc2b80350b7f7736b212c50bc3c658ea80115e809ed",
+  "reviews": []
+}

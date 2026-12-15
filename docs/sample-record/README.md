@@ -7,6 +7,8 @@ These two files show what an OfacMatch screening record looks like. They were ma
 
 The screening and review times in the first file were set by hand to show a realistic order of work, so they come before the time the list copy was loaded (`list.loadedAtUtc`). J. Smith approved the threshold as the BSA Officer and made the second review as the OFAC Officer; in a small firm one person often holds both roles, and the record flags it (`alsoApprovedThreshold`). The first screening uses the copy of the list of 4 December 2026, so that the rescreen, with the copy of 9 December 2026, has a real list change to show. A firm would normally screen against the latest copy of the list.
 
+For a longer example, [Sample screening records over time](timeline/README.md) has 19 records for five fictional customers screened against four copies of the OFAC lists (2 to 10 December 2026): a match removed from the list, new matches, a changed entry, a review left pending, and the expected status of each customer at chosen times.
+
 ## Check it yourself
 
 1. Download [screening-record.json](screening-record.json) (on GitHub, use the download button above the file).
