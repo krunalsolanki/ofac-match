@@ -1,0 +1,1419 @@
+{
+  "list_date": "2026-12-16",
+  "previous_list_date": "2026-12-15",
+  "counts": {
+    "added": 24,
+    "removed": 49,
+    "changed": 0,
+    "to_rescreen": 24
+  },
+  "added": [
+    {
+      "id": 56444,
+      "name": "WHYMS, Khadaff Travaldo",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "ER0217158",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56522,
+      "name": "DELANCY, Domonick Cordell",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AA242279",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56523,
+      "name": "FERGUSON, Darren Arthur",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AA300114",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56524,
+      "name": "SCAVELLA, Joshua McDonald",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 56525,
+      "name": "DAVIS, Riccardo Adolphus",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AA092977",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56526,
+      "name": "SYMONETTE, Prince Albert",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "ER0123446",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56528,
+      "name": "TOP NOTCH BUILDERS LIMITED",
+      "type": "Entity",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "TOP NOTCH BUILDERS AND HEAVY EQUIPMENT"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "101-720-250",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56529,
+      "name": "PPP INVESTMENTS AND CONSTRUCTION CO. LTD",
+      "type": "Entity",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "PPP INVESTMENTS \u0026 CONSTRUCTION CO. LTD"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "104-376-434",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56530,
+      "name": "HIELD, Samson Robert",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "ER0069671",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56531,
+      "name": "BOWE, Alecia Shawjuan",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AA034904",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56532,
+      "name": "BOWEPARTNERS AND ASSOCIATES MANAGEMENT COMPANY LIMITED COUNSEL AND ATTORNEYS-AT-LAW",
+      "type": "Entity",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "BOWEPARTNERS \u0026 ASSOCIATES",
+        "BOWEPARTNERS \u0026 ASSOCIATES MANAGEMENT COMPANY LIMITED COUNSEL \u0026 ATTORNEYS-AT-LAW"
+      ],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "www.bowepartners.com"
+        }
+      ],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "100-838-518",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56533,
+      "name": "BOWEPARTNERS AND ASSOCIATES CORPORATE SERVICES LIMITED",
+      "type": "Entity",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "BOWEPARTNERS \u0026 ASSOCIATES CORPORATE SERVICES LIMITED"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "100-829-684",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56534,
+      "name": "COMPLETE CONSTRUCTION INVESTMENT AND DEVELOPMENT CO. LTD",
+      "type": "Entity",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [
+        "COMPLETE CONSTRUCTION INVESTMENT \u0026 DEVELOPMENT CO. LTD"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "118-027-384",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56652,
+      "name": "BOWE JR., Mario Alexander",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "ER0164027",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56653,
+      "name": "MEDINA MARMOLEJO, Ricardo",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "19388284",
+          "country": "Colombia"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AO884336",
+          "country": "Colombia"
+        }
+      ]
+    },
+    {
+      "id": 56654,
+      "name": "OLIVER, Elvis Elkana",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "ER0184316",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56732,
+      "name": "SMITH, Pedro Vincent",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "R161243",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 56734,
+      "name": "ELLIS, Sheikh Vashon",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 56736,
+      "name": "DAVIDSON, Danny",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "1541964",
+          "country": "Jamaica"
+        }
+      ]
+    },
+    {
+      "id": 56738,
+      "name": "SEYMOUR, Vandyke",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 56739,
+      "name": "SEYMOUR, Raleigh",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 56741,
+      "name": "BASSETT, Dwayne Andrew",
+      "type": "Individual",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AA039888",
+          "country": "Bahamas, The"
+        }
+      ]
+    },
+    {
+      "id": 59352,
+      "name": "C6-JET",
+      "type": "Aircraft",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "OtherIdNumber",
+          "label": "Aircraft Tail Number",
+          "value": "C6-JET",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 59353,
+      "name": "K.W. PAVING LTD.",
+      "type": "Entity",
+      "programs": [
+        "ILLICIT-DRUGS-EO14059"
+      ],
+      "aliases": [],
+      "identifiers": [
+        {
+          "type": "Website",
+          "label": "Website",
+          "value": "https://www.kwpaving.com/"
+        }
+      ],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "100-461-084",
+          "country": "Bahamas, The"
+        }
+      ]
+    }
+  ],
+  "removed": [
+    {
+      "id": 18939,
+      "name": "WAKED MONEY LAUNDERING ORGANIZATION",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 18940,
+      "name": "WAKED HATUM, Nidal Ahmed",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "WAKED HATOUM, Nidal"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "N-19-680",
+          "country": "Panama"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "1000272479",
+          "country": "Panama"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AAI105713",
+          "country": "Spain"
+        },
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "0662764600",
+          "country": "Spain"
+        },
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "A06627646N",
+          "country": "Spain"
+        }
+      ]
+    },
+    {
+      "id": 18941,
+      "name": "WAKED FARES, Abdul Mohamed",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "N-19-804",
+          "country": "Panama"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "1640816",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 18942,
+      "name": "WAKED HATUM, Gazy",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "WAKED HATUM, Ghazi"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "N-19624",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 18943,
+      "name": "WAKED HATUM, Jalal Ahmed",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "WAKED HATOUM, Jalal"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "3-700-2344",
+          "country": "Panama"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "0091672",
+          "country": "Panama"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "1426177",
+          "country": "Panama"
+        },
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "1706460",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 18944,
+      "name": "WAKED HATUM, Ali",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "N-19-612",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 18950,
+      "name": "VIDA PANAMA (ZONA LIBRE) S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "238590056210046",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 18951,
+      "name": "GRUPO WISA, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "LA RIVIERA"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "645451-1-458900",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 18952,
+      "name": "GRUPO W S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "4067941425327",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19130,
+      "name": "WAKED DARWICH, Mohamed Abdo",
+      "type": "Individual",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "WAKED DARWICH, Hamudi"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Cedula No.",
+          "value": "N-19-828",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19144,
+      "name": "GRUPO CIMA PANAMA, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "408392-1-425571",
+          "country": "Panama"
+        },
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "425571-1-408392",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19146,
+      "name": "INMOBILIARIA ROYPAL, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "46966-79-305611",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19147,
+      "name": "FELIX B. MADURO S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "811226-1-498041",
+          "country": "Panama"
+        },
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "78-273-13798",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19149,
+      "name": "PANLI HOLDINGS, INC.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "144868-1-384842",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19150,
+      "name": "NARANJO ABAJO, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "657-564-1462",
+          "country": "Panama"
+        },
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "657-564-14620",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19151,
+      "name": "SOHO DEVELOPERS, INC.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "2046910-1-747341",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19155,
+      "name": "XZACT, INC.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "697297-1-467988",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19156,
+      "name": "ALBORADA S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "63628-51-355574",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19157,
+      "name": "ALBORADA GARDENS, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "1992533-1-738897",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19158,
+      "name": "HOTELERA MUNDIAL, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "22515-10-201355",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19159,
+      "name": "V.P. PROPERTIES, INC.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "2088592-1-754706",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19161,
+      "name": "SEGOVIA IMPORT \u0026 EXPORT CORP.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "SEGOVIA IMPORT AND EXPORT CORP."
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "1153864-1-572287",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19162,
+      "name": "PANAMA-CHILE INTERNACIONAL, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "883961-1-511666",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19165,
+      "name": "PLAZA MILENIO, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "MILLENNIUM PLAZA, S.A."
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "15280-1-366202",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19167,
+      "name": "BIENES RAICES DEL CARIBE, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "72212-1-374180",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19168,
+      "name": "CACIQUE 1 S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "155598483-2-2015",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19170,
+      "name": "LA GRAN VIA ZONA LIBRE, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "26025-152-221903",
+          "country": "Panama"
+        },
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "26025-152-221909",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19172,
+      "name": "RESIDENCIAL CANAL VIEW, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "22723-133-202910",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19174,
+      "name": "INMOBILIARIA J \u0026 M CORP",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [
+        "INMOBILIARIA J AND M CORP"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "884675-1-511785",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19175,
+      "name": "NUTRISHOP, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "1013362-1-538789",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19176,
+      "name": "SISTEMA CORESCO, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "59784-2-345231",
+          "country": "Panama"
+        },
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "1776589-1-345231",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19178,
+      "name": "INVERSIONES LDT, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "40136-117-278301",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19179,
+      "name": "SERVICIO DE EQUIPO RODANTE INCORPORADO",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "16143-166-154062",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19180,
+      "name": "MALALA 786, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "2300164-1-789790",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19182,
+      "name": "WAYSIDE CORPORATION",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "10415-108-106338",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19183,
+      "name": "GLENDOR FINANCE S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "2041747-1-746484",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19184,
+      "name": "LA RIVIERA, PANAMA, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "556399-1-444264",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19186,
+      "name": "WAREHOUSE OUTLETS, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "61872-33-350508",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19187,
+      "name": "TROLL PROPERTIES, INC.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "991715-1-534344",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19188,
+      "name": "INMOBILIARIA MULTI-TIENDAS, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "1008619-1-537654",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19190,
+      "name": "DISTRIBUIDORA MARBELLA, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "11542-26-115837",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19193,
+      "name": "LAGUNA MAR INTERNACIONAL, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "212214-1-397111",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19194,
+      "name": "VISION 20-20, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "2107640-1-757913",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19195,
+      "name": "GRUPO CEDRO PANAMA S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "2039933-1-746238",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19198,
+      "name": "ADJUSTMENT BUSINESS CORP.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "264715-1-405109",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19199,
+      "name": "MEDAL INVERSIONES, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "62962-44-353646",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19202,
+      "name": "DESARROLLO URBANISTICO DEL ATLANTICO, S.A.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "30564-13-239335",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 19308,
+      "name": "WESTLINE ENTERPRISES, INC.",
+      "type": "Entity",
+      "programs": [
+        "SDNTK"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "1351606-1-617448",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 40205,
+      "name": "KIM, Myong Chol",
+      "type": "Individual",
+      "programs": [
+        "DPRK3"
+      ],
+      "aliases": [
+        "KIM, Myo\u0027ng-Ch\u0027o\u0027l"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "836210080",
+          "country": "Korea, North"
+        }
+      ]
+    }
+  ],
+  "changed": []
+}

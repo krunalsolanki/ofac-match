@@ -6,6 +6,7 @@ entries, removed entries, and changes that need customers to be rescreened.
 These are automatic summaries, not the official record; see OFAC's
 [Recent Actions](https://ofac.treasury.gov/recent-actions) for the official notices.
 
+- [16 December 2026](2026-12-16.md)
 - [15 December 2026](2026-12-15.md)
 - [10 December 2026](2026-12-10.md)
 - [9 December 2026](2026-12-09.md)
