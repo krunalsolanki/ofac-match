@@ -13,7 +13,7 @@ The plain-English summaries are one folder up, in [docs/sdn-changes](../README.m
 | File | Contents |
 |---|---|
 | `changes.csv` | One row per change, for all weeks. Cumulative. |
-| `YYYY-MM-DD.json` | One comparison: counts, every added and removed entry with its aliases and identifiers, and every changed entry with its changes. |
+| `YYYY-MM-DD.json` | One comparison: counts, every added and removed entry with its aliases, identifiers and ID numbers, and every changed entry with its changes. |
 | `lists.csv` | One row per copy of the list that was compared: its date, size, and SHA-256 hashes of OFAC's files. |
 
 ### `changes.csv`
@@ -32,9 +32,15 @@ The plain-English summaries are one folder up, in [docs/sdn-changes](../README.m
 
 Identifiers are the email addresses, websites, phone and fax numbers and digital currency addresses that OFAC lists in an entry's remarks, written as OFAC labels them (for example `Digital Currency Address - ETH 0x...`).
 
+ID numbers are the passport, national ID, tax ID, registration, IMO, MMSI, SWIFT/BIC and other numbers that OFAC lists in an entry's remarks. In `changes.csv`, a new or removed ID number of a changed entry is an `identifier` row, written as OFAC labels it, with the country in brackets (for example `Passport A1234567 (Iran)`).
+
+### `YYYY-MM-DD.json`
+
+Each added and removed entry has `identifiers` (as defined above) and `id_numbers`, a list of its ID numbers with `type`, `label`, `value` and `country` (the country OFAC gives for the number, or null). Files written before `id_numbers` was added, including all files up to 15 December 2026, do not have it. For their added and removed entries, the ID numbers are not in this folder but in the remarks of OFAC's own files; the summaries one folder up did count them.
+
 ### `lists.csv`
 
-`list_date, entries, aliases, identifiers, sha256_sdn, sha256_alt, sha256_add, sha256_comments`. The hashes are of OFAC's files exactly as downloaded (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV). An empty hash means that file was not part of that copy.
+`list_date, entries, aliases, identifiers, sha256_sdn, sha256_alt, sha256_add, sha256_comments`. The hashes are of OFAC's files exactly as downloaded (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV). An empty hash means that file was not part of that copy. `identifiers` counts identifiers as defined above, not ID numbers.
 
 ## How changes are found
 

@@ -2,6 +2,10 @@
 
 The dataset has its own version numbers, separate from the OfacMatch software. Each version is published on Zenodo under one "all versions" DOI: [10.5281/zenodo.25139988](https://doi.org/10.5281/zenodo.25139988). Between versions, the daily record in this folder keeps growing; the versioned releases are fixed copies.
 
+## Changes since 1.0.0
+
+- The JSON file for each comparison now lists the ID numbers (passport, national ID, tax ID, registration, IMO and other numbers) of every added and removed entry, in a new `id_numbers` field. Until now these were counted in the plain-English summaries but missing from the JSON files: `identifiers` holds only email addresses, websites, phone and fax numbers and digital currency addresses. Files written before this change, including all files up to 15 December 2026 and those in version 1.0.0, do not have the new field.
+
 ## 1.0.0 (December 2026)
 
 First release. DOI: [10.5281/zenodo.25139989](https://doi.org/10.5281/zenodo.25139989)

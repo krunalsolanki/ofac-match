@@ -119,7 +119,7 @@
           {
             "name": "identifiers",
             "type": "integer",
-            "description": "Identifiers in remarks"
+            "description": "Identifiers in remarks (email, website, phone, fax, digital currency address); not ID numbers"
           },
           {
             "name": "sha256_sdn",

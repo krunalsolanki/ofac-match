@@ -41,7 +41,7 @@ RESOURCES = [
      "Daily automatic record from December 2026: one row per change between two copies of the list", CHANGE_FIELDS),
     ("lists", "lists.csv", "Each copy of the list used by the daily record, with its size and SHA-256 hashes of OFAC's files", [
         ("list_date", D, "Date of the latest OFAC publication included in the copy"),
-        ("entries", I, "Entries on the SDN list"), ("aliases", I, "Aliases"), ("identifiers", I, "Identifiers in remarks"),
+        ("entries", I, "Entries on the SDN list"), ("aliases", I, "Aliases"), ("identifiers", I, "Identifiers in remarks (email, website, phone, fax, digital currency address); not ID numbers"),
         ("sha256_sdn", S, "SHA-256 of SDN.CSV as downloaded"), ("sha256_alt", S, "SHA-256 of ALT.CSV"),
         ("sha256_add", S, "SHA-256 of ADD.CSV"), ("sha256_comments", S, "SHA-256 of SDN_COMMENTS.CSV; empty if not part of the copy"),
     ]),

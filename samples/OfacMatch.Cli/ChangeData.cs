@@ -62,6 +62,9 @@ internal static class ChangeData
             new UTF8Encoding(false));
     }
 
+    // "identifiers" keeps its first meaning (email, website, phone, fax and crypto addresses). ID numbers such as
+    // passports and registration numbers are listed separately in "id_numbers", with the country OFAC gives.
+    // The Markdown summary counts both, so both must be here.
     private static object Summary(SanctionsEntry e) => new
     {
         id = e.Id,
@@ -70,6 +73,7 @@ internal static class ChangeData
         programs = e.Programs,
         aliases = e.Aliases.Select(a => a.Name),
         identifiers = e.Identifiers.Select(i => new { type = i.Type.ToString(), label = i.Label, value = i.Value }),
+        id_numbers = e.IdNumbers.Select(i => new { type = i.Type.ToString(), label = i.Label, value = i.Value, country = i.Country }),
     };
 
     private static IEnumerable<string> Rows(SanctionsListDiff diff, string fromDate, string toDate)
