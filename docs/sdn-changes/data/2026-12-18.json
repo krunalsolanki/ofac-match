@@ -1,0 +1,1028 @@
+{
+  "list_date": "2026-12-18",
+  "previous_list_date": "2026-12-17",
+  "counts": {
+    "added": 33,
+    "removed": 15,
+    "changed": 2,
+    "to_rescreen": 34
+  },
+  "added": [
+    {
+      "id": 59364,
+      "name": "ROCA SANCHEZ, Gustavo Renan",
+      "type": "Individual",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59365,
+      "name": "CORONA CHAVEZ, Yuri",
+      "type": "Individual",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59366,
+      "name": "RECIO CARBAJAL, Roy Luis",
+      "type": "Individual",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59367,
+      "name": "KHALIQ, Iltaph",
+      "type": "Individual",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59368,
+      "name": "SOCIEDAD DE RESPONSABILIDAD LIMITADA MULTISERF",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [
+        "MULTISERF SRL"
+      ],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59369,
+      "name": "MULTISERF TRADE SA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "RUC #",
+          "value": "155780910-2-2026",
+          "country": "Panama"
+        }
+      ]
+    },
+    {
+      "id": 59370,
+      "name": "ESTRADA JIMENEZ, Leonor de los Dolores",
+      "type": "Individual",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "N435516",
+          "country": "Cuba"
+        },
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "73122411491",
+          "country": "Cuba"
+        }
+      ]
+    },
+    {
+      "id": 59371,
+      "name": "INTERAUDIT SA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59372,
+      "name": "CONSULTORIA ECONOMICA CANEC SA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [
+        "CONSULTORIA ECONOMICA CIENFUEGOS SA"
+      ],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59373,
+      "name": "CENTRO INTERNACIONAL DE LA HABANA SA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59374,
+      "name": "EMPRESA MECANICA DE TRANSFORMADO DEL ACERO",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59375,
+      "name": "EMPRESA DE PRODUCCIONES MECANICAS FABRIC AGUILAR NORIEGA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [
+        "EMPRESA PLANTA MECANICA"
+      ],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59376,
+      "name": "SOCIEDAD MERCANTIL ALBUS SA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59377,
+      "name": "SUMAI SA",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59390,
+      "name": "SHANGHAI BREEZE SHIPPING CO LTD",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6368551",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 59391,
+      "name": "AACEN SHIPPING AGENCIES PRIVATE LIMITED",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59392,
+      "name": "KRISHNAMURTHI, Gangaikondan Ramasubramaniyan",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Identification Number",
+          "value": "05209784",
+          "country": "India"
+        }
+      ]
+    },
+    {
+      "id": 59397,
+      "name": "MANIAC MURDER CULT",
+      "type": "Entity",
+      "programs": [
+        "FTO",
+        "SDGT"
+      ],
+      "aliases": [
+        "MANIACS MURDER CULT",
+        "MANIACS: CULT OF KILLING"
+      ],
+      "identifiers": [],
+      "id_numbers": []
+    },
+    {
+      "id": 59403,
+      "name": "U M KHONA AND CO",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "U M KHONA AND COMPANY",
+        "U M KHONA \u0026 CO",
+        "UMERSHI MANSHI KHONA AND CO"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "AAAFU1902H",
+          "country": "India"
+        },
+        {
+          "type": "OtherIdNumber",
+          "label": "Legal Entity Number",
+          "value": "98450066436971A41C62",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 59404,
+      "name": "LAPSIA, Harsh Jayant",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "W1831701",
+          "country": "India"
+        }
+      ]
+    },
+    {
+      "id": 59405,
+      "name": "LAPSIA, Jayant Laxmichand",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "LAPSIAA, Jayyant",
+        "LAPSIA, Jayyant"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "F7802930",
+          "country": "India"
+        }
+      ]
+    },
+    {
+      "id": 59407,
+      "name": "SARMAYEH BONYAN FARAD COMPANY",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "10103934180",
+          "country": "Iran"
+        },
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "411365845199",
+          "country": "Iran"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "342847",
+          "country": "Iran"
+        }
+      ]
+    },
+    {
+      "id": 59408,
+      "name": "BHD DIS TICARET ANONIM SIRKETI",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "16811466450",
+          "country": "Turkey"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Chamber of Commerce Number",
+          "value": "228935-5",
+          "country": "Turkey"
+        }
+      ]
+    },
+    {
+      "id": 59409,
+      "name": "ARYA POLIMER NIKAN MEHR CO",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "ARYA POLYMER NIKAN MEHR CO."
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "14007839568",
+          "country": "Iran"
+        },
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "411615347965",
+          "country": "Iran"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "35003",
+          "country": "Iran"
+        }
+      ]
+    },
+    {
+      "id": 59410,
+      "name": "EKONET TEKSTIL VE AMBALAJ SANAYI TICARET ANONIM SIRKETI",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "3300336210",
+          "country": "Turkey"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "24984",
+          "country": "Turkey"
+        }
+      ]
+    },
+    {
+      "id": 59411,
+      "name": "GULYUVA, Kadir Fikret",
+      "type": "Individual",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "U22760116",
+          "country": "Turkey"
+        },
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "45592113998",
+          "country": "Turkey"
+        }
+      ]
+    },
+    {
+      "id": 59422,
+      "name": "QAA ALBAHAR MARINE SERVICES",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "0110355",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "1010910",
+          "country": "United Arab Emirates"
+        }
+      ]
+    },
+    {
+      "id": 59423,
+      "name": "GAS CONCEPT",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9386299",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "314132000",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 59424,
+      "name": "SONIC PETROKIMYA URUNLERI SANAYI VE DIS TICARET LIMITED SIRKETI",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "SONIC PETROCHEMICAL PRODUCTS INDUSTRY AND FOREIGN TRADE LIMITED COMPANY"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Chamber of Commerce Number",
+          "value": "321481-5",
+          "country": "Turkey"
+        }
+      ]
+    },
+    {
+      "id": 59425,
+      "name": "AGS PARAFIN SANAYI VE TICARET ANONIM SIRKETI",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "AGS PARAFIN SAN VE TIC. A.S."
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "0080607245",
+          "country": "Turkey"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "99766",
+          "country": "Turkey"
+        }
+      ]
+    },
+    {
+      "id": 59426,
+      "name": "BRIDGE ALNAHDAH UNITED INVESTMENT",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "BRIDGE AL NAHDAH UNITED INVESTMENT LLC"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "1275837",
+          "country": "Oman"
+        }
+      ]
+    },
+    {
+      "id": 59427,
+      "name": "SALAM AND CO",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13846"
+      ],
+      "aliases": [
+        "SALAM \u0026 CO"
+      ],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "2920896",
+          "country": "Pakistan"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "3277876165144",
+          "country": "Pakistan"
+        }
+      ]
+    },
+    {
+      "id": 59430,
+      "name": "EMPRESA DE PERFORACION Y EXTRACCION DE PETROLEO DE OCCIDENTE",
+      "type": "Entity",
+      "programs": [
+        "CUBA-EO14404"
+      ],
+      "aliases": [
+        "EMPRESA DE PERFORACION Y EXTRACCION DE PETROLEO DE OCCIDENTE CAPITAN JESUS SUAREZ GAYOL",
+        "EPEP OCCIDENTE",
+        "WESTERN OIL DRILLING AND EXTRACTION COMPANY"
+      ],
+      "identifiers": [],
+      "id_numbers": []
+    }
+  ],
+  "removed": [
+    {
+      "id": 55083,
+      "name": "BABYLON NAVIGATION DMCC",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6204848",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "DMCC-779439",
+          "country": "United Arab Emirates"
+        }
+      ]
+    },
+    {
+      "id": 55084,
+      "name": "ADENA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9254862",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636020606",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55085,
+      "name": "TRYFO NAVIGATION INC.",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6206331",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "107481",
+          "country": "Marshall Islands"
+        }
+      ]
+    },
+    {
+      "id": 55086,
+      "name": "LILIANA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9297905",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636024578",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55089,
+      "name": "ODIAR MANAGEMENT S.A.",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6208372",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "107484",
+          "country": "Marshall Islands"
+        }
+      ]
+    },
+    {
+      "id": 55090,
+      "name": "CAMILLA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9254850",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636020658",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55091,
+      "name": "TOPSAIL SHIPHOLDING INC.",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6380987",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "117251",
+          "country": "Marshall Islands"
+        }
+      ]
+    },
+    {
+      "id": 55092,
+      "name": "DELFINA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9256248",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636022667",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55093,
+      "name": "KEELY SHIPTRADE LIMITED",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6458957",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "122823",
+          "country": "Marshall Islands"
+        }
+      ]
+    },
+    {
+      "id": 55094,
+      "name": "BIANCA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9259927",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636023688",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55095,
+      "name": "PANAREA MARINE S.A.",
+      "type": "Entity",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6448125",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "122364",
+          "country": "Marshall Islands"
+        }
+      ]
+    },
+    {
+      "id": 55096,
+      "name": "ROBERTA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9237008",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636023554",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55097,
+      "name": "ALEXANDRA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9273260",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636023078",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55098,
+      "name": "BELLAGIO",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9299446",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636024318",
+          "country": null
+        }
+      ]
+    },
+    {
+      "id": 55100,
+      "name": "PAOLA",
+      "type": "Vessel",
+      "programs": [
+        "IRAN-EO13902"
+      ],
+      "aliases": [],
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9299458",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "636024577",
+          "country": null
+        }
+      ]
+    }
+  ],
+  "changed": [
+    {
+      "id": 906,
+      "name": "HAVIN BANK LIMITED",
+      "affects_screening": true,
+      "changes": [
+        {
+          "field": "program",
+          "old_value": null,
+          "new_value": "CUBA-EO14404"
+        },
+        {
+          "field": "identifier",
+          "old_value": null,
+          "new_value": "Legal Entity Number 213800YMG7E1F48JC136"
+        },
+        {
+          "field": "identifier",
+          "old_value": "Website www.havanaintbank.co.uk",
+          "new_value": null
+        },
+        {
+          "field": "identifier",
+          "old_value": "Website www.hib.uk.com",
+          "new_value": null
+        },
+        {
+          "field": "address",
+          "old_value": "4th Floor, 189 Marsh Wall, London E14 9SH, United Kingdom | Edificio Atlantic, Oficina 4 H, Calle D No. 8 entre 1ra. y 3ra., Vedado, Plaza de la Revolucion, Havana 10400, Cuba",
+          "new_value": "SQB Building, 4th Floor, 77 Marsh Wall, London E14 9SH, United Kingdom | Edificio Atlantic, Oficina 4 H, Calle D No. 8 entre 1ra. y 3ra., Vedado, Plaza de la Revolucion, Havana 10400, Cuba"
+        },
+        {
+          "field": "remarks",
+          "old_value": "SWIFT/BIC HAVIGB2L; Website www.havanaintbank.co.uk; alt. Website www.hib.uk.com; Company Number 01074897 (United Kingdom).",
+          "new_value": "SWIFT/BIC HAVIGB2L; Organization Established Date 03 Oct 1972; Target Type Financial Institution; Company Number 01074897 (United Kingdom); Financial Identity Code 204481 (United Kingdom); Legal Entity Number 213800YMG7E1F48JC136."
+        }
+      ]
+    },
+    {
+      "id": 56980,
+      "name": "RIVAS NUNEZ, Juan Gabriel",
+      "affects_screening": false,
+      "changes": [
+        {
+          "field": "name",
+          "old_value": "APONTE RODRIGUEZ, Wilson Starling",
+          "new_value": null
+        },
+        {
+          "field": "name",
+          "old_value": "APONTE RODRIGUEZ, Wilson Stalyn",
+          "new_value": null
+        }
+      ]
+    }
+  ]
+}
