@@ -372,6 +372,59 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task ExportReturnsOneRecordPerLineOrTheProblems()
+    {
+        var record = await ScreenRecordAsync();
+        var other = await ScreenRecordAsync();
+        var response = await _client.PostAsJsonAsync("/v1/records/export", new { records = new[] { record, other } });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/x-ndjson", response.Content.Headers.ContentType?.MediaType);
+        var lines = (await response.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, lines.Length);
+        Assert.All(lines, line => Assert.True(OfacMatch.Screening.ScreeningRecordVerifier.Verify(line).IsValid));
+
+        var changed = JsonDocument.Parse(record.GetRawText().Replace("\"yearOfBirth\":1985", "\"yearOfBirth\":1970")).RootElement;
+        var refused = await _client.PostAsJsonAsync("/v1/records/export", new { records = new[] { record, changed } });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("Record 2", problem.GetProperty("problems")[0].GetString());
+    }
+
+    [Fact]
+    public async Task TimelineShowsEachReviewAsItsOwnEvent()
+    {
+        var record = await ScreenRecordAsync();
+        var reviewed = (await (await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A. Jones", role = "Analyst", decision = "escalated" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("record");
+        var timeline = await (await _client.PostAsJsonAsync("/v1/records/timeline", new { records = new[] { reviewed } })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, timeline.GetProperty("recordsUsed").GetInt32());
+        Assert.Equal(0, timeline.GetProperty("problems").GetArrayLength());
+        Assert.Equal(["pending review", "escalated"], timeline.GetProperty("events").EnumerateArray().Select(e => e.GetProperty("status").GetString()));
+
+        var none = await (await _client.PostAsJsonAsync("/v1/records/timeline", new { records = new[] { reviewed }, customerIds = new[] { "someone-else" } })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, none.GetProperty("events").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData("export", """{}""", "records")]
+    [InlineData("export", """{"records": []}""", "records")]
+    [InlineData("timeline", """{"records": [{}, 7]}""", "Record 2")]
+    [InlineData("timeline", """{"records": [{}], "customerIds": []}""", "customerIds")]
+    public async Task ExportAndTimelineRefuseAWrongRequest(string endpoint, string body, string expected)
+    {
+        var response = await _client.PostAsync("/v1/records/" + endpoint, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(expected, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task TooManyRecordsAreRefused()
+    {
+        var response = await _client.PostAsJsonAsync("/v1/records/export", new { records = Enumerable.Repeat(new { }, 1001) });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task EscalationAndSecondReviewAreChainedThroughTheApi()
     {
         var record = await ScreenRecordAsync();

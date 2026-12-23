@@ -291,9 +291,83 @@ var diff = SanctionsListDiff.Compare(olderList, newerList);
 | `Added`, `Removed` | Entries only in the newer list, and entries only in the older list, ordered by entry number. |
 | `Changed` | `SanctionsEntryChange` for each entry in both lists whose details changed. |
 | `EntriesToRescreen` | The entries to rescreen existing customers against: every added entry, plus changed entries that gained a name, alias or identifier, changed type or were added to a list (for example a non-SDN entry that is now on the SDN list). A new weak alias alone does not count; if you screen weak aliases, also rescreen entries with `WeakAliasesAdded`. |
+| `EntriesThatLostDetails` | Changed entries that lost a name, alias, weak alias or identifier. They need no rescreening, but an earlier decision may have relied on the removed detail; so may one on an entry in `Removed`. See [`PastDecisions`](#decisions-that-relied-on-something-removed-pastdecisions). |
 | `HasChanges` | Whether anything was added, removed or changed. |
 
-Each `SanctionsEntryChange` has `Before` and `After` (the two versions of the entry), `NamesAdded`, `NamesRemoved`, `ProgramsAdded`, `ProgramsRemoved`, `IdentifiersAdded`, `IdentifiersRemoved`, `ListsAdded`, `ListsRemoved`, `WeakAliasesAdded`, `WeakAliasesRemoved`, `TypeChanged`, `AddressesChanged`, `OtherDetailsChanged` (title or remarks), `AffectsScreening`, and `Describe()` (the changes in plain English). Compare lists loaded the same way, for example both with SDN_COMMENTS.CSV and both with or both without the non-SDN lists, or remarks differ only because one copy has the cut-off text, and every non-SDN entry looks added or removed.
+Each `SanctionsEntryChange` has `Before` and `After` (the two versions of the entry), `NamesAdded`, `NamesRemoved`, `ProgramsAdded`, `ProgramsRemoved`, `IdentifiersAdded`, `IdentifiersRemoved`, `ListsAdded`, `ListsRemoved`, `WeakAliasesAdded`, `WeakAliasesRemoved`, `TypeChanged`, `AddressesChanged`, `OtherDetailsChanged` (title or remarks), `AffectsScreening`, `AffectsPastDecisions` (it lost a name, alias, weak alias or identifier), and `Describe()` (the changes in plain English). Compare lists loaded the same way, for example both with SDN_COMMENTS.CSV and both with or both without the non-SDN lists, or remarks differ only because one copy has the cut-off text, and every non-SDN entry looks added or removed.
+
+## Validating a new version of the list: `ListVersionValidation`
+
+```csharp
+var report = ListVersionValidation.Run(olderList, newerList, cases, options, expected);
+```
+
+`Run` screens the same cases against both versions with the same settings and reports only the alerts that appear or disappear, each with the list change behind it. A result limit (`MaxResults`) is not applied, so an alert does not look lost because others came before it. Load both lists the same way.
+
+| Input | Description |
+|---|---|
+| `cases` | `ListValidationCase(caseId, request, kind, entryIds)`: what to screen, with your own ID. The kind is `Customer` (a frozen snapshot of your own data), `KnownHit` (it must alert on `entryIds`) or `KnownFalsePositive` (it alerts, but was found not to be the listed party). `ListValidationCase.ReadCsv(reader, out problems)` reads them from a CSV file with the columns `case_id` and `name`, and optionally `kind`, `entry_ids`, `type`, `year_of_birth`, `date_of_birth`, `country`, `nationality`, `email`, `phone`, `website`, `crypto_address` and `id_number`. |
+| `options` | Your `ScreeningOptions`. |
+| `expected` | Optional `ExpectedListVersion`: what OFAC published about the newer version. `SdnEntryCount` is the number of SDN entries, and `FileHashes` the SHA-256 of each file, by file name. |
+
+| `ListVersionValidationReport` | Description |
+|---|---|
+| `Passed` | True when `Problems` is empty. Differences explained by a list change are not problems, but they are new or lost alerts and still need the usual review. |
+| `Differences` | `AlertDifference` for each alert that only one version gives: `CaseId`, `CaseKind`, `IsKnownEntry`, `Type` (`Appeared` or `Disappeared`), `EntryId`, `ListedName`, `MatchedName`, `MatchedBy`, `Score`, `Cause` and `ListChanges` (the changes in plain English). |
+| `Problems` | What needs attention before the newer list goes into use: a difference that no list change explains; a known hit that does not alert although its entry still lists the name; a file hash or entry count that is not the expected one; versions loaded from different files; repeated entry numbers; a newer version downloaded before the older one; and a fall of more than 10% in entries, aliases or addresses, which suggests an incomplete file. |
+| `Notes` | What was not checked (for example, no published hashes were given), and known cases that a list change made out of date. |
+| `Older`, `Newer`, `Diff`, `Options`, `CasesScreened`, `AlertsOnOlder`, `AlertsOnNewer`, `RanAtUtc`, `OfacMatchVersion` | The size and hashes of both versions, all list changes, the settings and the totals. |
+| `ToJson()` | The report to keep as evidence. It has your case IDs, but not the names or other details that were screened. |
+
+`Cause` is one of:
+
+| Cause | Meaning |
+|---|---|
+| `EntryAdded`, `EntryRemoved` | The whole entry is new or gone. |
+| `NameAdded`, `NameRemoved` | The entry gained the name that alerts, or lost every name that alerted. |
+| `IdentifierAdded`, `IdentifierRemoved` | The same for an identifier. |
+| `TypeChanged` | The entry's type changed, for example under a request for individuals only. It is checked by scoring the entry with its older type, which must give the older result. |
+| `WordCountsChanged` | The entry still lists the name, but the number of listed parties that use its words changed. The common-name rule and rare-word weighting use that number. It is checked by scoring the newer list with the older list's word counts, which must give the older result. |
+| `Unexplained` | No list change explains it. An entry that changed in some other way is not accepted as an explanation: the very name or identifier that alerts must have been added or removed. |
+
+Both versions are screened by the OfacMatch version you run, so this tests the list, not an upgrade of the library. A match that stays but gets another score or conflict flag is not a difference.
+
+## Decisions that relied on something removed: `PastDecisions`
+
+```csharp
+var result = PastDecisions.Find(diff, recordJsons, newerScreener);
+```
+
+Finds the matches in your saved records that relied on a listed name, alias, identifier or whole entry that the newer list no longer has. Each record is verified first. `Found` has a `PastDecision` for each match: `RecordNumber` (its place in the input), `ScreeningHash`, `RecordHash`, `CustomerId`, `AccountId`, `ScreenedAtUtc`, `ListFingerprint`, `EntryId`, `ListedName`, `Status` (from the reviews), `Removed` (`Entry`, `Name`, `NameNowWeak` when the name is now only a weak alias, or `Identifier`), `RemovedValues`, `HasLaterRecord` (a later rescreening is among the records given), `Outcome` and `NowMatches`. `Problems` names every record that was not used, and `RecordsChecked` counts the ones that were.
+
+`Outcome` is `StillMatches` (the party still matches the entry on another detail, given in `NowMatches`), `NoLongerMatches`, or `NotScreenedAgain` (no screener was given, or the record holds hashes instead of the searched details). The record's own minimum score is used; the other settings come from your screener.
+
+These are likely cases, not proof of what the reviewer relied on. A record keeps only the best matching name of each entry, so a match on another removed name is not found. A removed date of birth, address or nationality is not covered, and records made before version 2.5.0 do not have the matched name.
+
+## Exporting many records: `ScreeningRecordExport`
+
+`ScreeningRecordExport.WriteJsonLines(recordJsons, writer)` writes stored records as JSON Lines, one record per line. Only the whitespace between values changes, and unusual line separators inside a text are escaped, so each line still verifies. A record that does not verify is left out and named in `Problems`; `Written` is the number of records written. Records are handled one at a time, so a large archive needs little memory. `ReadJsonLines(reader)` reads such a file back.
+
+## The review history as events: `ScreeningTimeline`
+
+```csharp
+var timeline = ScreeningTimeline.FromRecords(recordJsons, customerIds);
+```
+
+Turns stored records into separate events: each screening, then each review, at its own time and with the status after it. To find the status on a date, take the last event of the series at or before that date. A series is a first screening with every rescreening that follows from it. `customerIds` keeps only those customers; leave it out for all.
+
+| `ScreeningTimelineEvent` | Description |
+|---|---|
+| `SeriesId`, `Sequence` | The screening hash of the first record in the series, and the place of the event in the series, from 1. |
+| `Type`, `AtUtc`, `RecordedAtUtc` | `Screening` or `Review`, when it happened, and for a review when it was recorded, if the record says so. |
+| `CustomerId`, `AccountId`, `Trigger`, `ScreeningHash`, `EventHash`, `ListFingerprint` | From the record. `EventHash` is the hash of the review, or of the screening. |
+| `ReviewSequence`, `Reviewer`, `Role`, `Decision`, `Reason`, `ReviewedEntryIds` | The review; null or empty for a screening. No entry IDs means the whole result. |
+| `Status`, `NeedsReview`, `Entries` | The status after the event, for the whole screening and for each entry. |
+| `CurrentScreeningHash`, `MatchesLeftOut` | The screening the status is about, and how many of its matches are not in the record. |
+
+A match that is new or changed in a rescreening is `pending review`. A match found again unchanged keeps the status it has in the record before. Each review sets the status of the entries it covers. The status of the whole screening is the one that needs the most attention: `pending review`, `escalated`, `blocked`, `rejected`, confirmed or reported, then your own decision texts, `decided in an earlier record`, and `cleared`. It is `no match` when nothing was found.
+
+`WriteJsonLines(writer)` writes one event per line. Check `Problems` as well: it names records that do not verify, two copies of one record, a rescreening whose earlier record was not given or is a copy with other or fewer reviews, and a rescreening dated before the record it follows.
 
 ## Building blocks: `OfacMatch.Matching`
 
@@ -312,6 +386,12 @@ These methods throw `ArgumentNullException` for null input.
 ```bash
 dotnet run --project samples/OfacMatch.Cli -- "<name>" [--min 85] [--yob 1970] [--country <name>] [--individuals] [--data <folder>]
 dotnet run --project samples/OfacMatch.Cli -- diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]
+dotnet run --project samples/OfacMatch.Cli -- validate <older-folder> <newer-folder> --cases <file.csv> [--min 85] [--weak-aliases] [--sdn-count <number>] [--hash <FILE.CSV>=<sha256>] [--out <report.json>]
+dotnet run --project samples/OfacMatch.Cli -- past-decisions <older-folder> <newer-folder> --records <folder|file> [--weak-aliases] [--out <file.jsonl>]
+dotnet run --project samples/OfacMatch.Cli -- export <folder|file> [--out <file.jsonl>]
+dotnet run --project samples/OfacMatch.Cli -- timeline <folder|file> [--customer <id>] [--out <file.jsonl>]
 ```
 
 Without `--data`, the list is downloaded from OFAC and cached in `./ofac-data` for a day. `diff` writes a Markdown summary of what changed between two saved copies of the list. The exit code is 0 for no matches, 2 when there are potential matches, 1 for invalid options and 3 when the list could not be loaded, so scripts can act on it.
+
+`validate`, `past-decisions`, `export` and `timeline` use the library types above. Records are read from the `*.json` files of a folder, or from one `.json` or `.jsonl` file; `--hash` and `--customer` can be repeated. `validate` does not run when a row of the case file cannot be read. `--out` never replaces an input file, and the other three commands do not replace an existing `.json` file, which can be a saved record. For these commands, the exit code is 0 when all is fine, 2 when something needs attention (a problem in the validation, a past decision to look at again, or a record that was left out), 1 for wrong options or an input file that cannot be read, and 3 when the list could not be loaded.

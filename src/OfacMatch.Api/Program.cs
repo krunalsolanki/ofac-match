@@ -22,7 +22,8 @@ builder.Services.AddSingleton(ListSettings.From(builder.Configuration));
 builder.Services.AddSingleton<ListProvider>();
 builder.Services.AddHostedService<ListRefresher>();
 
-// A batch of 1,000 names is well under 1 MB; refuse anything much bigger.
+// A batch of 1,000 names is well under 1 MB; refuse anything much bigger. The two endpoints that take many stored
+// records have their own, higher limit.
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 2 * 1024 * 1024);
 
 var app = builder.Build();
@@ -58,7 +59,7 @@ app.MapGet("/", () => Results.Ok(new
     name = "OfacMatch API",
     version = typeof(Endpoints).Assembly.GetName().Version?.ToString(3),
     openApi = "/openapi/v1.json",
-    endpoints = new[] { "POST /v1/screen", "POST /v1/screen/batch", "POST /v1/compare", "POST /v1/records/verify", "POST /v1/records/review", "POST /v1/records/rescreen", "GET /v1/entries/{id}", "GET /v1/list", "GET /health" },
+    endpoints = new[] { "POST /v1/screen", "POST /v1/screen/batch", "POST /v1/compare", "POST /v1/records/verify", "POST /v1/records/review", "POST /v1/records/rescreen", "POST /v1/records/export", "POST /v1/records/timeline", "GET /v1/entries/{id}", "GET /v1/list", "GET /health" },
     notice = Endpoints.Notice,
 })).ExcludeFromDescription();
 

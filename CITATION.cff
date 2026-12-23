@@ -24,7 +24,11 @@ abstract: >-
   words that many listed parties use, in names that are not people,
   measured once on a fourth held-out set: alerts on ordinary company names
   at 85 fall from 48.2% to 24.3%, while listed parties found and alerts on
-  personal names are unchanged. OfacMatch also screens
+  personal names are unchanged. Version 2.7 adds a check of a new list
+  version against the current one, a search for past decisions that relied
+  on something OFAC has since removed, and an export and a timeline of many
+  screening records; scores and matches do not change. OfacMatch also
+  screens
   identifiers such as email, phone, crypto address, passport, IMO and
   SWIFT/BIC numbers. It is available as a .NET library, a self-hosted REST
   API with a Python client, a GitHub Action, an MCP server for AI
@@ -34,9 +38,9 @@ authors:
   - family-names: Solanki
     given-names: Krunal
     orcid: "https://orcid.org/0009-0008-2350-8196"
-version: 2.6.0
+version: 2.7.0
 doi: 10.5281/zenodo.23926803
-date-released: 2026-12-09
+date-released: 2026-12-23
 license: Apache-2.0
 repository-code: "https://github.com/krunalsolanki/ofac-match"
 url: "https://krunalsolanki.github.io/ofac-match/"

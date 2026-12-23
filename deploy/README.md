@@ -50,7 +50,7 @@ All settings are in [.env.example](.env.example) and in the [REST API guide](../
 ## Running it in production
 
 - **Network:** the API has no TLS of its own. Keep it on a private network, or put your usual reverse proxy in front of it, and always set `OFACMATCH_API_KEY` when anything else can reach it.
-- **Versions:** set `OFACMATCH_VERSION` to a version such as `2.6.0`, so scores change only when you choose to update. Read the [CHANGELOG](../CHANGELOG.md) before you move to a new version; releases that change scores say so at the top.
+- **Versions:** set `OFACMATCH_VERSION` to a version such as `2.7.0`, so scores change only when you choose to update. Read the [CHANGELOG](../CHANGELOG.md) before you move to a new version; releases that change scores say so at the top.
 - **More instances:** each instance is independent and keeps its own copy of the lists in memory. You can run several behind a load balancer. Give each one its own volume, or none, and use `/health` as the readiness check. A screening record made by one instance can be reviewed, verified and rescreened by any other, because the record itself carries everything needed. If you use `"hashQuery": true`, give every instance the same `OFACMATCH_RECORD_KEY`.
 - **Updates to the lists:** each instance downloads the lists again once they are 24 hours old (`OFACMATCH_REFRESH_HOURS`). Every result and record names the copy of the list it used (`list.fingerprint`), so you can show which list was in force.
 - **Offline:** to use your own copy of the OFAC files instead of downloading them, mount a folder with `SDN.CSV`, `ALT.CSV` and `ADD.CSV` (and the other OFAC files you have) and set `OFACMATCH_DATA_DIR`; see the [REST API guide](../src/OfacMatch.Api/README.md#run-it).

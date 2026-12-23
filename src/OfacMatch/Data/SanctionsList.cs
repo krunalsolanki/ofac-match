@@ -29,10 +29,18 @@ public sealed class SanctionsList
 
     /// <summary>
     /// User-Agent sent with downloads when the <see cref="HttpClient"/> has none of its own,
-    /// with the library version, for example "OfacMatch/2.6.0 (+https://github.com/krunalsolanki/ofac-match)".
+    /// with the library version, for example "OfacMatch/2.7.0 (+https://github.com/krunalsolanki/ofac-match)".
     /// </summary>
     public static readonly string UserAgent =
         $"OfacMatch/{typeof(SanctionsList).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"} (+https://github.com/krunalsolanki/ofac-match)";
+
+    /// <summary>A list of one entry, to score that entry apart from the rest of its list.</summary>
+    internal static SanctionsList ForEntry(SanctionsEntry entry) =>
+        new(new[] { entry }, DateTimeOffset.UtcNow, new SortedDictionary<string, string>(StringComparer.Ordinal), includesNonSdnLists: false);
+
+    /// <summary>This list with one entry as it was in another version, to see what that entry's own change did.</summary>
+    internal SanctionsList WithEntry(SanctionsEntry entry) =>
+        new(Entries.Select(e => e.Id == entry.Id ? entry : e).ToList(), LoadedAt, FileHashes, IncludesNonSdnLists);
 
     private SanctionsList(IReadOnlyList<SanctionsEntry> entries, DateTimeOffset loadedAt, IReadOnlyDictionary<string, string> fileHashes, bool includesNonSdnLists)
     {

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
 using OfacMatch.Data;
 using OfacMatch.Matching;
 using OfacMatch.Screening;
@@ -58,6 +59,23 @@ public static class Endpoints
             .WithSummary("Screen a customer again and link the new record to the earlier one.")
             .WithDescription("Verifies the earlier record, screens the details given (usually the same as before) against the current list, and returns a new record whose rescreen block says whether the list changed and which matches are new, gone or changed. " +
                 "Use hashQuery as for the earlier record.");
+
+        // Many records are bigger than the limit for the other endpoints.
+        v1.MapPost("/records/export", ExportRecords)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxRecordsBytes))
+            .WithSummary($"Write up to {MaxRecords} stored screening records as JSON Lines.")
+            .WithDescription("Returns one record per line (application/x-ndjson), with nothing in it changed, so each line still verifies on its own. " +
+                "Every record is verified first. If one does not verify, nothing is returned but the list of problems (422), so that an export is never incomplete without notice.")
+            .Produces(StatusCodes.Status200OK, contentType: "application/x-ndjson")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        v1.MapPost("/records/timeline", RecordTimeline)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxRecordsBytes))
+            .WithSummary("The history of each customer as separate events: the screening, then each review, with the status after it.")
+            .WithDescription($"Takes up to {MaxRecords} stored records, in any order, and returns the events in time order. customerIds keeps only those customers. " +
+                "A record that does not verify is not used and is named in problems, so check that problems is empty before you rely on the result. Use one request for all records of a customer: a rescreening takes its earlier status from the record it follows.");
 
         v1.MapGet("/list", async (ListProvider provider, CancellationToken ct) =>
                 await WithListAsync(provider, ct, loaded => Results.Ok(ListInfo(loaded))))
@@ -126,6 +144,64 @@ public static class Endpoints
         }
 
         return Results.Ok(new VerifyResponse(problems.Count == 0, problems, check.ScreeningHash, check.RecordHash, check.ReviewCount));
+    }
+
+    public const int MaxRecords = 1000;
+    public const long MaxRecordsBytes = 32 * 1024 * 1024;
+
+    internal static IResult ExportRecords(RecordsRequest body)
+    {
+        if (!TryRecords(body.Records, null, out var jsons, out var errors))
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        using var writer = new StringWriter();
+        var result = ScreeningRecordExport.WriteJsonLines(jsons, writer);
+        return result.Problems.Count == 0
+            ? Results.Text(writer.ToString(), "application/x-ndjson")
+            : Results.Problem(
+                "Correct or leave out the records named in problems, then send the rest again.",
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "Some records do not verify, so nothing was exported.",
+                extensions: new Dictionary<string, object?> { ["problems"] = result.Problems });
+    }
+
+    internal static IResult RecordTimeline(TimelineRequest body)
+    {
+        if (!TryRecords(body.Records, body.CustomerIds, out var jsons, out var errors))
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        var timeline = ScreeningTimeline.FromRecords(jsons, body.CustomerIds);
+        return Results.Ok(new TimelineResponse(timeline.RecordsUsed, timeline.Problems, timeline.Events.Select(e => ToElement(e.ToJson())).ToList()));
+    }
+
+    private static bool TryRecords(IReadOnlyList<JsonElement>? records, IReadOnlyList<string>? customerIds, out List<string> jsons, out Dictionary<string, string[]> errors)
+    {
+        errors = [];
+        jsons = [];
+        if (records is null || records.Count == 0 || records.Count > MaxRecords)
+        {
+            errors["records"] = [$"Give 1 to {MaxRecords} stored screening records."];
+        }
+        else if (Enumerable.Range(0, records.Count).Where(i => records[i].ValueKind != JsonValueKind.Object).Select(i => (int?)i).FirstOrDefault() is { } wrong)
+        {
+            errors["records"] = [$"Record {wrong + 1} is not a JSON object. Give each stored screening record as a JSON object."];
+        }
+        else
+        {
+            jsons = records.Select(r => r.GetRawText()).ToList();
+        }
+
+        // An empty list would otherwise look like a customer without a history.
+        if (customerIds is not null && (customerIds.Count == 0 || customerIds.Any(string.IsNullOrWhiteSpace)))
+        {
+            errors["customerIds"] = ["Leave customerIds out for all customers, or give at least one ID, none of them empty."];
+        }
+
+        return errors.Count == 0;
     }
 
     internal static IResult ReviewRecord(ReviewRequest body)
@@ -949,6 +1025,15 @@ public sealed record RescreenRequest(
     internal ScreenRequest ToScreen() =>
         new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth);
 }
+
+/// <summary>Stored screening records to export.</summary>
+public sealed record RecordsRequest(IReadOnlyList<JsonElement>? Records);
+
+/// <summary>Stored screening records to show as a timeline, and the customers to keep (all when left out).</summary>
+public sealed record TimelineRequest(IReadOnlyList<JsonElement>? Records, IReadOnlyList<string>? CustomerIds);
+
+/// <summary>The timeline: how many records were used, what was left out and why, and the events in time order.</summary>
+public sealed record TimelineResponse(int RecordsUsed, IReadOnlyList<string> Problems, IReadOnlyList<JsonElement> Events);
 
 /// <summary>Valid is true when every hash checks out; Problems says what did not.</summary>
 public sealed record VerifyResponse(bool Valid, IReadOnlyList<string> Problems, string? ScreeningHash, string? RecordHash, int ReviewCount);

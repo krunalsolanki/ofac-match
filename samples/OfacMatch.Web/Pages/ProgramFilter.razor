@@ -1,0 +1,44 @@
+@* Buttons to show only the results under some program tags. The page around it says how many results are hidden. *@
+@if (Programs.Count > 1 || Filter.Programs.Count > 0)
+{
+    <div class="programs" role="group" aria-label="Filter by program">
+        <span class="meta">Program:</span>
+        <button type="button" class="@(Filter.Programs.Count == 0 ? "active" : "")" aria-pressed="@(Filter.Programs.Count == 0 ? "true" : "false")" @onclick="AllAsync">All</button>
+        @foreach (var p in Programs.Where((p, i) => _all || i < Few || Filter.Programs.Contains(p.Program)))
+        {
+            var on = Filter.Programs.Contains(p.Program);
+            <button type="button" class="@(on ? "active" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleAsync(p.Program)">@p.Program <span class="count">@p.Count</span></button>
+        }
+        @if (Programs.Count > Few)
+        {
+            <button type="button" class="more-programs" @onclick="() => _all = !_all">@(_all ? "Fewer programs" : $"All {Programs.Count} programs")</button>
+        }
+    </div>
+}
+
+@code {
+    private const int Few = 12;
+    private bool _all;
+
+    [Parameter, EditorRequired]
+    public ResultFilter Filter { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ProgramCount> Programs { get; set; } = default!;
+
+    /// <summary>Raised after a change, so the page around this one updates.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private async Task ToggleAsync(string program)
+    {
+        Filter.ToggleProgram(program);
+        await Changed.InvokeAsync();
+    }
+
+    private async Task AllAsync()
+    {
+        Filter.Programs.Clear();
+        await Changed.InvokeAsync();
+    }
+}

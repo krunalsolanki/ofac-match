@@ -540,6 +540,9 @@ public sealed class SanctionsScreener
     private readonly Dictionary<string, int>? _peopleWordCounts;
     private readonly Dictionary<string, int>? _otherWordCounts;
 
+    // For the common-name rule: how many listed parties use each name part. Null when off.
+    private readonly Dictionary<string, int>? _partyWordCounts;
+
     // Every country name the list uses for a nationality or an address, as NationalityMatcher keys. A searched
     // nationality is compared only when it is one of them, so "Mexican" or a misspelling does not show a conflict.
     private readonly HashSet<string> _countryNames;
@@ -549,6 +552,13 @@ public sealed class SanctionsScreener
 
     /// <summary>Creates a screener and indexes every primary name and alias on the list.</summary>
     public SanctionsScreener(SanctionsList list, ScreeningOptions? options = null)
+        : this(list, options, wordCountsFrom: null)
+    {
+    }
+
+    // wordCountsFrom uses another screener's word counts instead of this list's own. A list version validation uses it to
+    // tell whether an alert changed only because a word became more or less common across the list.
+    internal SanctionsScreener(SanctionsList list, ScreeningOptions? options, SanctionsScreener? wordCountsFrom)
     {
         if (list is null)
         {
@@ -602,15 +612,21 @@ public sealed class SanctionsScreener
         // parts it uses, and mark the parts used by many parties.
         if (_options.Scoring.CommonPartEntries > 0)
         {
-            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            // Weak aliases are left out of the count, so screening them does not change the scores of other names.
-            foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
+            var counts = wordCountsFrom?._partyWordCounts;
+            if (counts is null)
             {
-                foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                counts = new Dictionary<string, int>(StringComparer.Ordinal);
+                // Weak aliases are left out of the count, so screening them does not change the scores of other names.
+                foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
                 {
-                    counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
+                    foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                    {
+                        counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
+                    }
                 }
             }
+
+            _partyWordCounts = counts;
 
             var threshold = _options.Scoring.CommonPartEntries;
             foreach (var name in _names)
@@ -623,14 +639,22 @@ public sealed class SanctionsScreener
         // other entries (AHMED is common among people but rare among company names), and give each listed part its rarity.
         if (_options.Scoring.UseRareWordWeighting)
         {
-            _peopleWordCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            _otherWordCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
+            if (wordCountsFrom is { _peopleWordCounts: not null, _otherWordCounts: not null })
             {
-                var counts = group.First().Entry.Type == EntryType.Individual ? _peopleWordCounts : _otherWordCounts;
-                foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                _peopleWordCounts = wordCountsFrom._peopleWordCounts;
+                _otherWordCounts = wordCountsFrom._otherWordCounts;
+            }
+            else
+            {
+                _peopleWordCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+                _otherWordCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
                 {
-                    counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
+                    var counts = group.First().Entry.Type == EntryType.Individual ? _peopleWordCounts : _otherWordCounts;
+                    foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                    {
+                        counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
+                    }
                 }
             }
 
@@ -761,17 +785,78 @@ public sealed class SanctionsScreener
     /// <summary>Screens a name. Throws <see cref="ArgumentException"/> for a name <see cref="ScreeningRequest"/> rejects.</summary>
     public IReadOnlyList<ScreeningMatch> Screen(string name) => Screen(new ScreeningRequest(name));
 
+    /// <summary>The list this screener uses.</summary>
+    internal SanctionsList List => _list;
+
+    /// <summary>The settings this screener uses.</summary>
+    internal ScreeningOptions Options => _options;
+
+    /// <summary>The names this screener compares for an entry, exactly as listed: weak aliases only when they are screened.</summary>
+    internal IReadOnlyCollection<string> NamesOf(int entryId) =>
+        _namesByEntry.TryGetValue(entryId, out var indexes) ? indexes.Select(i => _names[i].Raw).ToList() : Array.Empty<string>();
+
+    /// <summary>
+    /// The entry's names that reach the minimum score for the request on their own, exactly as listed.
+    /// <see cref="Screen(ScreeningRequest)"/> gives the best one only.
+    /// </summary>
+    internal IReadOnlyList<string> NamesReachingMinScore(ScreeningRequest request, int entryId)
+    {
+        if (!_namesByEntry.TryGetValue(entryId, out var indexes))
+        {
+            return Array.Empty<string>();
+        }
+
+        var (plain, entity, initials) = Prepare(request);
+        var minScore = request.MinScore ?? _options.MinScore;
+        return indexes
+            .Where(i => (request.Type is null || _types[i] == request.Type) && (_initials[i] & initials) != 0
+                && _scorer.Score(_types[i] == EntryType.Individual ? plain : entity, _names[i].Tokens, minScore, null) is { } score && score.Score >= minScore)
+            .Select(i => _names[i].Raw)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>How many listed parties use a name part, as the common-name rule and rare-word weighting count it; 0 when both are off.</summary>
+    internal int PartiesUsing(string word)
+    {
+        static int Count(Dictionary<string, int>? counts, string word) => counts is not null && counts.TryGetValue(word, out var n) ? n : 0;
+        return _partyWordCounts is not null ? Count(_partyWordCounts, word) : Count(_peopleWordCounts, word) + Count(_otherWordCounts, word);
+    }
+
+    /// <summary>The same count for people and for other parties apart, as rare-word weighting uses it; 0 when it is off.</summary>
+    internal (int People, int Others) PartiesUsingByKind(string word) =>
+        (_peopleWordCounts is not null && _peopleWordCounts.TryGetValue(word, out var people) ? people : 0,
+         _otherWordCounts is not null && _otherWordCounts.TryGetValue(word, out var others) ? others : 0);
+
+    // The searched name as it is compared with people and with other parties, and the first letters of its parts.
+    private (NameTokens Plain, NameTokens Entity, long Initials) Prepare(ScreeningRequest request)
+    {
+        var plain = new NameTokens(NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(request.Name)));
+        var entity = new NameTokens(NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(request.Name), removeLegalSuffixes: true));
+
+        // A person's name is compared with listed people and judged by how common its words are among them;
+        // other names are compared with other listed parties.
+        if (_peopleWordCounts is not null && _otherWordCounts is not null)
+        {
+            plain.Rarity = _options.Scoring.RareWordWeightingForPeople ? Rarities(plain.Tokens, _peopleWordCounts) : null;
+            entity.Rarity = Rarities(entity.Tokens, _otherWordCounts);
+        }
+
+        return (plain, entity, Initials(plain.Tokens) | Initials(entity.Tokens));
+    }
+
     /// <summary>Screens a request and returns potential matches, best first, one per entry.</summary>
-    public IReadOnlyList<ScreeningMatch> Screen(ScreeningRequest request)
+    public IReadOnlyList<ScreeningMatch> Screen(ScreeningRequest request) => Screen(request, null);
+
+    // maxResults replaces the limit of the request and the settings, for a comparison that must see every match.
+    internal IReadOnlyList<ScreeningMatch> Screen(ScreeningRequest request, int? maxResults)
     {
         if (request is null)
         {
             throw new ArgumentNullException(nameof(request));
         }
 
-        var queryPlain = new NameTokens(NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(request.Name)));
-        var queryEntity = new NameTokens(NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(request.Name), removeLegalSuffixes: true));
-        var queryInitials = Initials(queryPlain.Tokens) | Initials(queryEntity.Tokens);
+        var (queryPlain, queryEntity, queryInitials) = Prepare(request);
         var minScore = request.MinScore ?? _options.MinScore;
 
         var cache = t_cache;
@@ -783,14 +868,6 @@ public sealed class SanctionsScreener
         cache.Begin();
         queryPlain.CacheRows = cache.RowsFor(queryPlain.Tokens);
         queryEntity.CacheRows = cache.RowsFor(queryEntity.Tokens);
-
-        // A person's name is compared with listed people and judged by how common its words are among them;
-        // other names are compared with other listed parties.
-        if (_peopleWordCounts is not null && _otherWordCounts is not null)
-        {
-            queryPlain.Rarity = _options.Scoring.RareWordWeightingForPeople ? Rarities(queryPlain.Tokens, _peopleWordCounts) : null;
-            queryEntity.Rarity = Rarities(queryEntity.Tokens, _otherWordCounts);
-        }
 
         var best = new Dictionary<int, (IndexedName Name, NameScore Score)>();
         var hasType = request.Type is not null;
@@ -865,7 +942,7 @@ public sealed class SanctionsScreener
             .OrderByDescending(m => m.Identifiers is not null)
             .ThenByDescending(m => m.Score.Score)
             .ThenBy(m => m.Name.Entry.Id)
-            .Take(request.MaxResults ?? _options.MaxResults)
+            .Take(maxResults ?? request.MaxResults ?? _options.MaxResults)
             .Select(m => new ScreeningMatch(
                 m.Name.Entry,
                 m.Name.Raw,

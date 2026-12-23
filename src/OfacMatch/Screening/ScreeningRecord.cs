@@ -91,7 +91,7 @@ public sealed class ScreeningRecord
     /// <summary>When the screening ran, in UTC.</summary>
     public DateTimeOffset ScreenedAtUtc { get; }
 
-    /// <summary>The OfacMatch version, for example "2.6.0".</summary>
+    /// <summary>The OfacMatch version, for example "2.7.0".</summary>
     public string OfacMatchVersion { get; }
 
     /// <summary>The list fingerprint (<see cref="SanctionsList.Fingerprint"/>), a SHA-256 of OFAC's files.</summary>
@@ -367,7 +367,7 @@ public sealed class ScreeningRecord
         .Add("idNumber", query.IdNumber);
 
     // Every public setting, read by reflection so a new setting is recorded without changing this code.
-    private static IReadOnlyDictionary<string, string> DescribeOptions(ScreeningOptions options, ScreeningRequest request)
+    internal static IReadOnlyDictionary<string, string> DescribeOptions(ScreeningOptions options, ScreeningRequest request)
     {
         var map = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var p in typeof(ScreeningOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance))

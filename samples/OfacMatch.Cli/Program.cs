@@ -6,12 +6,27 @@ using OfacMatch.Screening;
 // Without --data, the latest list is downloaded from OFAC and cached in ./ofac-data.
 const string Usage = "Usage: ofac-match \"<name>\" [--min 85] [--yob 1970] [--country <name>] [--nationality <country>] [--individuals] [--data <folder>]\n" +
     "       ofac-match diff <older-folder> <newer-folder> [--from <label>] [--to <label>] [--out <file.md>]\n" +
-    "                       [--data-out <folder> --from-date <yyyy-MM-dd> --to-date <yyyy-MM-dd>]";
+    "                       [--data-out <folder> --from-date <yyyy-MM-dd> --to-date <yyyy-MM-dd>]\n" +
+    RecordCommands.Usage;
 
 // diff: compare two saved copies of the list and write a Markdown summary of what changed.
 if (args.Length > 0 && args[0] == "diff")
 {
     return RunDiff(args);
+}
+
+// validate, past-decisions, export and timeline: check a new list version, and work with saved screening records.
+if (args.Length > 0 && RecordCommands.Handles(args[0]))
+{
+    if (args[0] is not ("export" or "timeline"))
+    {
+        return RecordCommands.Run(args, Console.Out, Console.Error);
+    }
+
+    // The records themselves go to standard output, so always as UTF-8: the console's own encoding would change letters
+    // such as "ž", and the record would no longer verify.
+    using var utf8 = new StreamWriter(Console.OpenStandardOutput());
+    return RecordCommands.Run(args, utf8, Console.Error);
 }
 
 if (args.Length == 0 || args[0].StartsWith("--", StringComparison.Ordinal))

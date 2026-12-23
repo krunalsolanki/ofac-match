@@ -67,14 +67,23 @@ public sealed class BatchResult
     /// <summary>Anything a reviewer should know, e.g. a year of birth that was ignored.</summary>
     public string? Note { get; init; }
 
-    public BatchStatus Status =>
-        Error is not null ? BatchStatus.Error
+    /// <summary>How many more matches were found than <see cref="Matches"/> has.</summary>
+    public int MatchesLeftOut { get; init; }
+
+    /// <summary>The result of the full screening, when only some of its matches are written; null when all are.</summary>
+    public BatchStatus? FullStatus { get; init; }
+
+    /// <summary>The place of each match in the full result, when only some of its matches are written; null when all are.</summary>
+    public IReadOnlyList<int>? MatchNumbers { get; init; }
+
+    public BatchStatus Status => FullStatus ??
+        (Error is not null ? BatchStatus.Error
         : Matches.Count == 0 ? BatchStatus.NoMatch
         // Only a birth year that differs from every match points to a different person. A country
         // alone does not: OFAC often lists only some addresses (a bank's foreign branches, for example).
         // A listed email, phone, website or crypto address outweighs a different birth year.
         : Matches.All(m => m.DateOfBirthConflict && m.IdentifierMatches.Count == 0) ? BatchStatus.MatchWithConflicts
-        : BatchStatus.Match;
+        : BatchStatus.Match);
 }
 
 public enum BatchStatus
@@ -91,6 +100,9 @@ public static class BatchFile
     public const int MaxRows = 10_000;
 
     public const long MaxBytes = 5 * 1024 * 1024;
+
+    /// <summary>The most matches kept for one row.</summary>
+    public const int MaxMatchesPerRow = 10;
 
     private static readonly Regex Year = new(@"\b(1[89]\d\d|20\d\d)\b", RegexOptions.CultureInvariant);
 
@@ -291,7 +303,7 @@ public static class BatchFile
                 YearOfBirth = year,
                 Type = type,
                 MinScore = minScore,
-                MaxResults = 10,
+                MaxResults = MaxMatchesPerRow,
                 Country = country,
                 Nationality = nationality,
             };
@@ -313,12 +325,24 @@ public static class BatchFile
         Identifier("Crypto address", row.CryptoAddress, v => request.CryptoAddress = v, notes);
         Identifier("ID number", row.IdNumber, v => request.IdNumber = v, notes);
 
+        var matches = screener.Screen(request);
+
+        // A row keeps its best matches only. Say so when more were found, because a filter by program can only look
+        // at the matches kept. The record counts them; it is made only when the row is full.
+        var leftOut = 0;
+        if (matches.Count == MaxMatchesPerRow && screener.CreateRecord(request, matches).MatchesLeftOut is int more and > 0)
+        {
+            leftOut = more;
+            notes.Add($"{more:N0} more potential {(more == 1 ? "match was" : "matches were")} found; only the best {MaxMatchesPerRow} are listed, and the program filter looks only at those.");
+        }
+
         return new BatchResult
         {
             Input = row,
             YearOfBirth = year,
             Type = type,
-            Matches = screener.Screen(request),
+            Matches = matches,
+            MatchesLeftOut = leftOut,
             Note = notes.Count == 0 ? null : string.Join(" ", notes),
         };
     }
@@ -363,7 +387,56 @@ public static class BatchFile
     /// Writes one line per match (and one per row without matches) for review and record keeping.
     /// Reviewer columns are left empty for the analyst to fill in.
     /// </summary>
-    public static string WriteAuditFile(IReadOnlyList<BatchResult> results, double minScore, ListUsed data, DateTimeOffset screenedUtc)
+    /// <param name="results">The rows to write: all of them, or the ones the visitor selected.</param>
+    /// <param name="minScore">The minimum score used.</param>
+    /// <param name="data">The copy of the lists used.</param>
+    /// <param name="screenedUtc">When the screening ran.</param>
+    /// <param name="screened">
+    /// For a file of selected rows, how many rows were screened. The last column then says on every line that the file
+    /// holds only a part, so it cannot be taken for the full result.
+    /// </param>
+    /// <param name="inFile">How many rows the uploaded file has, to say when not all of them were screened.</param>
+    public static string WriteAuditFile(IReadOnlyList<BatchResult> results, double minScore, ListUsed data, DateTimeOffset screenedUtc, int inFile, int? screened = null)
+    {
+        var done = screened ?? results.Count;
+        var part = done < inFile ? $"incomplete: {done:N0} of {Text.Count(inFile, "row", "rows")} in the file screened" : null;
+        return Write(results, minScore, data, screenedUtc, screened is not null
+            ? $"{results.Count:N0} selected of {Text.Count(done, "row", "rows")} screened{(part is null ? "" : "; " + part)}"
+            : part ?? $"all {Text.Count(done, "row", "rows")} screened");
+    }
+
+    /// <summary>
+    /// Writes the selected matches of one screened name, in the same format. Every line says how many potential matches
+    /// were found in all, and each match keeps its number in the full result.
+    /// </summary>
+    public static string WriteSelectedMatches(ScreeningRequest request, IReadOnlyList<ScreeningMatch> matches, IReadOnlyCollection<int> selected, int matchesLeftOut, double minScore, ListUsed data, DateTimeOffset screenedUtc)
+    {
+        var chosen = matches.Select((m, i) => (Match: m, Number: i + 1)).Where(m => selected.Contains(m.Match.Entry.Id)).ToList();
+        var row = new BatchResult
+        {
+            Input = new BatchInputRow
+            {
+                RowNumber = 1,
+                Name = request.Name,
+                YearOfBirthText = request.YearOfBirth?.ToString(CultureInfo.InvariantCulture),
+                Country = request.Country,
+                Nationality = request.Nationality,
+                TypeText = request.Type?.ToString(),
+                Email = request.Email,
+                Phone = request.Phone,
+                Website = request.Website,
+                CryptoAddress = request.CryptoAddress,
+                IdNumber = request.IdNumber,
+            },
+            Matches = chosen.Select(m => m.Match).ToList(),
+            MatchNumbers = chosen.Select(m => m.Number).ToList(),
+            FullStatus = new BatchResult { Input = new BatchInputRow { RowNumber = 1, Name = request.Name }, Matches = matches }.Status,
+        };
+        return Write(new[] { row }, minScore, data, screenedUtc,
+            $"{chosen.Count} selected of {Text.Count(matches.Count + matchesLeftOut, "potential match", "potential matches")} found");
+    }
+
+    private static string Write(IReadOnlyList<BatchResult> results, double minScore, ListUsed data, DateTimeOffset screenedUtc, string contents)
     {
         var version = typeof(SanctionsScreener).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "";
         var list = data.DownloadedUtc is { } at ? at.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture) : "unknown";
@@ -375,7 +448,7 @@ public static class BatchFile
             "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "lists", "programs",
             "date_of_birth_conflict", "country_conflict", "nationality_conflict", "matched_by", "identifier_match", "explanation", "note",
             "reviewer_decision", "reviewer_name", "reviewer_notes",
-            "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "sdn_list_sha256", "non_sdn_lists_screened", "screened_at", "ofacmatch_version");
+            "minimum_score", "sdn_list_downloaded", "sdn_list_entries", "sdn_list_sha256", "non_sdn_lists_screened", "screened_at", "ofacmatch_version", "file_contents");
 
         var tail = new[]
         {
@@ -386,6 +459,7 @@ public static class BatchFile
             data.IncludesNonSdnLists ? "yes" : "no",
             screenedUtc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture),
             version,
+            contents,
         };
 
         foreach (var r in results)
@@ -417,7 +491,7 @@ public static class BatchFile
                 var m = r.Matches[i];
                 Line(sb, head.Concat(new[]
                 {
-                    (i + 1).ToString(CultureInfo.InvariantCulture),
+                    (r.MatchNumbers?[i] ?? i + 1).ToString(CultureInfo.InvariantCulture),
                     m.Score.ToString("0.0", CultureInfo.InvariantCulture),
                     m.Entry.Name,
                     m.MatchedName,

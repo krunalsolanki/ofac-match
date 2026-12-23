@@ -53,6 +53,8 @@ The full OpenAPI description is at `GET /openapi/v1.json`; import it into an API
 | `POST /v1/records/verify` | Check that a stored screening record was not changed |
 | `POST /v1/records/review` | Add a review (decision, role, reason) to a stored screening record |
 | `POST /v1/records/rescreen` | Screen a customer again and link the new record to the earlier one |
+| `POST /v1/records/export` | Write up to 1,000 stored records as JSON Lines, one record per line |
+| `POST /v1/records/timeline` | Show stored records as a history of separate events, with the status after each |
 | `GET /v1/entries/{id}` | The full SDN record behind a match, with `listedDatesOfBirth`: every listed date of birth as OFAC gives it ("1975-04-27", "circa 1970", "1960 to 1965") |
 | `GET /v1/list` | Which copy of the list is in use |
 | `GET /health` | Ready or not |
@@ -179,6 +181,23 @@ curl -X POST http://localhost:8080/v1/records/rescreen -H "Content-Type: applica
 - **Who reviewed:** the API stores `reviewer` and `role` as given; it does not check who sent the request. An API key shows only that the caller may use the API. Send the name of the signed-in user from your own system, and keep the API behind that system.
 - **verify:** recomputes the screening hash and every review hash, and finds a value or review changed without recomputing the hashes, and a review removed from the middle, inserted or moved. The hashes use no key, so someone who can edit the record can also recompute them. After every review, keep the returned `recordHash` outside the record, where the people who handle alerts cannot change it, and send it as `expectedRecordHash` when you verify: then an older copy of the record, one with its last review removed, a different record, or a record whose hashes were recomputed is reported as not valid.
 - **rescreen:** takes the same fields as `/v1/screen`, including `recordOptions`, plus the earlier `record`, and returns the matches and a new `record` whose `rescreen` block has the earlier record's hashes, `listChanged`, `sameQuery`, and the entry numbers in `matchesAdded`, `matchesRemoved`, `matchesChanged` and `matchesUnchanged`. The new record hashes the searched details the same way as the earlier one, so leave out `hashQuery`. A `hashQuery` that differs from the earlier record is refused (400), as is a rescreen of a record hashed with a key (`HMAC-SHA256`) after `OFACMATCH_RECORD_KEY` was removed, or the other way round, because the two could not be compared. A changed key is not found: a record hashed with one `OFACMATCH_RECORD_KEY` and rescreened with another gives `sameQuery: false`, so keep the key as long as you keep the records.
+
+#### Export records and show the history
+
+Both endpoints take `records`, a list of up to 1,000 stored records (32 MB at most; the other endpoints take 2 MB). The API stores nothing, so you send the records you kept.
+
+```bash
+# One record per line (application/x-ndjson)
+curl -X POST http://localhost:8080/v1/records/export -H "Content-Type: application/json" \
+  -d '{"records": [<stored record>, <stored record>]}' > records.jsonl
+
+# Each screening and each review as a separate event, with the status after it
+curl -X POST http://localhost:8080/v1/records/timeline -H "Content-Type: application/json" \
+  -d '{"records": [<stored record>, <stored record>], "customerIds": ["CUST-17"]}'
+```
+
+- **export:** every record is verified first. If one does not verify, nothing is exported, and the answer is 422 with the reasons in `problems`.
+- **timeline:** returns `recordsUsed`, `problems` and `events`. `customerIds` is optional. The last event of a series (`seriesId`) at or before a date gives the status on that date. Send all records of a customer in one request, because a rescreening takes the status of an unchanged match from the record it follows. A record that does not verify is not used and is named in `problems`, so check that `problems` is empty.
 
 #### Test the whole flow
 

@@ -175,14 +175,50 @@
                     </span>
                 </p>
             }
-            @if (_matches.Count == 0)
+            @if (_matches.Count == 0 && _request is not null)
             {
-                <p class="clear">No listed name scored @_usedMinScore or higher@(_usedIdentifiers ? ", and none of the details you gave is listed" : "").</p>
+                <div class="no-match">
+                    <p class="clear">No listed name scored @_usedMinScore or higher@(NoMatchMessage.UsedIdentifiers(_request) ? ", and none of the details you gave is listed" : "").</p>
+                    <p>@NoMatchMessage.Meaning(_listUsed?.DownloadedUtc, _listUsed?.IncludesNonSdnLists ?? false)</p>
+                    @if (NoMatchMessage.TypeLimit(_request) is { } typeLimit)
+                    {
+                        <p>@typeLimit</p>
+                    }
+                    @if (NoMatchMessage.NotEntered(_request) is { } notEntered)
+                    {
+                        <p class="meta">@notEntered</p>
+                    }
+                </div>
             }
 
-            @foreach (var match in _matches)
+            @if (_matchesLeftOut > 0)
             {
-                <article class="match">
+                <p class="hidden-results">@_matchesLeftOut.ToString("N0") more potential @(_matchesLeftOut == 1 ? "match was" : "matches were") found but not listed here: the page lists the best @_matches.Count, and the program filter looks only at those. Raise the minimum score to see fewer.</p>
+            }
+
+            var view = MatchView.Create(_matches, _filter);
+            @if (_matches.Count > 0)
+            {
+                <ProgramFilter Filter="_filter" Programs="ResultFilter.CountPrograms(_matches.Select(m => new[] { m }))" Changed="StateHasChanged" />
+                <p class="examples">
+                    <button type="button" @onclick="() => SelectShown(view)" disabled="@(view.Shown.Count == 0)">Select all shown (@view.Shown.Count)</button>
+                    <button type="button" @onclick="_filter.ClearSelection" disabled="@(_filter.Selected.Count == 0)">Clear selection</button>
+                    <label class="inline"><input type="checkbox" @bind="_filter.OnlySelected" disabled="@(_filter.Selected.Count == 0)" /> Show only selected</label>
+                    <button type="button" @onclick="DownloadSelectedAsync" disabled="@(_filter.Selected.Count == 0)">Download selected (@_filter.Selected.Count, CSV)</button>
+                </p>
+            }
+
+            @if (view.Hidden is not null)
+            {
+                <p class="hidden-results" role="status">@view.Hidden <button type="button" @onclick="_filter.ShowAll">Show all</button></p>
+            }
+
+            @foreach (var match in view.Shown)
+            {
+                <article class="match" @key="match.Entry.Id">
+                    <label class="pick" title="Select this result">
+                        <input type="checkbox" aria-label="Select @match.Entry.Name" checked="@_filter.Selected.Contains(match.Entry.Id)" @onchange="() => _filter.ToggleSelected(match.Entry.Id)" />
+                    </label>
                     @if (match.MatchedBy == MatchBasis.Identifier)
                     {
                         <div class="score identifier" title="Found by @BatchFile.MatchedBy(match).ToLowerInvariant(); the name scored @match.Score.ToString("0.0")">@BatchFile.MatchedBy(match)</div>
@@ -392,7 +428,9 @@
             _busy = false;
         }
     }
-    private bool _usedIdentifiers;
+    // More than the library's default of 25, so the program filter does not miss a match that was cut off. The page
+    // says so when even more were found.
+    private const int MaxMatches = 100;
     private double _minScore = 85;
     private double _usedMinScore;
     private bool _busy;
@@ -400,9 +438,14 @@
     private string? _error;
     private string? _screenedName;
     private IReadOnlyList<ScreeningMatch>? _matches;
+    private readonly ResultFilter _filter = new();
+    private ScreeningRequest? _request;
+    private ListUsed? _listUsed;
+    private int _matchesLeftOut;
     private string? _recordJson;
     private string? _recordHash;
     private DateTimeOffset _recordTime;
+    private DateTimeOffset _screenedUtc;
 
     private string ResultTitle => _matches!.Count == 1
         ? $"1 potential match for “{_screenedName}”"
@@ -466,6 +509,7 @@
                 Nationality = string.IsNullOrWhiteSpace(_nationality) ? null : _nationality.Trim(),
                 Type = Enum.TryParse<EntryType>(_type, out var type) ? type : null,
                 MinScore = _minScore,
+                MaxResults = MaxMatches,
                 Email = _email,
                 Phone = _phone,
                 Website = _website,
@@ -491,6 +535,10 @@
 
             var screener = await Data.GetAsync();
             _status = null;
+            _filter.Reset();
+            _request = request;
+            _listUsed = Data.Snapshot();
+            _matchesLeftOut = 0;
             _matches = screener.Screen(request);
 
             // The screening record, made now so its time and list copy are those of this screening.
@@ -501,6 +549,7 @@
                 _recordJson = record.ToJson();
                 _recordHash = record.RecordHash;
                 _recordTime = record.ScreenedAtUtc;
+                _matchesLeftOut = record.MatchesLeftOut ?? 0;
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
@@ -508,7 +557,7 @@
             }
             _screenedName = request.Name;
             _usedMinScore = _minScore;
-            _usedIdentifiers = request.Email is not null || request.Phone is not null || request.Website is not null || request.CryptoAddress is not null;
+            _screenedUtc = DateTimeOffset.UtcNow;
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException)
         {
@@ -530,6 +579,27 @@
 
         var name = $"ofacmatch-record-{_recordTime:yyyyMMdd-HHmmss}.json";
         await JS.InvokeVoidAsync("ofacMatchDownload", name, _recordJson, "application/json");
+    }
+
+    private void SelectShown(MatchView view)
+    {
+        foreach (var match in view.Shown)
+        {
+            _filter.Selected.Add(match.Entry.Id);
+        }
+    }
+
+    // The selected matches in the format of the list page's audit file. Every line says how many of the matches the
+    // file holds, so a part of the result cannot be taken for all of it. The screening record always has every match.
+    private async Task DownloadSelectedAsync()
+    {
+        if (_matches is null || _request is null || _listUsed is null)
+        {
+            return;
+        }
+
+        var text = BatchFile.WriteSelectedMatches(_request, _matches, _filter.Selected, _matchesLeftOut, _usedMinScore, _listUsed, _screenedUtc);
+        await JS.InvokeVoidAsync("ofacMatchDownload", $"ofacmatch-selected-{_screenedUtc:yyyyMMdd-HHmmss}.csv", text);
     }
 
     private static string ScoreClass(double score) => score >= 95 ? "high" : score >= 90 ? "medium" : "low";

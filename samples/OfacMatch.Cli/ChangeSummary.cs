@@ -35,6 +35,22 @@ internal static class ChangeSummary
             $"Customers should be rescreened against {Count(diff.EntriesToRescreen.Count, "entry", "entries")}: " +
             "the new entries and the changed entries with new names, aliases or identifiers.");
         md.AppendLine();
+        if (diff.Removed.Count + diff.EntriesThatLostDetails.Count > 0)
+        {
+            var lost = new List<string>();
+            if (diff.Removed.Count > 0)
+            {
+                lost.Add(Count(diff.Removed.Count, "removed entry", "removed entries"));
+            }
+
+            if (diff.EntriesThatLostDetails.Count > 0)
+            {
+                lost.Add(Count(diff.EntriesThatLostDetails.Count, "changed entry", "changed entries") + " that lost a name, an alias or an identifier");
+            }
+
+            md.AppendLine($"Earlier decisions may need another look when they relied on {string.Join(" or ", lost)}.");
+            md.AppendLine();
+        }
 
         if (diff.Added.Count > 0)
         {

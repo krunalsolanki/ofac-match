@@ -179,7 +179,7 @@ var results = customers
     .ToList();
 ```
 
-For a quick list check without code, the [browser page](https://krunalsolanki.github.io/ofac-match/) screens a CSV of up to 10,000 names without uploading it and produces an audit file.
+For a quick list check without code, the [browser page](https://krunalsolanki.github.io/ofac-match/) screens a CSV of up to 10,000 names without uploading it and produces an audit file. You can filter the results by sanctions program, tick the ones you need and download only those; the page always says how many results the filter hides.
 
 ## Keep the list current
 
@@ -216,6 +216,54 @@ foreach (var entry in diff.EntriesToRescreen)
 ```
 
 Each `SanctionsEntryChange` in `diff.Changed` lists the names, programs and identifiers added or removed, and `Describe()` gives them in plain English. A summary made this way is published in [docs/sdn-changes](sdn-changes/README.md) on each day the list changes.
+
+### Look again at decisions that relied on something removed
+
+A name or an identifier that OFAC removes cannot give a new match, so it is not in `EntriesToRescreen`. But an earlier decision may have relied on it. When you keep screening records, find them like this:
+
+```csharp
+var records = Directory.EnumerateFiles("records", "*.json").Select(File.ReadAllText);
+var past = PastDecisions.Find(diff, records, new SanctionsScreener(newer));
+foreach (var d in past.Found)
+{
+    Console.WriteLine($"{d.CustomerId}: entry {d.EntryId}, {d.Status}. Removed: {string.Join("; ", d.RemovedValues)}. Now: {d.Outcome}");
+}
+```
+
+Check `past.Problems` too: it names the records that could not be used. The result shows likely cases, not proof of what the reviewer relied on; the [reference](reference.md#decisions-that-relied-on-something-removed-pastdecisions) lists what it does not cover.
+
+### Validate a new version before you use it
+
+Keep a frozen set of cases, and run it against the version in use and the new one. The set has three kinds: a snapshot of your customers, known hits that must alert, and known false positives. Put them in a CSV file:
+
+```csv
+case_id,kind,name,date_of_birth,entry_ids
+CUST-17,customer,Jane Roe,1984-02-11,
+HIT-1,known_hit,Aymen Zawahri,,2676
+FP-1,known_false_positive,Ali Hassan,1990-05-02,12345
+```
+
+```csharp
+using var file = new StreamReader("cases.csv");
+var cases = ListValidationCase.ReadCsv(file, out var rowProblems);
+if (rowProblems.Count > 0)
+{
+    throw new InvalidOperationException(string.Join(" ", rowProblems));
+}
+
+var report = ListVersionValidation.Run(older, newer, cases, new ScreeningOptions { MinScore = 85 },
+    new ExpectedListVersion { SdnEntryCount = 19629, FileHashes = { ["SDN.CSV"] = "<the SHA-256 OFAC shows for the file>" } });
+
+foreach (var difference in report.Differences)
+{
+    Console.WriteLine(difference);   // CUST-17: alert on entry 123 (ROE, Jane) appeared. Entry added to the list
+}
+
+Console.WriteLine(report.Passed ? "No problems" : string.Join(Environment.NewLine, report.Problems));
+File.WriteAllText("validation.json", report.ToJson());
+```
+
+The report has only the alerts that appeared or disappeared, each with the list change behind it. A difference that no list change explains is a problem, and so is a known hit that stops alerting although its entry still lists the name. The JSON report has your case IDs but not the names, so you can keep it as evidence. Use the entry count and the file hashes that OFAC publishes for that version; without them, the report says that the files were not checked.
 
 ## Keep a screening record for audit
 
@@ -282,6 +330,26 @@ Console.WriteLine($"New matches: {string.Join(", ", changes.MatchesAdded)}; chan
 
 The new record's `rescreen` block holds the earlier record's screening hash and record hash, so each rescreen points back to the record before it. Store the new record and keep its record hash, as in steps 1 to 3.
 
+### 5. Export the records and the review history
+
+To load many records into a records store or a data tool, write them as JSON Lines, one record per line. To answer "what was the status of this customer on that date?", make a timeline: each screening and each review is a separate event with its own time and the status after it.
+
+```csharp
+var records = Directory.EnumerateFiles("records", "*.json").Select(File.ReadAllText).ToList();
+
+using (var file = new StreamWriter("records.jsonl"))
+{
+    var export = ScreeningRecordExport.WriteJsonLines(records, file);
+    Console.WriteLine($"{export.Written} written. {string.Join(" ", export.Problems)}");
+}
+
+var timeline = ScreeningTimeline.FromRecords(records, new[] { "CUST-17" });
+var date = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+Console.WriteLine(timeline.Events.LastOrDefault(e => e.AtUtc <= date)?.Status ?? "not screened yet");
+```
+
+Give the timeline all records of the customer: a rescreening takes the status of an unchanged match from the record it follows. When a customer has several separate series of screenings, look at the last event of each `SeriesId`. Always check `Problems` as well.
+
 ### Try it in five minutes
 
 1. Run steps 1 to 3 with a name you know is listed, for example "Aymen Zawahri", and check that `ok` is true.
@@ -289,7 +357,7 @@ The new record's `rescreen` block holds the earlier record's screening hash and 
 3. Remove the last review from the JSON (and the comma before it) and run step 3 again: `Verify` alone still passes, but `check.RecordHash == recordHash` is false.
 4. Run step 4 with the same request: `SameQuery` is true and, on the same list, `ListChanged` is false.
 
-The REST API does the same with `"record": true` on `/v1/screen` and the `/v1/records/review`, `/v1/records/verify` and `/v1/records/rescreen` endpoints; its [guide](../src/OfacMatch.Api/README.md#test-the-whole-flow) has a PowerShell script that runs this whole test against a running API. Every field is described in the [reference](reference.md#a-record-for-audit-screeningrecord), and what an examiner looks for is in [Using OfacMatch responsibly](compliance-notes.md).
+The REST API does the same with `"record": true` on `/v1/screen` and the `/v1/records/review`, `/v1/records/verify`, `/v1/records/rescreen`, `/v1/records/export` and `/v1/records/timeline` endpoints; its [guide](../src/OfacMatch.Api/README.md#test-the-whole-flow) has a PowerShell script that runs this whole test against a running API. Every field is described in the [reference](reference.md#a-record-for-audit-screeningrecord), and what an examiner looks for is in [Using OfacMatch responsibly](compliance-notes.md).
 
 ## Choose a threshold
 
@@ -315,7 +383,7 @@ A blank or punctuation-only name, a name over 500 characters, a year of birth ou
 
 ## Command line
 
-The command-line sample screens one name, or compares two saved copies of the list:
+The command-line sample screens one name, compares two saved copies of the list, validates a new copy, and works with saved screening records:
 
 ```bash
 # Screen one name (downloads the list into ./ofac-data and reuses it for a day)
@@ -326,9 +394,19 @@ dotnet run --project samples/OfacMatch.Cli -- "DOE, John" --individuals --countr
 
 # What changed between two saved copies, as a Markdown summary
 dotnet run --project samples/OfacMatch.Cli -- diff ofac-data-previous ofac-data --out changes.md
+
+# Validate the new copy with your own cases, and keep the report
+dotnet run --project samples/OfacMatch.Cli -- validate ofac-data-previous ofac-data --cases cases.csv --out validation.json
+
+# Saved records whose match relied on something OFAC removed
+dotnet run --project samples/OfacMatch.Cli -- past-decisions ofac-data-previous ofac-data --records records
+
+# Saved records as JSON Lines, and one customer's history as separate events
+dotnet run --project samples/OfacMatch.Cli -- export records --out records.jsonl
+dotnet run --project samples/OfacMatch.Cli -- timeline records --customer CUST-17
 ```
 
-The exit code is 0 when there are no matches, 2 when there are potential matches, 1 for invalid options and 3 when the list could not be loaded, so scripts can act on it.
+The exit code is 0 when there are no matches, 2 when there are potential matches, 1 for invalid options and 3 when the list could not be loaded, so scripts can act on it. For the last four commands, 2 means that something needs attention.
 
 ## Test your integration
 

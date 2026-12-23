@@ -20,6 +20,7 @@ public sealed class SanctionsListDiff
             .Concat(changed.Where(c => c.AffectsScreening).Select(c => c.After))
             .OrderBy(e => e.Id)
             .ToList();
+        EntriesThatLostDetails = changed.Where(c => c.AffectsPastDecisions).ToList();
     }
 
     /// <summary>Entries in the newer list that the older list did not have, ordered by entry number.</summary>
@@ -34,11 +35,19 @@ public sealed class SanctionsListDiff
     /// <summary>
     /// The entries to rescreen existing customers against: every added entry, plus changed entries
     /// that gained a name, alias or identifier, changed type or were added to a list (for example moved from a non-SDN
-    /// list to the SDN list). Removed names need no rescreening. A new weak alias alone does not count, because weak
+    /// list to the SDN list). A removed name or entry cannot give a new match, so it is not here, but an earlier decision
+    /// may have relied on it: see <see cref="Removed"/> and <see cref="EntriesThatLostDetails"/>. A new weak alias alone does not count, because weak
     /// aliases are not screened by default: if you screen them, also rescreen entries with
     /// <see cref="SanctionsEntryChange.WeakAliasesAdded"/>.
     /// </summary>
     public IReadOnlyList<SanctionsEntry> EntriesToRescreen { get; }
+
+    /// <summary>
+    /// Changed entries that lost a name, alias, weak alias or identifier, ordered by entry number. An earlier decision
+    /// that relied on the removed detail may need another look, and so may one on an entry in <see cref="Removed"/>.
+    /// <see cref="Screening.PastDecisions.Find"/> finds them among your saved screening records.
+    /// </summary>
+    public IReadOnlyList<SanctionsEntryChange> EntriesThatLostDetails { get; }
 
     /// <summary>Whether anything was added, removed or changed.</summary>
     public bool HasChanges => Added.Count > 0 || Removed.Count > 0 || Changed.Count > 0;
@@ -167,6 +176,13 @@ public sealed class SanctionsEntryChange
     /// changed type (which changes which customers it is compared with), or was added to a list.
     /// </summary>
     public bool AffectsScreening => NamesAdded.Count > 0 || IdentifiersAdded.Count > 0 || TypeChanged || ListsAdded.Count > 0;
+
+    /// <summary>
+    /// Whether an earlier decision may have relied on something this entry no longer has: a name, alias, weak alias or
+    /// identifier was removed. An alias that is now only a weak alias counts, because weak aliases are not screened by
+    /// default; a weak alias that is now an ordinary one does not.
+    /// </summary>
+    public bool AffectsPastDecisions => NamesRemoved.Count > 0 || WeakAliasesRemoved.Except(NamesAdded, StringComparer.Ordinal).Any() || IdentifiersRemoved.Count > 0;
 
     /// <summary>The changes in plain English, one line each, for example "New alias: DOE, Johnny".</summary>
     public IReadOnlyList<string> Describe()

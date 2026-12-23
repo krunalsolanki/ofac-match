@@ -58,7 +58,7 @@ It has no dependencies, runs inside your own process (names never leave your sys
 
 I measured it on the real list rather than guessing, on names it was never tuned on: at a threshold of 85 it finds all 4,235 realistic variations of listed names in a held-out test, and 99.6% of 2,160 harder ones such as a wrong first letter, a nickname or an extra middle name. It is also compared with eight standard name-matching methods. The [results](#results-on-the-real-sdn-list) below have the details, including where a simpler method does better.
 
-Version 2.6 raises about half as many alerts on company names by counting common business words for less, and compares nationality apart from the address country. Version 2.5 also screens OFAC's non-SDN lists by default, marks weak aliases, and adds a screening record for audit and a fingerprint for each match. Version 2.4 raises fewer alerts on ordinary three-part and company names and finds more nicknames. Version 2.3 added rules for Slavic given names, patronymics and common name parts. Version 2.2 added screening by ID number (passport, national ID, vessel IMO and others) and a fingerprint of the list with every result. Version 2.1 added screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
+Version 2.7 checks a new list version before you use it, finds past decisions that relied on something OFAC has since removed, exports many screening records with a review timeline, and lets you filter and select results on the web page. Scores do not change. Version 2.6 raises about half as many alerts on company names by counting common business words for less, and compares nationality apart from the address country. Version 2.5 also screens OFAC's non-SDN lists by default, marks weak aliases, and adds a screening record for audit and a fingerprint for each match. Version 2.4 raises fewer alerts on ordinary three-part and company names and finds more nicknames. Version 2.3 added rules for Slavic given names, patronymics and common name parts. Version 2.2 added screening by ID number (passport, national ID, vessel IMO and others) and a fingerprint of the list with every result. Version 2.1 added screening by email, phone, website and crypto address. Version 2.0 changed how a searched name with extra parts is scored; see the [changelog](https://github.com/krunalsolanki/ofac-match/blob/main/CHANGELOG.md). Feedback, bug reports and name variations that score badly are very welcome.
 
 > OfacMatch helps you screen; it doesn't make compliance decisions and isn't legal advice. A score says how alike two names are written, not whether two records are the same person. Pick your threshold from your own risk assessment and have someone review every potential match. More in [Using OfacMatch responsibly](https://github.com/krunalsolanki/ofac-match/blob/main/docs/compliance-notes.md).
 >
@@ -197,7 +197,12 @@ dotnet run --project samples/OfacMatch.Cli -- "Aymen Zawahri" --min 85 --yob 195
 
 # What changed between two saved copies of the list, as a Markdown summary
 dotnet run --project samples/OfacMatch.Cli -- diff ofac-data-previous ofac-data --out changes.md
+
+# Validate a new copy of the list with your own cases before you use it
+dotnet run --project samples/OfacMatch.Cli -- validate ofac-data-previous ofac-data --cases cases.csv
 ```
+
+Other commands export saved screening records, show a customer's review history, and find past decisions that relied on something OFAC removed. See [how to use OfacMatch](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md#command-line).
 
 ## Results on the real SDN list
 

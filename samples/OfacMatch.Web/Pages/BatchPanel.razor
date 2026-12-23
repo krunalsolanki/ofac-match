@@ -136,31 +136,54 @@
             }
         </div>
         <p class="meta">
-            Minimum score @_usedMinScore. @(_stopped ? "Stopped early. " : "")Took @_elapsed.TotalSeconds.ToString("0.0") s.
+            Minimum score @_usedMinScore. @(_results.Count < RowsInFile ? $"Only {_results.Count:N0} of the {RowsInFile:N0} rows in the file were screened. " : "")Took @_elapsed.TotalSeconds.ToString("0.0") s.
             “Likely a different person” means the name is similar, but the year of birth differs from every listed
             match and no email, phone, website, crypto address or ID number matched. A person must still check these: the list itself can be wrong or incomplete.
         </p>
 
+        @if (Count(BatchStatus.NoMatch) > 0)
+        {
+            <p class="meta">
+                “No match” means no listed name scored @_usedMinScore or higher, and none of the details in the row is listed.
+                @NoMatchMessage.Meaning(_listUsed?.DownloadedUtc, _listUsed?.IncludesNonSdnLists ?? false)
+            </p>
+        }
+
+        var view = BatchView.Create(_results, _filter, _onlyReview);
         <p class="examples">
             <button type="button" class="primary" @onclick="DownloadResultsAsync">Download audit file (CSV)</button>
+            <button type="button" @onclick="DownloadSelectedAsync" disabled="@(_filter.Selected.Count == 0)">Download selected rows (@_filter.Selected.Count.ToString("N0"))</button>
             <label class="inline"><input type="checkbox" @bind="_onlyReview" /> Show only rows to review</label>
         </p>
         <p class="meta">
-            The audit file has one line per potential match, with the score, the explanation, the list date and empty
-            columns for the reviewer's decision, name and notes. It opens in Excel.
+            The audit file has every row, whatever the page shows: one line per potential match, with the score, the
+            explanation, the list date and empty columns for the reviewer's decision, name and notes. It opens in Excel.
+            The file of selected rows has the same columns, and each selected row keeps all its matches.
         </p>
+        <ProgramFilter Filter="_filter" Programs="ResultFilter.CountPrograms(_results.Select(r => r.Matches))" Changed="StateHasChanged" />
+        <p class="examples">
+            <button type="button" @onclick="() => SelectShown(view)" disabled="@(view.Shown.Count == 0)">Select all shown (@view.Shown.Count.ToString("N0"))</button>
+            <button type="button" @onclick="_filter.ClearSelection" disabled="@(_filter.Selected.Count == 0)">Clear selection</button>
+            <label class="inline"><input type="checkbox" @bind="_filter.OnlySelected" disabled="@(_filter.Selected.Count == 0)" /> Show only selected</label>
+        </p>
+        @if (view.Hidden is not null)
+        {
+            <p class="hidden-results" role="status">@view.Hidden <button type="button" @onclick="ShowAllRows">Show all</button></p>
+        }
         <FeedbackLinks Title="Did this help?" />
 
-        <table class="batch-results">
+        <table class="batch-results pickable">
             <thead>
                 <tr><th>Row</th><th>Name</th><th>Result</th><th>Matched by</th><th>Best score</th><th>Listed name</th></tr>
             </thead>
             <tbody>
-                @foreach (var r in Shown.Take(MaxShown))
+                @foreach (var r in view.Shown.Take(MaxShown))
                 {
-                    var best = r.Matches.FirstOrDefault();
-                    <tr class="@RowClass(r.Status)">
-                        <td>@r.Input.RowNumber</td>
+                    var matches = BatchView.InProgramOrder(r, _filter);
+                    var best = matches.FirstOrDefault();
+                    var otherPrograms = matches.Count(m => !_filter.InPrograms(m));
+                    <tr class="@RowClass(r.Status)" @key="r.Input.RowNumber">
+                        <td class="pick"><label class="inline"><input type="checkbox" aria-label="Select row @r.Input.RowNumber" checked="@_filter.Selected.Contains(r.Input.RowNumber)" @onchange="() => _filter.ToggleSelected(r.Input.RowNumber)" /> @r.Input.RowNumber</label></td>
                         <td>@r.Input.Name</td>
                         <td>
                             @Short(r.Status)
@@ -179,8 +202,8 @@
                             @if (best is not null)
                             {
                                 <details>
-                                    <summary>@best.Entry.Name@(best.IsOnSdnList ? "" : $" (non-SDN: {string.Join(", ", best.Lists)})")@(r.Matches.Count > 1 ? $" (+{r.Matches.Count - 1} more)" : "")</summary>
-                                    @foreach (var m in r.Matches)
+                                    <summary>@best.Entry.Name@(best.IsOnSdnList ? "" : $" (non-SDN: {string.Join(", ", best.Lists)})")@(matches.Count > 1 ? $" (+{matches.Count - 1} more{(otherPrograms > 0 ? $", {otherPrograms} under other programs" : "")})" : "")</summary>
+                                    @foreach (var m in matches)
                                     {
                                         <pre>@m.Explain()</pre>
                                     }
@@ -191,11 +214,11 @@
                 }
             </tbody>
         </table>
-        @if (Shown.Count() > MaxShown)
+        @if (view.Shown.Count > MaxShown)
         {
-            <p class="meta">Showing the first @MaxShown rows. The audit file has all of them.</p>
+            <p class="hidden-results">The table lists the first @MaxShown of these @view.Shown.Count.ToString("N0") rows. “Select all shown” selects all @view.Shown.Count.ToString("N0"), and the audit file has every row.</p>
         }
-        @if (!Shown.Any())
+        @if (view.Shown.Count == 0 && _filter.Programs.Count == 0 && !_filter.OnlySelected)
         {
             <p class="clear">No rows to review.</p>
         }
@@ -263,21 +286,23 @@
     private ListUsed? _listUsed;
     private CancellationTokenSource? _cancel;
 
-    // Rows to review: potential matches, rows that could not be screened, and rows screened with a note
-    // (for example a year of birth that was not understood).
-    private IEnumerable<BatchResult> Shown => _results is null
-        ? Enumerable.Empty<BatchResult>()
-        : (_onlyReview ? _results.Where(r => r.Status != BatchStatus.NoMatch || r.Note is not null) : _results)
-            .OrderBy(r => Priority(r.Status)).ThenBy(r => r.Input.RowNumber);
+    private readonly ResultFilter _filter = new();
 
-    // Strongest potential matches first, then rows that could not be screened, then likely different people.
-    private static int Priority(BatchStatus status) => status switch
+    private int RowsInFile => _input is null ? 0 : _input.Rows.Count + _input.RowsSkipped;
+
+    private void ShowAllRows()
     {
-        BatchStatus.Match => 0,
-        BatchStatus.Error => 1,
-        BatchStatus.MatchWithConflicts => 2,
-        _ => 3,
-    };
+        _filter.ShowAll();
+        _onlyReview = false;
+    }
+
+    private void SelectShown(BatchView view)
+    {
+        foreach (var row in view.Shown)
+        {
+            _filter.Selected.Add(row.Input.RowNumber);
+        }
+    }
 
     private int Count(BatchStatus status) => _results?.Count(r => r.Status == status) ?? 0;
 
@@ -373,6 +398,7 @@
 
             _elapsed = DateTimeOffset.UtcNow - started;
             _usedMinScore = minScore;
+            _filter.Reset();
             _results = results;
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException)
@@ -395,9 +421,21 @@
             return;
         }
 
-        var text = BatchFile.WriteAuditFile(_results, _usedMinScore, _listUsed ?? Data.Snapshot(), _screenedUtc);
+        var text = BatchFile.WriteAuditFile(_results, _usedMinScore, _listUsed ?? Data.Snapshot(), _screenedUtc, RowsInFile);
         var name = $"ofacmatch-screening-{_screenedUtc:yyyyMMdd-HHmm}.csv";
         await JS.InvokeVoidAsync("ofacMatchDownload", name, text);
+    }
+
+    private async Task DownloadSelectedAsync()
+    {
+        if (_results is null)
+        {
+            return;
+        }
+
+        var selected = _results.Where(r => _filter.Selected.Contains(r.Input.RowNumber)).ToList();
+        var text = BatchFile.WriteAuditFile(selected, _usedMinScore, _listUsed ?? Data.Snapshot(), _screenedUtc, RowsInFile, screened: _results.Count);
+        await JS.InvokeVoidAsync("ofacMatchDownload", $"ofacmatch-screening-{_screenedUtc:yyyyMMdd-HHmm}-selected.csv", text);
     }
 
     private async Task TrySampleAsync()
