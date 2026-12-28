@@ -366,7 +366,8 @@ public sealed class ScreeningMatch
     /// <summary>
     /// A stable fingerprint of this match (SHA-256, hex): the entry's screening-relevant data and the searched data
     /// (see <see cref="MatchFingerprint"/>). Save it with a reviewer's decision and show the match again only when it
-    /// changes. It does not depend on the score, the options or the OfacMatch version.
+    /// changes. It does not depend on the score or the options. A new release changes it only when that release reads more
+    /// of what OFAC lists, as 2.8.0 does.
     /// </summary>
     public string Fingerprint => _fingerprint ??= MatchFingerprint.Compute(Entry, _request);
 
@@ -464,6 +465,11 @@ public sealed class ScreeningMatch
         }
 
         sb.AppendLine($"  Full-name score {NameScore.FullNameScore:0.0}{(NameScore.FullNameCounts ? string.Empty : " (not counted: a name part has no close partner)")}; name-parts score {NameScore.NamePartsScore:0.0}{(NameScore.ScoredFromListedName ? " (scored from the listed name: the search has parts not on the list)" : string.Empty)}");
+        if (NameScore.ComparedAsWritten)
+        {
+            sb.AppendLine("  Compared as written: legal forms written in full were kept and question marks read as spaces, because that gave the higher score");
+        }
+
         if (NameScore.ExtraWordsPenalized)
         {
             sb.AppendLine("  Extra searched words that are not a single middle name lower the score");
@@ -619,7 +625,7 @@ public sealed class SanctionsScreener
                 // Weak aliases are left out of the count, so screening them does not change the scores of other names.
                 foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
                 {
-                    foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                    foreach (var token in group.SelectMany(n => n.Words).Distinct(StringComparer.Ordinal))
                     {
                         counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
                     }
@@ -629,9 +635,9 @@ public sealed class SanctionsScreener
             _partyWordCounts = counts;
 
             var threshold = _options.Scoring.CommonPartEntries;
-            foreach (var name in _names)
+            foreach (var tokens in _names.SelectMany(n => n.Readings))
             {
-                name.Tokens.Common = name.Tokens.Tokens.Select(t => counts.TryGetValue(t, out var n) && n >= threshold).ToArray();
+                tokens.Common = tokens.Tokens.Select(t => counts.TryGetValue(t, out var n) && n >= threshold).ToArray();
             }
         }
 
@@ -651,7 +657,7 @@ public sealed class SanctionsScreener
                 foreach (var group in _nameList.Where(n => !n.IsWeak).GroupBy(n => n.Entry.Id))
                 {
                     var counts = group.First().Entry.Type == EntryType.Individual ? _peopleWordCounts : _otherWordCounts;
-                    foreach (var token in group.SelectMany(n => n.Tokens.Tokens).Distinct(StringComparer.Ordinal))
+                    foreach (var token in group.SelectMany(n => n.Words).Distinct(StringComparer.Ordinal))
                     {
                         counts[token] = counts.TryGetValue(token, out var n) ? n + 1 : 1;
                     }
@@ -660,13 +666,16 @@ public sealed class SanctionsScreener
 
             foreach (var name in _names)
             {
-                if (name.Entry.Type != EntryType.Individual)
+                foreach (var tokens in name.Readings)
                 {
-                    name.Tokens.Rarity = Rarities(name.Tokens.Tokens, _otherWordCounts);
-                }
-                else if (_options.Scoring.RareWordWeightingForPeople)
-                {
-                    name.Tokens.Rarity = Rarities(name.Tokens.Tokens, _peopleWordCounts);
+                    if (name.Entry.Type != EntryType.Individual)
+                    {
+                        tokens.Rarity = Rarities(tokens.Tokens, _otherWordCounts);
+                    }
+                    else if (_options.Scoring.RareWordWeightingForPeople)
+                    {
+                        tokens.Rarity = Rarities(tokens.Tokens, _peopleWordCounts);
+                    }
                 }
             }
         }
@@ -678,8 +687,12 @@ public sealed class SanctionsScreener
             {
                 if (name.Entry.Type == EntryType.Individual && name.Raw.IndexOf(',') > 0)
                 {
-                    var surname = new HashSet<string>(NameNormalizer.Tokenize(name.Raw.Substring(0, name.Raw.IndexOf(','))), StringComparer.Ordinal);
-                    name.Tokens.Surname = name.Tokens.Tokens.Select(surname.Contains).ToArray();
+                    var beforeComma = name.Raw.Substring(0, name.Raw.IndexOf(','));
+                    name.Tokens.Surname = SurnameParts(name.Tokens, NameNormalizer.TokenizeRepaired(beforeComma));
+                    if (name.Literal is not null)
+                    {
+                        name.Literal.Surname = SurnameParts(name.Literal, NameNormalizer.Tokenize(beforeComma));
+                    }
                 }
             }
         }
@@ -806,11 +819,11 @@ public sealed class SanctionsScreener
             return Array.Empty<string>();
         }
 
-        var (plain, entity, initials) = Prepare(request);
+        var searched = Prepare(request);
         var minScore = request.MinScore ?? _options.MinScore;
         return indexes
-            .Where(i => (request.Type is null || _types[i] == request.Type) && (_initials[i] & initials) != 0
-                && _scorer.Score(_types[i] == EntryType.Individual ? plain : entity, _names[i].Tokens, minScore, null) is { } score && score.Score >= minScore)
+            .Where(i => (request.Type is null || _types[i] == request.Type) && (_initials[i] & searched.Initials) != 0
+                && ScoreName(searched, i, minScore, null) is { } score && score.Score >= minScore)
             .Select(i => _names[i].Raw)
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -828,21 +841,45 @@ public sealed class SanctionsScreener
         (_peopleWordCounts is not null && _peopleWordCounts.TryGetValue(word, out var people) ? people : 0,
          _otherWordCounts is not null && _otherWordCounts.TryGetValue(word, out var others) ? others : 0);
 
-    // The searched name as it is compared with people and with other parties, and the first letters of its parts.
-    private (NameTokens Plain, NameTokens Entity, long Initials) Prepare(ScreeningRequest request)
+    private static bool[] SurnameParts(NameTokens name, IReadOnlyList<string> surname)
     {
-        var plain = new NameTokens(NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(request.Name)));
-        var entity = new NameTokens(NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(request.Name), removeLegalSuffixes: true));
+        var parts = new HashSet<string>(surname, StringComparer.Ordinal);
+        return name.Tokens.Select(parts.Contains).ToArray();
+    }
+
+    // The searched name as it is compared with people and with other parties, and the first letters of its parts.
+    private SearchedName Prepare(ScreeningRequest request)
+    {
+        var natural = NameNormalizer.ToNaturalOrder(request.Name);
+        var (plain, literalPlain) = NameTokens.Read(natural, company: false);
+        var (entity, literalEntity) = NameTokens.Read(natural, company: true);
+        var searched = new SearchedName(plain, literalPlain, entity, literalEntity);
 
         // A person's name is compared with listed people and judged by how common its words are among them;
         // other names are compared with other listed parties.
         if (_peopleWordCounts is not null && _otherWordCounts is not null)
         {
-            plain.Rarity = _options.Scoring.RareWordWeightingForPeople ? Rarities(plain.Tokens, _peopleWordCounts) : null;
-            entity.Rarity = Rarities(entity.Tokens, _otherWordCounts);
+            foreach (var name in searched.AsPerson)
+            {
+                name.Rarity = _options.Scoring.RareWordWeightingForPeople ? Rarities(name.Tokens, _peopleWordCounts) : null;
+            }
+
+            foreach (var name in searched.AsOther)
+            {
+                name.Rarity = Rarities(name.Tokens, _otherWordCounts);
+            }
         }
 
-        return (plain, entity, Initials(plain.Tokens) | Initials(entity.Tokens));
+        return searched;
+    }
+
+    // The listed name against the searched one, normally and read literally; the higher score counts.
+    private NameScore? ScoreName(SearchedName searched, int index, double minScore, TokenSimilarityCache? cache)
+    {
+        var listed = _names[index];
+        return _types[index] == EntryType.Individual
+            ? _scorer.Score(searched.Plain, searched.LiteralPlain, listed.Tokens, listed.Literal, minScore, cache)
+            : _scorer.Score(searched.Entity, searched.LiteralEntity, listed.Tokens, listed.Literal, minScore, cache);
     }
 
     /// <summary>Screens a request and returns potential matches, best first, one per entry.</summary>
@@ -856,7 +893,8 @@ public sealed class SanctionsScreener
             throw new ArgumentNullException(nameof(request));
         }
 
-        var (queryPlain, queryEntity, queryInitials) = Prepare(request);
+        var searched = Prepare(request);
+        var queryInitials = searched.Initials;
         var minScore = request.MinScore ?? _options.MinScore;
 
         var cache = t_cache;
@@ -866,8 +904,10 @@ public sealed class SanctionsScreener
         }
 
         cache.Begin();
-        queryPlain.CacheRows = cache.RowsFor(queryPlain.Tokens);
-        queryEntity.CacheRows = cache.RowsFor(queryEntity.Tokens);
+        foreach (var name in searched.AsPerson.Concat(searched.AsOther))
+        {
+            name.CacheRows = cache.RowsFor(name.Tokens);
+        }
 
         var best = new Dictionary<int, (IndexedName Name, NameScore Score)>();
         var hasType = request.Type is not null;
@@ -888,8 +928,7 @@ public sealed class SanctionsScreener
             }
 
             var indexed = _names[i];
-            var query = entryType == EntryType.Individual ? queryPlain : queryEntity;
-            var score = _scorer.Score(query, indexed.Tokens, minScore, cache);
+            var score = ScoreName(searched, i, minScore, cache);
             if (score is null || score.Score < minScore)
             {
                 continue;
@@ -926,8 +965,7 @@ public sealed class SanctionsScreener
                 foreach (var i in indexes)
                 {
                     var indexed = _names[i];
-                    var query = _types[i] == EntryType.Individual ? queryPlain : queryEntity;
-                    var score = _scorer.Score(query, indexed.Tokens, double.NegativeInfinity, cache)!;
+                    var score = ScoreName(searched, i, double.NegativeInfinity, cache)!;
                     if (!best.TryGetValue(entryId, out var current) || score.Score > current.Score.Score)
                     {
                         best[entryId] = (indexed, score);
@@ -992,21 +1030,32 @@ public sealed class SanctionsScreener
     private void Index(SanctionsEntry entry, string raw, NameKind kind, bool weak = false)
     {
         var natural = entry.Type == EntryType.Individual ? NameNormalizer.ToNaturalOrder(raw) : raw;
-        var tokens = NameNormalizer.Tokenize(natural, removeLegalSuffixes: entry.Type != EntryType.Individual);
+        var (tokens, literal) = NameTokens.Read(natural, company: entry.Type != EntryType.Individual);
         if (tokens.Count > 0)
         {
-            var ids = new int[tokens.Count];
-            for (var i = 0; i < tokens.Count; i++)
+            var name = new IndexedName(entry, raw, kind, tokens, literal, weak);
+            foreach (var reading in name.Readings)
             {
-                if (!_vocabulary.TryGetValue(tokens[i], out ids[i]))
-                {
-                    ids[i] = _vocabulary.Count;
-                    _vocabulary[tokens[i]] = ids[i];
-                }
+                reading.Ids = Ids(reading.Tokens);
             }
 
-            _nameList.Add(new IndexedName(entry, raw, kind, new NameTokens(tokens) { Ids = ids }, Initials(tokens), weak));
+            _nameList.Add(name);
         }
+    }
+
+    private int[] Ids(string[] tokens)
+    {
+        var ids = new int[tokens.Length];
+        for (var i = 0; i < tokens.Length; i++)
+        {
+            if (!_vocabulary.TryGetValue(tokens[i], out ids[i]))
+            {
+                ids[i] = _vocabulary.Count;
+                _vocabulary[tokens[i]] = ids[i];
+            }
+        }
+
+        return ids;
     }
 
     // Rarity of each part: RareWordHalfEntries / (RareWordHalfEntries + n - 1) for a part used by n listed parties, 1 for an unknown part.
@@ -1067,16 +1116,46 @@ public sealed class SanctionsScreener
         return mask;
     }
 
+    private sealed class SearchedName
+    {
+        public SearchedName(NameTokens plain, NameTokens? literalPlain, NameTokens entity, NameTokens? literalEntity)
+        {
+            Plain = plain;
+            LiteralPlain = literalPlain;
+            Entity = entity;
+            LiteralEntity = literalEntity;
+            AsPerson = literalPlain is null ? new[] { plain } : new[] { plain, literalPlain };
+            AsOther = literalEntity is null ? new[] { entity } : new[] { entity, literalEntity };
+            Initials = AsPerson.Concat(AsOther).Aggregate(0L, (mask, name) => mask | SanctionsScreener.Initials(name.Tokens));
+        }
+
+        public NameTokens Plain { get; }
+
+        public NameTokens? LiteralPlain { get; }
+
+        public NameTokens Entity { get; }
+
+        public NameTokens? LiteralEntity { get; }
+
+        public NameTokens[] AsPerson { get; }
+
+        public NameTokens[] AsOther { get; }
+
+        public long Initials { get; }
+    }
+
     private sealed class IndexedName
     {
-        public IndexedName(SanctionsEntry entry, string raw, NameKind kind, NameTokens tokens, long initials, bool isWeak)
+        public IndexedName(SanctionsEntry entry, string raw, NameKind kind, NameTokens tokens, NameTokens? literal, bool isWeak)
         {
             IsWeak = isWeak;
             Entry = entry;
             Raw = raw;
             Kind = kind;
             Tokens = tokens;
-            Initials = initials;
+            Literal = literal;
+            Readings = literal is null ? new[] { tokens } : new[] { tokens, literal };
+            Initials = Readings.Aggregate(0L, (mask, name) => mask | SanctionsScreener.Initials(name.Tokens));
         }
 
         public SanctionsEntry Entry { get; }
@@ -1086,6 +1165,13 @@ public sealed class SanctionsScreener
         public NameKind Kind { get; }
 
         public NameTokens Tokens { get; }
+
+        /// <summary>The name as written (see <see cref="NameTokens.Read"/>), or null when that is the same.</summary>
+        public NameTokens? Literal { get; }
+
+        public NameTokens[] Readings { get; }
+
+        public IEnumerable<string> Words => Readings.SelectMany(r => r.Tokens);
 
         public long Initials { get; }
 

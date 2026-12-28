@@ -143,7 +143,7 @@ public static class BatchFile
 
         var header = rows[0].Select(c => c.Trim()).ToList();
         int nameCol = -1, firstCol = -1, middleCol = -1, lastCol = -1, yearCol = -1, countryCol = -1, nationalityCol = -1, typeCol = -1;
-        int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1, idCol = -1;
+        int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1, idCol = -1, companyIdCol = -1;
         for (var i = 0; i < header.Count; i++)
         {
             var h = Normalize(header[i]);
@@ -172,11 +172,22 @@ public static class BatchFile
                 continue;
             }
 
+            // Company number headings read since 2.8. They are used only when the file has none of the headings above,
+            // so they never replace a column that was screened before.
+            if (h.Contains("socialcreditcode") || h.Contains("统一社会信用代码") || h is "uscc" or "usccnumber" or "usccno" or "uscccode" or "usccc"
+                or "companyregistrationnumber" or "companyregistrationno" or "registrationno")
+            {
+                companyIdCol = First(companyIdCol, i);
+                continue;
+            }
+
             if (h.Contains("email") || h is "mail") { emailCol = First(emailCol, i); continue; }
             if (h.Contains("phone") || h.Contains("mobile") || h is "tel" or "telephone" or "fax" or "faxnumber") { phoneCol = First(phoneCol, i); continue; }
             if (h.Contains("website") || h is "web" or "url" or "homepage" or "domain" or "site") { websiteCol = First(websiteCol, i); continue; }
             if (nameCol < 0 && h.EndsWith("name", StringComparison.Ordinal)) { nameCol = i; }
         }
+
+        idCol = First(idCol, companyIdCol);
 
         var splitName = nameCol < 0 && firstCol >= 0 && lastCol >= 0;
         input.HasHeader = nameCol >= 0 || splitName;

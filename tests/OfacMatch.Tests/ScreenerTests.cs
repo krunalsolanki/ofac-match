@@ -197,6 +197,68 @@ public class ScreenerTests
         Assert.Equal(expected.Score, actual.Score);
     }
 
+    [Theory]
+    [InlineData("Limited Liability Company Medstandart", 960)]
+    [InlineData("Medstandart LLC", 960)]
+    [InlineData("Medstandart, Obshchestvo s ogranichennoy otvetstvennostyu", 960)]
+    [InlineData("Mexglobo, Sociedad An\u00f3nima de Capital Variable", 961)]
+    [InlineData("Mexglobo S.A. de C.V.", 961)]
+    public void A_company_is_found_whichever_way_its_legal_form_is_written(string name, int id)
+    {
+        var list = SanctionsList.Load(new StringReader(
+            "960,\"OBSHCHESTVO S OGRANICHENNOI OTVETSTVENNOSTYU MEDSTANDART\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"
+            + "961,\"MEXGLOBO, S.A. DE C.V.\",-0- ,\"SDNTK\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"
+            + "962,\"LIMITED LIABILITY COMPANY SANSARA\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a"));
+
+        // Another company can still alert on the shared words of the form, below the right one.
+        var match = new SanctionsScreener(list).Screen(name)[0];
+        Assert.Equal(id, match.Entry.Id);
+        Assert.Equal(100, match.Score);
+    }
+
+    // A legal form written in a way the normalization does not know must not hide a company that the full wording finds,
+    // and a question mark may stand for a lost space as well as for a lost letter.
+    [Theory]
+    [InlineData("Ltd Liability Company Bastion", 965)]
+    [InlineData("Limited LiabilityCompany Bastion", 965)]
+    [InlineData("Limited?Liability?Company?Bastion", 965)]
+    [InlineData("JOINT STCOK COMPANY TEKHNO", 966)]
+    [InlineData("Obshchestvo ogranichennoi otvetstvennostyu Severnyy", 967)]
+    [InlineData("TSYBULSKIY, Aleksandr?Vitalevich", 968)]
+    [InlineData("TS?BULSKIY, Aleksandr Vitalevich", 968)]
+    public void A_name_the_normalization_reads_wrongly_is_still_found(string name, int id)
+    {
+        var list = SanctionsList.Load(new StringReader(
+            "965,\"LIMITED LIABILITY COMPANY BASTION\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"
+            + "966,\"JOINT STOCK COMPANY TEKHNO\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"
+            + "967,\"OBSHCHESTVO S OGRANICHENNOI OTVETSTVENNOSTYU SEVERNYY\",-0- ,\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"
+            + "968,\"TSYBULSKIY, Aleksandr Vitalevich\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a"));
+
+        var match = Assert.Single(new SanctionsScreener(list).Screen(name), m => m.Entry.Id == id);
+        Assert.Equal(match.NameScore.ComparedAsWritten, match.Explain().Contains("Compared as written"));
+        Assert.Equal(!name.Contains("TS?B"), match.NameScore.ComparedAsWritten);
+    }
+
+    [Fact]
+    public void A_particle_at_the_end_of_a_surname_counts_as_a_surname_part()
+    {
+        var list = SanctionsList.Load(new StringReader(
+            "971,\"KHORRAM DEL, Hamid\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a"));
+
+        Assert.True(Assert.Single(new SanctionsScreener(list, new ScreeningOptions { MinScore = 50 }).Screen("Reza Khorram Del")).NameScore.GivenNameDiscounted);
+    }
+
+    [Fact]
+    public void Particles_of_one_surname_do_not_count_as_exact_surname_parts()
+    {
+        var list = SanctionsList.Load(new StringReader(
+            "970,\"DE LOS REYES, Feliciano\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n\u001a"));
+        var screener = new SanctionsScreener(list, new ScreeningOptions { MinScore = 1 });
+
+        Assert.All(screener.Screen("Adriana Ruiz de los Reyes"), m => Assert.False(m.NameScore.GivenNameDiscounted));
+        Assert.Equal(100, Assert.Single(screener.Screen("Feliciano de los Reyes")).Score);
+    }
+
     private static SanctionsList SurnameList() =>
         SanctionsList.Load(new StringReader(
             "950,\"NAVARRETE SOLIS, Guillermo\",\"individual\",\"SDGT\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \r\n"

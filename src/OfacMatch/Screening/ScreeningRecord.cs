@@ -310,6 +310,7 @@ public sealed class ScreeningRecord
         policy.Add("builtInExclusions", new JsonObject()
             .Add("honorificsRemoved", JsonArray.Strings(NameNormalizer.HonorificWords))
             .Add("legalFormsRemovedFromCompanyNames", JsonArray.Strings(NameNormalizer.LegalFormWords))
+            .Add("legalFormsInFullComparedAsShortForm", JsonArray.Strings(NameNormalizer.FullLegalFormWords))
             .Add("weakAliasesScreened", ScreenWeakAliases));
         root.Add("policy", policy);
 

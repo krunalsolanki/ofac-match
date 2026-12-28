@@ -2,6 +2,26 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.8.0] - 2026-12-28
+
+Scores change. Listed companies are found when their legal form is written in full, and more ordinary companies alert. More ID numbers are read, which gives 1,249 listed entries a new match fingerprint, so **matches already cleared for those entries come back once for review**. Records made by earlier versions still verify and can be rescreened; a rescreen can add matches.
+
+### Added
+
+- **Company legal forms written in full.** "Limited Liability Company Medstandart", "Obshchestvo s ogranichennoi otvetstvennostyu Medstandart" and "Mexglobo, Sociedad Anónima de Capital Variable" are now compared like "Medstandart LLC" and "Mexglobo, S.A. de C.V.". On held-out searches, listed companies with the Russian form in full are found in 99.9% of cases (2.7.0: 17.2%), with the English form in 100.0% (76.9%), and Latin American companies with the Spanish form in full in 99.5% (11.5%). See [the fifth held-out test](docs/evaluation-heldout-5.md).
+- **Names with damaged accented letters.** "GARC?A" and "JosÃ©" (UTF-8 text read as Latin-1 or Windows-1252) no longer split the name: 100.0% of such held-out searches find the listed person (82.6%).
+- **Twelve more kinds of ID number** are read from OFAC's remarks and found by an ID number search: China's Unified Social Credit Code (`USCC`, which OFAC also writes as `United Social Credit Code Certificate (USCCC)`), the United Arab Emirates' `Economic Register Number (CBLS)`, Turkey's `Central Registration System Number`, Venezuela's tax number `RIF #`, `Enterprise Number` (Belgium, South Africa and others), `UK Company Number`, `Government Gazette Number` (mostly Russian companies), India's `C.I.N.`, `Istanbul Chamber of Comm. No.`, `Public Registration Number`, Mexico's `RFC` written without dots, and `Italian Fiscal Code`. On the SDN and non-SDN lists of 16 December 2026 that adds 1,284 numbers for 1,249 entries. RIF, RFC and the Italian Fiscal Code are a `TaxId`; the others are a `RegistrationNumber`. A document number after the ID number (`467323, Doc. 694710`) is left out of the value.
+- **Web page: a `USCC`, `Unified Social Credit Code` or `Company registration number` column in an uploaded list is read as the ID number.** One ID number column is used per file, and the page shows which one. The new headings are used only when the file has no ID number heading that 2.7.0 already read, such as `Passport` or `Registration number`.
+- Names are compared as written too, and the higher score counts, so neither the legal forms nor the letter repair hides a match that the name as written reaches. `NameScore.ComparedAsWritten` and the explanation say when the name as written won.
+- `NameScorer.Score(query, listed, companies)` compares two company names in both readings. The REST API's `/v1/compare` and the MCP server's `compare_names` use it.
+- Screening records list the forms under `policy.builtInExclusions.legalFormsInFullComparedAsShortForm`.
+
+### Changed
+
+- **New fingerprints for 1,249 entries.** The match fingerprint covers the listed ID numbers, so it changes for the entries that have one of the new numbers, also when OFAC changed nothing. If you hide cleared matches by fingerprint, these come back once. A rescreen of an earlier record lists them under `MatchesChanged`, even when the list is the same (`ListChanged` false). Comparing two copies of the list, and the `past-decisions` check, read both copies with the same version, so they report no false changes.
+- **More alerts on companies.** Of the ordinary company names in the development set, 27.0% alert at 85 (2.7.0: 25.9%). A name with its legal form in full now alerts about as often as with the short form, or more often when the form stands first: 37.0% of held-out companies of two or more words (15.0%). With more matches, the right one can fall outside `MaxResults` more often, so check `matchesLeftOut` in the record or raise the limit (the REST API and MCP server return 10 by default for one name, and the REST batch 5).
+- **Particles of a surname count as part of it.** DE, DEL, LA, LAS, LOS, Y, SAN and SANTA no longer count as exact surname parts of their own when another part follows, so "Adriana Ruiz de los Reyes" no longer alerts on "DE LOS REYES, Feliciano Abubakar". Alerts on ordinary names with such a surname fell from 5.0% to 2.8% in development. The cost: a listed person with such a surname, searched with a nickname or another given name ("Pepe de los Reyes"), may no longer alert.
+
 ## [2.7.0] - 2026-12-23
 
 The screening record gets the items a former bank examiner asked for after reading the 2.6.0 sample. Scores and the matches found do not change. When the new full date of birth is given, a date of birth conflict can show where the year alone agreed, so in a batch such a result can be "likely_different_person" instead of "review". A match fingerprint stays the same unless the new full date of birth is given, and records made by 2.6.0 still verify, take reviews and can be rescreened.

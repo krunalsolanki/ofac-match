@@ -68,6 +68,76 @@ public class MatchingTests
     }
 
     [Theory]
+    [InlineData("Limited Liability Company \"Vektor\"", "VEKTOR")]
+    [InlineData("Vektor, Limited Liability Company", "VEKTOR")]
+    [InlineData("Vektor Limited Liability Co.", "VEKTOR")]
+    [InlineData("LIMITED LIABLITY COMPANY VEKTOR", "VEKTOR")]
+    [InlineData("Private Limited Liability Company Vektor", "VEKTOR")]
+    [InlineData("Vektor Public Limited Liability Company", "VEKTOR")]
+    [InlineData("Vektor Private Limited", "VEKTOR")]
+    [InlineData("Public Limited Company Vektor", "VEKTOR")]
+    [InlineData("Joint Stocks Trading", "JOINT STOCKS TRADING")]
+    [InlineData("Private Limited Partners", "PRIVATE PARTNERS")]
+    [InlineData("Public Limited Edition Prints", "PUBLIC EDITION PRINTS")]
+    [InlineData("Public Joint-Stock Company Vektor", "VEKTOR")]
+    [InlineData("Obshchestvo s ogranichennoi otvetstvennostyu Vektor", "VEKTOR")]
+    [InlineData("OBSCHESTVO S ORGANICHENNOY OTVETSTVENNOST'YU VEKTOR", "VEKTOR")]
+    [InlineData("Otkrytoye aktsionernoye obshchestvo Vektor", "VEKTOR")]
+    [InlineData("Sociedad An\u00f3nima de Capital Variable", "DE CV")]
+    [InlineData("Mexglobo, S.A. de C.V.", "MEXGLOBO DE CV")]
+    [InlineData("Mexglobo, Sociedad An\u00f3nima de Capital Variable", "MEXGLOBO DE CV")]
+    [InlineData("Mexglobo S. de R.L. de C.V.", "MEXGLOBO S DE RL DE CV")]
+    [InlineData("Mexglobo Sociedad de Responsabilidad Limitada de Capital Variable", "MEXGLOBO S DE RL DE CV")]
+    [InlineData("Inversiones Compa\u00f1\u00eda An\u00f3nima", "INVERSIONES CA")]
+    [InlineData("Limited Liability Company", "LIMITED LIABILITY COMPANY")]
+    [InlineData("Stock Exchange Joint Venture", "STOCK EXCHANGE JOINT VENTURE")]
+    [InlineData("Liability Insurance Sociedad Mercantil", "LIABILITY INSURANCE SOCIEDAD MERCANTIL")]
+    public void Tokenize_compares_legal_forms_written_in_full_like_short_ones(string raw, string expected)
+    {
+        Assert.Equal(expected, string.Join(" ", NameNormalizer.TokenizeRepaired(raw, removeLegalSuffixes: true)));
+    }
+
+    [Theory]
+    [InlineData("GARC?A", "GARCA")]
+    [InlineData("GARC\uFFFDA", "GARCA")]
+    [InlineData("N\u00c3\u0161\u00c3\u2018EZ", "NUNEZ")] // UTF-8 read as Windows-1252
+    [InlineData("N\u00c3\u009a\u00c3\u0091EZ", "NUNEZ")] // UTF-8 read as Latin-1
+    [InlineData("Jos\u00c3\u00a9 Garc\u00c3\u00ada", "JOSE GARCIA")]
+    [InlineData("JOS\u00c3\u2030 PEREZ", "JOSE PEREZ")]
+    [InlineData("\u201cIRM\u00c3\u201d SILVA", "IRMA SILVA")] // a real letter before a quotation mark
+    [InlineData("IRM\u00c3\u00a0SILVA", "IRMA SILVA")] // and before a no-break space
+    [InlineData("IRM\u00c3\u2014SILVA", "IRMA SILVA")] // and before a dash
+    [InlineData("JO\u00c3O S\u00c3O", "JOAO SAO")]
+    public void Tokenize_repairs_damaged_accented_letters(string raw, string expected)
+    {
+        Assert.Equal(expected, string.Join(" ", NameNormalizer.TokenizeRepaired(raw)));
+    }
+
+    [Theory]
+    [InlineData("Ltd Liability Company Vektor", "Limited Liability Company Vektor")]
+    [InlineData("Vektor S.A. de C.V.", "Vektor Sociedad An\u00f3nima de Capital Variable")]
+    [InlineData("Juan?Garcia Lopez", "Juan Garcia Lopez")]
+    public void Scorer_compares_two_raw_company_names_as_screening_does(string searched, string listed)
+    {
+        Assert.Equal(100, new NameScorer().Score(searched, listed, companies: true).Score);
+    }
+
+    [Theory]
+    [InlineData("Ltd Liability Company Bastion", true, "LIABILITY BASTION")]
+    [InlineData("Limited Liability Company Bastion", true, "LIABILITY BASTION")]
+    [InlineData("Aleksandr?Vitalevich", false, "ALEKSANDR VITALEVICH")]
+    public void Public_tokenize_reads_a_name_as_written(string raw, bool company, string expected)
+    {
+        Assert.Equal(expected, string.Join(" ", NameNormalizer.Tokenize(raw, company)));
+    }
+
+    [Fact]
+    public void Legal_forms_are_kept_in_personal_names()
+    {
+        Assert.Equal("LIMITED LIABILITY COMPANY VEKTOR", string.Join(" ", NameNormalizer.TokenizeRepaired("Limited Liability Company Vektor")));
+    }
+
+    [Theory]
     [InlineData("DOE, John Michael", "John Michael DOE")]
     [InlineData("SEA STAR", "SEA STAR")]
     public void ToNaturalOrder_moves_last_name_to_the_end(string raw, string expected)

@@ -709,7 +709,7 @@ public sealed class ScreeningRecordRescreen
     /// <summary>Entries that matched before but not now.</summary>
     public IReadOnlyList<int> MatchesRemoved { get; }
 
-    /// <summary>Entries that match both times, but whose match fingerprint changed (the listed entry or the searched data changed).</summary>
+    /// <summary>Entries that match both times, but whose match fingerprint changed (the listed entry or the searched data changed, or this version reads more of the entry).</summary>
     public IReadOnlyList<int> MatchesChanged { get; }
 
     /// <summary>Entries that match both times with the same fingerprint.</summary>

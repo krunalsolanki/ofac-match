@@ -165,7 +165,7 @@ public enum IdentifierType
     Passport,
     /// <summary>A national identity number ("National ID No.", "Cedula No.", "D.N.I.", "C.U.R.P.", "Identification Number").</summary>
     NationalId,
-    /// <summary>A tax identification number ("Tax ID No.", "R.F.C.", "V.A.T. Number", "NIT #", "RUC #").</summary>
+    /// <summary>A tax identification number ("Tax ID No.", "R.F.C.", "V.A.T. Number", "NIT #", "RUC #", "RIF #", "Italian Fiscal Code").</summary>
     TaxId,
     /// <summary>A company registration or licence number ("Registration Number", "Commercial Registry Number", "Trade License No.").</summary>
     RegistrationNumber,

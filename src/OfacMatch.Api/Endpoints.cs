@@ -683,8 +683,9 @@ public static class Endpoints
 
         var companies = body.Companies ?? false;
         var score = new NameScorer().Score(
-            NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(name!), companies),
-            NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(other!), companies));
+            NameNormalizer.ToNaturalOrder(name!),
+            NameNormalizer.ToNaturalOrder(other!),
+            companies);
 
         return Results.Ok(new CompareResponse(
             score.Score,

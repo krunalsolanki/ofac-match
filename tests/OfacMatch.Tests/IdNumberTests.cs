@@ -31,6 +31,24 @@ public class IdNumberTests
     [InlineData("SWIFT/BIC EXMPGB2L", IdentifierType.SwiftBic, "EXMPGB2L", null)]
     [InlineData("Legal Entity Number 549300EXAMPLE0000001", IdentifierType.OtherIdNumber, "549300EXAMPLE0000001", null)]
     [InlineData("National ID No. D489833(9) (Sylvania)", IdentifierType.NationalId, "D489833(9)", "Sylvania")]
+    [InlineData("Unified Social Credit Code (USCC) 91990000EXAMPLE01X (Freedonia).", IdentifierType.RegistrationNumber, "91990000EXAMPLE01X", "Freedonia")]
+    [InlineData("alt. Unified Social Credit Code (USCC) 91990000EXAMPLE01X", IdentifierType.RegistrationNumber, "91990000EXAMPLE01X", null)]
+    [InlineData("United Social Credit Code Certificate (USCCC) 91990000EXAMPLE01X (Freedonia)", IdentifierType.RegistrationNumber, "91990000EXAMPLE01X", "Freedonia")]
+    [InlineData("Economic Register Number (CBLS) DMCC-990001 (Freedonia)", IdentifierType.RegistrationNumber, "DMCC-990001", "Freedonia")]
+    [InlineData("alt. Economic Register Number (CBLS) 99000001 (Freedonia).", IdentifierType.RegistrationNumber, "99000001", "Freedonia")]
+    [InlineData("Central Registration System Number 0999-0000-0000-0001 (Sylvania)", IdentifierType.RegistrationNumber, "0999-0000-0000-0001", "Sylvania")]
+    [InlineData("RIF # J-99000001-0 (Sylvania).", IdentifierType.TaxId, "J-99000001-0", "Sylvania")]
+    [InlineData("Enterprise Number 0999.000.001 (Sylvania).", IdentifierType.RegistrationNumber, "0999.000.001", "Sylvania")]
+    [InlineData("UK Company Number 09900001 (United Kingdom)", IdentifierType.RegistrationNumber, "09900001", "United Kingdom")]
+    [InlineData("Government Gazette Number 99000001 (Sylvania).", IdentifierType.RegistrationNumber, "99000001", "Sylvania")]
+    [InlineData("Government Gazette Number 99000001.", IdentifierType.RegistrationNumber, "99000001", null)]
+    [InlineData("C.I.N. U99999ZZ2099PTC000001 (Freedonia).", IdentifierType.RegistrationNumber, "U99999ZZ2099PTC000001", "Freedonia")]
+    [InlineData("Istanbul Chamber of Comm. No. 990001-5 (Freedonia)", IdentifierType.RegistrationNumber, "990001-5", "Freedonia")]
+    [InlineData("RFC EXA990101AA1 (Sylvania)", IdentifierType.TaxId, "EXA990101AA1", "Sylvania")]
+    [InlineData("Public Registration Number 990001, Doc. 990002 (Freedonia).", IdentifierType.RegistrationNumber, "990001", "Freedonia")]
+    [InlineData("Public Registration Number ZZ00-99-000001 (Freedonia)", IdentifierType.RegistrationNumber, "ZZ00-99-000001", "Freedonia")]
+    [InlineData("Italian Fiscal Code: XXXYYY99A01Z999X", IdentifierType.TaxId, "XXXYYY99A01Z999X", null)]
+    [InlineData("alt. Italian Fiscal Code XXXYYY99A01Z999X.", IdentifierType.TaxId, "XXXYYY99A01Z999X", null)]
     public void Parses_id_numbers_from_remarks(string remarks, IdentifierType type, string value, string? country)
     {
         var id = Assert.Single(Entry(remarks).IdNumbers);
@@ -38,6 +56,20 @@ public class IdNumberTests
         Assert.Equal(type, id.Type);
         Assert.Equal(value, id.Value);
         Assert.Equal(country, id.Country);
+    }
+
+    [Theory]
+    [InlineData("91990000EXAMPLE01X")]
+    [InlineData("91990000 example 01x")]
+    [InlineData("9199-0000-EXAMPLE-01X")]
+    public void Finds_a_chinese_company_by_its_social_credit_code(string typed)
+    {
+        var screener = Screener("Unified Social Credit Code (USCC) 91990000EXAMPLE01X (China).", "Unified Social Credit Code (USCC) 91990000EXAMPLE02X (China).");
+
+        var match = Assert.Single(screener.Screen(new ScreeningRequest("OTHER NAME") { IdNumber = typed }));
+
+        Assert.Equal(500, match.Entry.Id);
+        Assert.Equal("Unified Social Credit Code (USCC)", Assert.Single(match.IdentifierMatches).Listed.Label);
     }
 
     [Fact]

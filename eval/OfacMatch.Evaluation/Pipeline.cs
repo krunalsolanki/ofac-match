@@ -339,7 +339,10 @@ internal static partial class Baselines
     private static double Recompute(ScreeningMatch match)
     {
         var individual = match.Entry.Type == EntryType.Individual;
-        var listedTokens = NameNormalizer.Tokenize(individual ? NameNormalizer.ToNaturalOrder(match.MatchedName) : match.MatchedName, removeLegalSuffixes: !individual);
+        var listedName = individual ? NameNormalizer.ToNaturalOrder(match.MatchedName) : match.MatchedName;
+        var listedTokens = match.NameScore.ComparedAsWritten
+            ? NameNormalizer.Tokenize(listedName, removeLegalSuffixes: !individual)
+            : NameNormalizer.TokenizeRepaired(listedName, removeLegalSuffixes: !individual);
         var listedTotal = listedTokens.Sum(t => t.Length);
         var score = match.NameScore;
         double weighted = 0, total = 0, covered = 0, listedWeighted = 0, unpaired = 0;

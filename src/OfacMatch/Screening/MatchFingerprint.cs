@@ -16,8 +16,9 @@ namespace OfacMatch.Screening;
 /// the listed nationalities; when a full date of birth is searched, every listed date of birth with its approximate
 /// marker and range end): the details a reviewer relies on to clear
 /// a match. It does not use the remarks text, programs, title or street addresses, the score, the screening options or
-/// the version of OfacMatch, so an unrelated change to the list, a new release or a new threshold does not bring a
-/// cleared match back. From the search it uses the name, type, year of birth, country, email, phone, website, crypto
+/// the version of OfacMatch, so an unrelated change to the list, a new threshold or a new release does not bring a
+/// cleared match back. The exception is a release that reads more of what OFAC lists, such as more kinds of ID number
+/// (2.8.0): the entries concerned get a new fingerprint once. From the search it uses the name, type, year of birth, country, email, phone, website, crypto
 /// address and ID number, and the nationality and full date of birth when they are given (a search without them has
 /// the same fingerprint as before).
 /// </para>

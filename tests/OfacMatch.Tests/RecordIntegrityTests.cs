@@ -211,6 +211,8 @@ public class RecordIntegrityTests
         Assert.Contains("\"reference\": \"Risk committee minutes 2026-11-30, item 4\"", json);
         Assert.Contains("\"reason\": \"Own company name\"", json);
         Assert.Contains("\"honorificsRemoved\": [", json);
+        Assert.Contains("\"LIMITED LIABILITY = (removed)\"", json);
+        Assert.Contains("\"SOCIEDAD ANONIMA DE CAPITAL VARIABLE = SA DE CV\"", json);
         Assert.Contains("\"LLC\"", json);
         Assert.Contains("\"weakAliasesScreened\": false", json);
         Assert.True(ScreeningRecordVerifier.Verify(json).IsValid);

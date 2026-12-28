@@ -182,6 +182,16 @@ public class RecordAndFingerprintTests
 
     private static readonly byte[] Key = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
 
+    // A stored record from an earlier version must still match the same customer, so the hash keeps the earlier normalization.
+    [Theory]
+    [InlineData("Juan Garc?a", "JUAN GARC A")]
+    [InlineData("Jos\u00c3\u00a9 Perez", "JOSA PEREZ")]
+    public void Query_hash_of_a_name_with_damaged_letters_does_not_change(string name, string normalized)
+    {
+        var hashing = new QueryHashing();
+        Assert.Equal(hashing.Hash("name", normalized), ScreeningRecordQuery.Create(new ScreeningRequest(name), hashing).Name);
+    }
+
     [Fact]
     public void Query_hash_is_the_same_on_every_framework_and_follows_the_screener_normalization()
     {

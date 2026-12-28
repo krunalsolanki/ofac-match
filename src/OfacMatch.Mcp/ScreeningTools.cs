@@ -158,8 +158,9 @@ public sealed class ScreeningTools
         otherName = Validated(() => new ScreeningRequest(otherName), nameof(otherName)).Name;
 
         var score = new NameScorer().Score(
-            NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(name), companies),
-            NameNormalizer.Tokenize(NameNormalizer.ToNaturalOrder(otherName), companies));
+            NameNormalizer.ToNaturalOrder(name),
+            NameNormalizer.ToNaturalOrder(otherName),
+            companies);
 
         return new CompareResult(
             score.Score,

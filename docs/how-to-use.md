@@ -118,7 +118,7 @@ var hits = screener.ScreenIdentifier(IdentifierType.Email, "sales@example.com");
 
 ## Screen ID numbers
 
-OFAC also lists passport, national ID, tax ID and company registration numbers, vessel IMO and MMSI numbers, and SWIFT/BIC codes (about 21,700 on the December 2026 list). A renamed ship keeps its IMO number, and a person keeps their passport number, so give one when you have it:
+OFAC also lists passport, national ID, tax ID and company registration numbers, vessel IMO and MMSI numbers, and SWIFT/BIC codes (about 22,700 on the SDN list of 16 December 2026). A renamed ship keeps its IMO number, and a person keeps their passport number, so give one when you have it:
 
 ```csharp
 var request = new ScreeningRequest("Silver Heron") { IdNumber = "IMO 9187629" };

@@ -107,6 +107,12 @@ public sealed class NameScore
     /// </summary>
     public bool RareWordsWeighted { get; }
 
+    /// <summary>
+    /// True when the names were compared as written, because that scored higher than with damaged letters repaired and
+    /// legal forms written in full shortened. False when that made no difference.
+    /// </summary>
+    public bool ComparedAsWritten { get; internal set; }
+
     /// <summary>Whole-name Jaro-Winkler similarity on a 0-100 scale.</summary>
     public double FullNameScore { get; }
 
@@ -159,8 +165,46 @@ public sealed class NameScorer
     }
 
     /// <summary>Compares two raw names.</summary>
-    public NameScore Score(string query, string listed) =>
-        Score(NameNormalizer.Tokenize(Guard.NotNull(query, nameof(query))), NameNormalizer.Tokenize(Guard.NotNull(listed, nameof(listed))));
+    public NameScore Score(string query, string listed) => Score(query, listed, companies: false);
+
+    /// <summary>
+    /// Compares two raw names in both readings that screening uses: with damaged letters repaired and legal forms written in
+    /// full shortened, and as written. The higher score counts. Unlike screening, it does not turn "LAST, First" around
+    /// (see <see cref="NameNormalizer.ToNaturalOrder"/>) and does not know how common a word is on the list.
+    /// </summary>
+    /// <param name="query">The searched name.</param>
+    /// <param name="listed">The name to compare it with.</param>
+    /// <param name="companies">Treat both as company names, leaving out legal forms such as LLC or "Limited Liability Company".</param>
+    public NameScore Score(string query, string listed, bool companies)
+    {
+        Guard.NotNull(query, nameof(query));
+        Guard.NotNull(listed, nameof(listed));
+        var (q, literalQuery) = NameTokens.Read(query, companies);
+        var (l, literalListed) = NameTokens.Read(listed, companies);
+        return Score(q, literalQuery, l, literalListed, double.NegativeInfinity, null)!;
+    }
+
+    /// <summary>
+    /// The higher of the normal and the literal comparison. A literal reading is null when it is the same as the normal
+    /// one; when both are null, there is one comparison.
+    /// </summary>
+    internal NameScore? Score(NameTokens query, NameTokens? literalQuery, NameTokens listed, NameTokens? literalListed, double minScore, TokenSimilarityCache? cache)
+    {
+        var score = Score(query, listed, minScore, cache);
+        if (literalQuery is null && literalListed is null)
+        {
+            return score;
+        }
+
+        var literal = Score(literalQuery ?? query, literalListed ?? listed, minScore, cache);
+        if (literal is null || (score is not null && literal.Score <= score.Score))
+        {
+            return score;
+        }
+
+        literal.ComparedAsWritten = true;
+        return literal;
+    }
 
     internal NameScore Score(NameTokens query, NameTokens listed) => Score(query, listed, double.NegativeInfinity, null)!;
 
@@ -747,7 +791,7 @@ public sealed class NameScorer
         var exact = 0;
         for (var q = 0; q < assigned.Length; q++)
         {
-            if (assigned[q] >= 0 && surname[pairs[assigned[q]].L]
+            if (assigned[q] >= 0 && surname[pairs[assigned[q]].L] && !IsParticleBeforeSurname(query.Tokens[q], pairs[assigned[q]].L, surname)
                 && string.Equals(query.Tokens[q], listed.Tokens[pairs[assigned[q]].L], StringComparison.Ordinal))
             {
                 exact++;
@@ -756,6 +800,10 @@ public sealed class NameScorer
 
         return exact >= 2;
     }
+
+    // DE LOS REYES is one surname, not three. At the end of a surname (KHORRAM DEL) the word is a surname part itself.
+    private static bool IsParticleBeforeSurname(string token, int l, bool[] surname) =>
+        l + 1 < surname.Length && surname[l + 1] && token is ("DE" or "DEL" or "LA" or "LAS" or "LOS" or "Y" or "SAN" or "SANTA");
 
     // A searched part paired weakly (below MinPartScoreForFullName) with a listed part that is not
     // part of the surname: a given name given differently, such as a nickname.
@@ -1018,6 +1066,14 @@ internal sealed class NameTokens
         Codes = tokens.Select(Soundex.Encode).ToArray();
         Joined = string.Join(" ", tokens);
         TotalLength = tokens.Sum(t => t.Length);
+    }
+
+    /// <summary>The repaired reading of a name (see <see cref="NameNormalizer.TokenizeRepaired"/>), and the name as written when that differs; otherwise null.</summary>
+    public static (NameTokens Tokens, NameTokens? Literal) Read(string name, bool company)
+    {
+        var tokens = NameNormalizer.TokenizeRepaired(name, company);
+        var literal = NameNormalizer.Tokenize(name, company);
+        return (new NameTokens(tokens), literal.SequenceEqual(tokens, StringComparer.Ordinal) ? null : new NameTokens(literal));
     }
 
     public string[] Tokens { get; }

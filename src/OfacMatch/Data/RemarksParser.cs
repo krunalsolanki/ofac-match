@@ -129,10 +129,13 @@ internal static class RemarksParser
         (@"Identification\s+Number", IdentifierType.NationalId, "Identification Number"),
         (@"Tax\s+ID\s+No\.?", IdentifierType.TaxId, "Tax ID No."),
         (@"R\.F\.C\.", IdentifierType.TaxId, "R.F.C."),
+        (@"RFC", IdentifierType.TaxId, "RFC"),
+        (@"Italian\s+Fiscal\s+Code", IdentifierType.TaxId, "Italian Fiscal Code"),
         (@"V\.A\.T\.\s+Number", IdentifierType.TaxId, "V.A.T. Number"),
         (@"NIT\s+#", IdentifierType.TaxId, "NIT #"),
         (@"RUC\s+#", IdentifierType.TaxId, "RUC #"),
         (@"C\.U\.I\.T\.", IdentifierType.TaxId, "C.U.I.T."),
+        (@"RIF\s+#", IdentifierType.TaxId, "RIF #"),
         (@"Registration\s+Number", IdentifierType.RegistrationNumber, "Registration Number"),
         (@"Registration\s+ID", IdentifierType.RegistrationNumber, "Registration ID"),
         (@"Business\s+Registration\s+(?:Document\s+#|Number)", IdentifierType.RegistrationNumber, "Business Registration Number"),
@@ -145,15 +148,25 @@ internal static class RemarksParser
         (@"Folio\s+Mercantil\s+No\.?", IdentifierType.RegistrationNumber, "Folio Mercantil No."),
         (@"Certificate\s+of\s+Incorporation\s+Number", IdentifierType.RegistrationNumber, "Certificate of Incorporation Number"),
         (@"Company\s+Number", IdentifierType.RegistrationNumber, "Company Number"),
+        (@"UK\s+Company\s+Number", IdentifierType.RegistrationNumber, "UK Company Number"),
+        (@"Enterprise\s+Number", IdentifierType.RegistrationNumber, "Enterprise Number"),
+        (@"Economic\s+Register\s+Number\s+\(CBLS\)", IdentifierType.RegistrationNumber, "Economic Register Number (CBLS)"),
+        (@"Central\s+Registration\s+System\s+Number", IdentifierType.RegistrationNumber, "Central Registration System Number"),
+        (@"Unified\s+Social\s+Credit\s+Code\s+\(USCC\)", IdentifierType.RegistrationNumber, "Unified Social Credit Code (USCC)"),
+        (@"United\s+Social\s+Credit\s+Code\s+Certificate\s+\(USCCC\)", IdentifierType.RegistrationNumber, "United Social Credit Code Certificate (USCCC)"),
+        (@"Government\s+Gazette\s+Number", IdentifierType.RegistrationNumber, "Government Gazette Number"),
+        (@"Public\s+Registration\s+Number", IdentifierType.RegistrationNumber, "Public Registration Number"),
+        (@"C\.I\.N\.", IdentifierType.RegistrationNumber, "C.I.N."),
+        (@"Istanbul\s+Chamber\s+of\s+Comm\.\s+No\.?", IdentifierType.RegistrationNumber, "Istanbul Chamber of Comm. No."),
         (@"Legal\s+Entity\s+Number", IdentifierType.OtherIdNumber, "Legal Entity Number"),
         (@"D-U-N-S\s+Number", IdentifierType.OtherIdNumber, "D-U-N-S Number"),
         (@"Aircraft\s+Tail\s+Number", IdentifierType.OtherIdNumber, "Aircraft Tail Number"));
 
-    // The value runs to a bracketed country, or to a note such as "expires ...", "issued ..." or "and ...".
+    // The value runs to a bracketed country, or to a note such as "expires ...", "issued ...", "and ..." or ", Doc. ...".
     // Brackets after a space are places ("22839 (Jalisco) (Mexico)"); the last is the country. A bracket with no
     // space before it is part of the number ("D489833(9)", a check digit).
     private static readonly Regex IdValue = new(
-        @"^(?<value>.*?)(?:\s+\((?<country>[^)]*)\))*(?:\s+(?:(?:expires|issued|Issue\s+Date|Expiration\s+Date|and)\b|alt\.).*)?\s*\.?$",
+        @"^(?<value>.*?)(?:,\s+Doc\.\s+[^\s(]+)?(?:\s+\((?<country>[^)]*)\))*(?:\s+(?:(?:expires|issued|Issue\s+Date|Expiration\s+Date|and)\b|alt\.).*)?\s*\.?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     // "Linked To: HIZBALLAH." or "Linked To: PATINO FOMEQUE, Victor Julio."

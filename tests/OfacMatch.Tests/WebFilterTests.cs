@@ -171,5 +171,36 @@ public class WebFilterTests
         request.Type = EntryType.Entity;
         Assert.Contains("type Entity", NoMatchMessage.TypeLimit(request));
     }
+
+    [Theory]
+    [InlineData("USCC")]
+    [InlineData("USCC No.")]
+    [InlineData("Unified Social Credit Code")]
+    [InlineData("Unified Social Credit Code (USCC)")]
+    [InlineData("unified_social_credit_code")]
+    [InlineData("Unified Social Credit Code No. (China)")]
+    [InlineData("统一社会信用代码")]
+    [InlineData("Company registration number")]
+    public void A_social_credit_code_column_is_screened_as_an_id_number(string heading)
+    {
+        const string listed = "5,\"NORTH PIER ELECTRONICS CO., LTD.\",-0- ,\"IRAN\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"Unified Social Credit Code (USCC) 91440300TEST00001X (China).\"\r\n";
+        var screener = new SanctionsScreener(SanctionsList.Load(new StringReader(listed)));
+        var input = BatchFile.Read($"Customer ID,Name,{heading}\r\n77,Blue River Holdings,91440300 test00001x\r\n");
+
+        Assert.Contains(input.ColumnsUsed, c => c.Contains($"ID number: “{heading}”"));
+        var match = Assert.Single(BatchFile.Screen(screener, Assert.Single(input.Rows), 85, null).Matches);
+        Assert.Equal(5, match.Entry.Id);
+        Assert.NotEmpty(match.IdentifierMatches);
+    }
+
+    [Theory]
+    [InlineData("USCC,Passport")]
+    [InlineData("Passport,USCC")]
+    public void A_social_credit_code_column_does_not_replace_another_id_column(string headings)
+    {
+        var input = BatchFile.Read($"Name,{headings}\r\nEmily Carter,A1,B2\r\n");
+        Assert.Contains(input.ColumnsUsed, c => c.Contains("ID number: “Passport”"));
+        Assert.Equal(headings.StartsWith("Passport") ? "A1" : "B2", Assert.Single(input.Rows).IdNumber);
+    }
 }
 #endif
