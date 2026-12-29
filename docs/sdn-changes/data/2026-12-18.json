@@ -215,7 +215,14 @@
       ],
       "aliases": [],
       "identifiers": [],
-      "id_numbers": []
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "C.I.N.",
+          "value": "U52292TN2024PTC168823",
+          "country": "India"
+        }
+      ]
     },
     {
       "id": 59392,
@@ -628,6 +635,12 @@
           "type": "RegistrationNumber",
           "label": "Registration Number",
           "value": "DMCC-779439",
+          "country": "United Arab Emirates"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Economic Register Number (CBLS)",
+          "value": "11554574",
           "country": "United Arab Emirates"
         }
       ]
