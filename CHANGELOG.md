@@ -2,6 +2,22 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] - 2026-12-30
+
+Reviews keep better evidence. Scores do not change, and a match fingerprint stays the same unless the new `OtherIdNumbers` is given. Records made by 2.5.0 and later still verify, take reviews and can be rescreened, and 2.8.0 verifies records made by 2.9.0.
+
+### Added
+
+- **Supporting evidence on a review.** `ScreeningReview.Evidence` lists the documents and other sources a decision relied on. Each `EvidenceItem` has a `Kind` (`EvidenceKinds` has suggestions, such as "identity document" and "ownership document"), a `Description` and a `Reference` to where you keep it, and optionally the `Sha256` of the file, `ObtainedAtUtc`, `VerificationMethod` (for example "original seen" or "certified copy") and `VerifiedAtUtc`. `EvidenceItem.FromFile` works out the hash. The review's hash covers the evidence, so a later change shows. The file itself is not stored. An equal hash proves that a file is the same one; keeping the file, and finding it again, is your own responsibility. The description and the reference are stored as given, also with `hashQuery`. REST API: `evidence` on `/v1/records/review`, up to 20 items. The timeline shows the evidence of each review.
+- **Warnings when a record is checked.** `ScreeningRecordVerification.Warnings` (REST API: `warnings`, from `/v1/records/verify` and `/v1/records/review`) names a review that clears a match with no reason, or with only a label such as "false positive" in its place, until a later review clears the same match with a reason. It also names a list that was loaded more than five minutes after the screening time. A warning never makes a record invalid. Records made by earlier versions get warnings too.
+- **More than one ID number for one party.** `ScreeningRequest.OtherIdNumbers` takes up to 20 more numbers besides `IdNumber`, for example a tax ID and a company registration number next to a passport. An entry that lists any of them is found. The record keeps them in the query and compares each one on its own line (`otherIdNumbers[0]`, `otherIdNumbers[1]`), and a record with a hashed query holds only their hashes. REST API: `otherIdNumbers` on `/v1/screen`, `/v1/screen/batch` and `/v1/records/rescreen`. MCP server: `otherIdNumbers` on `screen_name`. Validation case files: the column `other_id_numbers`, separated by semicolons.
+- **Web page:** the check page shows the warnings and the evidence of each review, and says whether a file you choose is the same as one in the record. The file is read in your browser and is not sent anywhere.
+
+### Changed
+
+- **Web page: every ID number column of an uploaded file is checked.** Before, only one was used. A file with, for example, a `Passport` and a `Tax ID` column can now give more matches. The page lists the columns used. The audit file has a new column, `input_other_id_numbers`, after `input_id_number`.
+- The [sample screening record](docs/sample-record/README.md) was made again with 2.9.0. Its officer's review lists a passport copy as evidence, and all its times are real.
+
 ## [2.8.0] - 2026-12-28
 
 Scores change. Listed companies are found when their legal form is written in full, and more ordinary companies alert. More ID numbers are read, which gives 1,249 listed entries a new match fingerprint, so **matches already cleared for those entries come back once for review**. Records made by earlier versions still verify and can be rescreened; a rescreen can add matches.

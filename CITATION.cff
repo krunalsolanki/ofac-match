@@ -34,6 +34,10 @@ abstract: >-
   Russian legal form in full are found in 99.9% of searches (17.2%
   before), and alerts on ordinary company names of two or more words
   with a short form rise from 25.7% to 27.0%.
+  Version 2.9 adds supporting evidence to the reviews in a screening
+  record, with the hash of each file, a warning when a match is cleared
+  without a reason, and screening by several ID numbers of one party;
+  scores and matches do not change.
   OfacMatch also screens
   identifiers such as email, phone, crypto address, passport, IMO and
   SWIFT/BIC numbers. It is available as a .NET library, a self-hosted REST
@@ -44,9 +48,9 @@ authors:
   - family-names: Solanki
     given-names: Krunal
     orcid: "https://orcid.org/0009-0008-2350-8196"
-version: 2.8.0
+version: 2.9.0
 doi: 10.5281/zenodo.23926803
-date-released: 2026-12-28
+date-released: 2026-12-30
 license: Apache-2.0
 repository-code: "https://github.com/krunalsolanki/ofac-match"
 url: "https://krunalsolanki.github.io/ofac-match/"

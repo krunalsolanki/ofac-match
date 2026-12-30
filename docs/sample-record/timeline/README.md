@@ -29,7 +29,7 @@ All five customers live in the United States. The threshold is 85, approved by J
 
 Each copy is a real download of OFAC's files. Each record holds the hashes of all eight files it loaded (`list.fileHashes`). The hashes of the four SDN files (SDN.CSV, ALT.CSV, ADD.CSV and SDN_COMMENTS.CSV) match those in the [SDN change history](../../sdn-changes/data/README.md) (`lists.csv`), so you can check which copy of the list each record used. The changes between the copies are summarised for [7 December](../../sdn-changes/2026-12-07.md), [8 December](../../sdn-changes/2026-12-08.md), [9 December](../../sdn-changes/2026-12-09.md) and [10 December](../../sdn-changes/2026-12-10.md).
 
-Each copy is dated by the latest OFAC publication it includes. The copy of 2 December is the same one that the [first sample](../README.md) calls the copy of 4 December: the list fingerprint is the same in both.
+Each copy is dated by the latest OFAC publication it includes. The copy of 2 December is the same one that the [first sample](../README.md) uses for its first screening: the list fingerprint is the same in both.
 
 No copy of the list of 7 December was used, so the rescreen of 8 December is the first one after the delistings of 7 December. It shows the removals of 7 December together with the additions and removals of 8 December.
 
@@ -39,7 +39,7 @@ Each record holds several times. Some describe when things happened, and some de
 
 - `screenedAtUtc` is when the customer was screened, and `reviews[].reviewedAtUtc` is when the reviewer made the decision. These were set by hand to show a realistic order of work. **Use these two to find the status at a given time.**
 - `list.listDate` is the date of the OFAC list copy that was used.
-- `list.loadedAtUtc` and `reviews[].recordedAtUtc` are when the list was loaded and the review was added. The library sets them, and the reviewer cannot. Here they are all on 15 December 2026, when the files were made. In a live system they would follow the business times closely.
+- `list.loadedAtUtc` and `reviews[].recordedAtUtc` are when the list was loaded and the review was added. The library sets them, and the reviewer cannot. Here they are all on 15 December 2026, when the files were made. In a live system they would follow the business times closely. Since version 2.9.0, checking one of these files therefore gives a warning that the list was loaded after the screening time; the record is still valid.
 
 All times are in UTC. OFAC published each update between 14:00 and 15:05 UTC, and the firm rescreened after it: at 16:00 on 8 December and at 16:30 on 9 and 10 December.
 

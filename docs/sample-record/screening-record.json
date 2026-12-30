@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1",
-  "screenedAtUtc": "2026-12-09T15:24:00.000Z",
-  "ofacMatchVersion": "2.6.0",
+  "screenedAtUtc": "2026-12-30T22:06:15.525Z",
+  "ofacMatchVersion": "2.9.0",
   "previousRecordHash": null,
   "subject": {
     "customerId": "CUST-000123",
@@ -23,8 +23,19 @@
       "SDN.CSV": "f97466c0c602c0924a403d139887fd76aa636c352ad9863f45e5823e47ad8a08",
       "SDN_COMMENTS.CSV": "8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1"
     },
-    "loadedAtUtc": "2026-12-09T16:04:13.932Z",
-    "listDate": "2026-12-04T00:00:00.000Z",
+    "rawFileHashes": {
+      "ADD.CSV": "57ea3ad5e87e8c2111dad4738244b420925ad6d41aee33675fd05b031357d5e5",
+      "ALT.CSV": "006a629ea4195a80e11a883745129fba643a85f9994a37da1ca09092cbeb9cee",
+      "CONS_ADD.CSV": "ccd31b540b0f864ff07ffbb3faab645d96db04561a5797915cf992a43fd2128a",
+      "CONS_ALT.CSV": "106ba0e33579c5d20693e414ad66a9145329f1db012a18c3bdc8f84491a32b81",
+      "CONS_COMMENTS.CSV": "90598524c9b4df9d1bda33e34036be990b761ddc376c6c4b191fe10f7a3353c3",
+      "CONS_PRIM.CSV": "4fe4f7faf8c5c329bb9f7cd5e145794aa267b21ec2ee5df82bacdd1d60a20545",
+      "SDN.CSV": "f97466c0c602c0924a403d139887fd76aa636c352ad9863f45e5823e47ad8a08",
+      "SDN_COMMENTS.CSV": "8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1"
+    },
+    "loadedAtUtc": "2026-12-30T22:06:12.914Z",
+    "downloadedAtUtc": null,
+    "listDate": "2026-12-02T00:00:00.000Z",
     "includesNonSdnLists": true
   },
   "options": {
@@ -66,6 +77,7 @@
         "approvedAtUtc": "2026-11-30T15:00:00.000Z"
       }
     ],
+    "reviewTimeLimitBusinessDays": null,
     "builtInExclusions": {
       "honorificsRemoved": [
         "DR",
@@ -111,14 +123,43 @@
         "SRL",
         "ZAO"
       ],
+      "legalFormsInFullComparedAsShortForm": [
+        "AKTSIONERNOE OBSHCHESTVO = (removed)",
+        "CLOSED JOINT STOCK = (removed)",
+        "COMPANIA ANONIMA = CA",
+        "EMPRESA INDIVIDUAL DE RESPONSABILIDAD LIMITADA = EIRL",
+        "JOINT STOCK = (removed)",
+        "LIMITED LIABILITY = (removed)",
+        "LIMITED LIABILITY PARTNERSHIP = (removed)",
+        "NEPUBLICHNOE AKTSIONERNOE OBSHCHESTVO = (removed)",
+        "OBSHCHESTVO S OGRANICHENNOI OTVETSTVENNOSTYU = (removed)",
+        "OPEN JOINT STOCK = (removed)",
+        "OTKRYTOE AKTSIONERNOE OBSHCHESTVO = (removed)",
+        "PRIVATE JOINT STOCK = (removed)",
+        "PRIVATE LIMITED = (removed)",
+        "PRIVATE LIMITED LIABILITY = (removed)",
+        "PUBLIC JOINT STOCK = (removed)",
+        "PUBLIC LIMITED = (removed)",
+        "PUBLIC LIMITED LIABILITY = (removed)",
+        "PUBLICHNOE AKTSIONERNOE OBSHCHESTVO = (removed)",
+        "SOCIEDAD ANONIMA = SA",
+        "SOCIEDAD ANONIMA DE CAPITAL VARIABLE = SA DE CV",
+        "SOCIEDAD ANONIMA PROMOTORA DE INVERSION DE CAPITAL VARIABLE = SAPI DE CV",
+        "SOCIEDAD DE RESPONSABILIDAD LIMITADA = SRL",
+        "SOCIEDAD DE RESPONSABILIDAD LIMITADA DE CAPITAL VARIABLE = S DE RL DE CV",
+        "SOCIEDAD POR ACCIONES SIMPLIFICADA = SAS",
+        "ZAKRYTOE AKTSIONERNOE OBSHCHESTVO = (removed)"
+      ],
       "weakAliasesScreened": false
     }
   },
   "dataSources": {
     "country": "Residential address, utility bill",
     "email": "Account opening form",
+    "idNumber": "US passport, verified at onboarding",
     "name": "Account opening form (online application)",
     "nationality": "US passport, verified at onboarding",
+    "otherIdNumbers": "State identity card",
     "yearOfBirth": "US passport, verified at onboarding"
   },
   "query": {
@@ -127,13 +168,18 @@
     "type": null,
     "yearOfBirth": 1988,
     "yearOfBirthHash": null,
+    "dateOfBirth": null,
+    "dateOfBirthHash": null,
     "country": "United States",
     "nationality": "United States",
     "email": "c.martinez@example.com",
     "phone": null,
     "website": null,
     "cryptoAddress": null,
-    "idNumber": null
+    "idNumber": "ZZ0004521",
+    "otherIdNumbers": [
+      "ZZ-7730-118"
+    ]
   },
   "totalMatches": 17,
   "matchesLeftOut": 0,
@@ -200,10 +246,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 98.3 via NameParts against Aka name \"MARTINEZ ALVAREZ, Carlos\"\n  Entry 12178: GONZALEZ MEDINA, Jaime Andres (Individual; programs: SDNTK)\n  Full-name score 93.0; name-parts score 98.3\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1975-04-27\n  Address country conflict: listed addresses in Mexico, Colombia\n  Nationality conflict: listed nationality or citizenship Colombia",
-      "fingerprint": "cf4a8a3624a75c7e33223f672a2e6f2c9d42833d6d1d06e84a7646f8ea14f46a"
+      "fingerprint": "54d11eed4121e025008c9010dbb5af2d960e247d6e338739e6a145a0ee88095e",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 9392,
@@ -266,10 +329,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 97.9 via NameParts against Primary name \"MARTINEZ CASAS, Carlos Mario\"\n  Entry 9392: MARTINEZ CASAS, Carlos Mario (Individual; programs: SDNTK)\n  Full-name score 89.8; name-parts score 97.9\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1969-04-23\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico",
-      "fingerprint": "1001fc8af7294327af7417ac6460fe313cf26c5bb001c19c2b2154daac06e572"
+      "fingerprint": "9867cdd2e9b12fa3ab3c3f3b4dc9eb53f551e6aee63d69424b5779f276bdfa56",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 58254,
@@ -333,10 +413,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 97.6 via NameParts against Primary name \"MARTINEZ ARMENTA, Carlos Javier\"\n  Entry 58254: MARTINEZ ARMENTA, Carlos Javier (Individual; programs: SDGT, TCO)\n  Full-name score 85.3; name-parts score 97.6\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1991-03-31\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico\n  Linked to: TREN DE ARAGUA",
-      "fingerprint": "ec9eb8fca0a87eae71ddbf23322048bf09b3d4520823c911f5322a23421236a4"
+      "fingerprint": "c0440580751acc739c57e4687eaf1bd8a8d1935490e2b0024c7ddb55af8c1aab",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 43378,
@@ -399,10 +496,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 93.9 via NameParts against Primary name \"GARCIA CORRALES, Martin\"\n  Entry 43378: GARCIA CORRALES, Martin (Individual; programs: ILLICIT-DRUGS-EO14059)\n  Full-name score 62.3; name-parts score 93.9\n  CARLOS -> CORRALES: similarity 0.850, sounds alike\n  MARTINEZ -> MARTIN: similarity 0.950, sounds alike\n  Date of birth conflict: listed 1980-04-13\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico",
-      "fingerprint": "54e99f775a7ec4edd6fb843094c0a71da5892e7ebd12854d9df15dd5ee7872c1"
+      "fingerprint": "9dfdc0a29047450c2fd052254530cb47f339b57607925905b3c1916191af5362",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 13361,
@@ -463,10 +577,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 91.2 via NameParts against Primary name \"CARDONA MARTINEZ, Pedro\"\n  Entry 13361: CARDONA MARTINEZ, Pedro (Individual; programs: SDNTK)\n  Full-name score 67.8; name-parts score 91.2\n  CARLOS -> CARDONA: similarity 0.822\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1963-06-30\n  Address country conflict: listed addresses in Mexico",
-      "fingerprint": "898640ca87fa1f128715fe1c332e15b371f6702bd652a37f3954e61de91e26a1"
+      "fingerprint": "99a9667546394e23eb225280cf56c2ea3d70b9cc474c53bea84e455406ef3513",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 13359,
@@ -527,10 +658,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 91.1 via NameParts against Primary name \"CARDONA MARTINEZ, Mayela\"\n  Entry 13359: CARDONA MARTINEZ, Mayela (Individual; programs: SDNTK)\n  Full-name score 72.8; name-parts score 91.1\n  CARLOS -> CARDONA: similarity 0.822\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1961-02-24\n  Address country conflict: listed addresses in Mexico",
-      "fingerprint": "9bb0caaac56b7b52b9e9ef6bd3fe300475402e8ecc0120fdc4b50daa58e07e14"
+      "fingerprint": "191b54c8adb54100aba541f6f0a6a0d351d881a23fc0fa3a033debdc14cddd3e",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 11890,
@@ -593,10 +741,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 91.0 via NameParts against Primary name \"TORRES MARTINEZ, Camilo\"\n  Entry 11890: TORRES MARTINEZ, Camilo (Individual; programs: SDNTK)\n  Full-name score 82.6; name-parts score 91.0\n  CARLOS -> CAMILO: similarity 0.822\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1975-10-31\n  Address country conflict: listed addresses in Colombia\n  Nationality conflict: listed nationality or citizenship Colombia",
-      "fingerprint": "a09de2601477f669b386172e92975ee0e8f89260441231864cda4166baed2a84"
+      "fingerprint": "b4d512f0b170833a21cac63d010421b88278afc8055e05081872c545d924401f",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 43777,
@@ -659,10 +824,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 88.0 via FullName against Primary name \"LIMON VAZQUEZ, Carlos Mario\"\n  Entry 43777: LIMON VAZQUEZ, Carlos Mario (Individual; programs: ILLICIT-DRUGS-EO14059)\n  Full-name score 88.0; name-parts score 27.2\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARIO: similarity 0.837\n  Date of birth conflict: listed 2003-05-25\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico",
-      "fingerprint": "8a5868550d3f6e4237c0d9285ddbe0679724694c73387d4185277a40a857eed8"
+      "fingerprint": "e0bb1420bf58ad6313f2e3cbde0b1fc42fbc6c90e9b0f2e524c0f65dc4f28d26",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 49720,
@@ -725,10 +907,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 87.2 via NameParts against Primary name \"BANUELOS RAMIREZ, Juan Carlos\"\n  Entry 49720: BANUELOS RAMIREZ, Juan Carlos (Individual; programs: ILLICIT-DRUGS-EO14059)\n  Full-name score 62.3; name-parts score 87.2\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> RAMIREZ: similarity 0.813\n  Date of birth conflict: listed 1977-10-05\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico",
-      "fingerprint": "53a7761df87133ad8620500543a20667d7a954acc5a310e8e303381d4841999d"
+      "fingerprint": "0bdc3827b8da618b1ea2c258743f365bb1a28648fba986a928cc62ad8aaa8e49",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 33959,
@@ -791,10 +990,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 87.1 via NameParts against Primary name \"MARROQUIN CHICA, Carlos Amilcar\"\n  Entry 33959: MARROQUIN CHICA, Carlos Amilcar (Individual; programs: GLOMAG)\n  Full-name score 67.8; name-parts score 87.1\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARROQUIN: similarity 0.809\n  Date of birth conflict: listed 1986-05\n  Address country conflict: listed addresses in El Salvador\n  Nationality conflict: listed nationality or citizenship El Salvador",
-      "fingerprint": "fb99aaed21646beb96515c02611b26828be304efd9a21a5750a6fd03ac9164c8"
+      "fingerprint": "3b3a76225512445eadb5e05332ded9a10a117b6130607dea7c789e9365f36700",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 11717,
@@ -857,10 +1073,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 86.5 via NameParts against Primary name \"MARTINEZ CANTABRANA, Cesar\"\n  Entry 11717: MARTINEZ CANTABRANA, Cesar (Individual; programs: SDNTK)\n  Full-name score 78.1; name-parts score 86.5\n  CARLOS -> CESAR: similarity 0.730\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1968-10-27\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico",
-      "fingerprint": "d0a411b974b1a46234181e897575aa8988dfa8a88cdf6ec653e98d9c71ef178f"
+      "fingerprint": "925a382a1df52cda4ab5c4e13ed4b93d0b15d112c9c9c7a496dd3525e67c3b48",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 16465,
@@ -921,10 +1154,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 86.4 via NameParts against Primary name \"ANAYA MARTINEZ, Cesar Daniel\"\n  Entry 16465: ANAYA MARTINEZ, Cesar Daniel (Individual; programs: SDNTK)\n  Full-name score 68.6; name-parts score 86.4\n  CARLOS -> CESAR: similarity 0.730\n  MARTINEZ -> MARTINEZ: similarity 1.000, sounds alike\n  Date of birth conflict: listed 1981-04-30\n  Nationality conflict: listed nationality or citizenship Colombia",
-      "fingerprint": "5c4bc513063a5f41ef056d4e8d07ba4c7a5dc7143f6dfbb225df23bf9599a9d4"
+      "fingerprint": "0fc3cafa8aefc3ae65b7042e9db7a9b3fb3da5b5b105ab988b446c0fb9b3bb42",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 9995,
@@ -987,10 +1237,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 86.3 via FullName against Primary name \"PATINO RESTREPO, Carlos Arturo\"\n  Entry 9995: PATINO RESTREPO, Carlos Arturo (Individual; programs: SDNT)\n  Full-name score 86.3; name-parts score 81.9\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> PATINO: similarity 0.722\n  Date of birth conflict: listed 1964-04-27\n  Address country conflict: listed addresses in Colombia\n  Nationality conflict: listed nationality or citizenship Colombia",
-      "fingerprint": "555d11b3c104cbef21b0f0a02767ab40ffcbe93c795c7b74834322d34672f083"
+      "fingerprint": "a9726938926113afa9152fc6dbd63a0afb8b96c8c924d568dd722a6ec56a0509",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 13024,
@@ -1051,10 +1318,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 86.2 via FullName against Primary name \"TORRES HOYOS, Carlos Mario\"\n  Entry 13024: TORRES HOYOS, Carlos Mario (Individual; programs: SDNTK)\n  Full-name score 86.2; name-parts score 27.9\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MARIO: similarity 0.837\n  Date of birth conflict: listed 1976-08-11\n  Address country conflict: listed addresses in Colombia",
-      "fingerprint": "c8fae64f22bab09c8a8d7729f9b540456dc24576abd626b0ea72bb0535e19ec5"
+      "fingerprint": "519698ca09b3af21c2e0a68452f3d5ba1b27b8706311281f7cf9015001c8a5f5",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 56810,
@@ -1118,10 +1402,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 85.8 via NameParts against Primary name \"RIVERA MIRAMONTES, Carlos Humberto\"\n  Entry 56810: RIVERA MIRAMONTES, Carlos Humberto (Individual; programs: SDGT, ILLICIT-DRUGS-EO14059)\n  Full-name score 83.7; name-parts score 85.8\n  CARLOS -> CARLOS: similarity 1.000, sounds alike\n  MARTINEZ -> MIRAMONTES: similarity 0.787\n  Date of birth conflict: listed 1962-01-14\n  Address country conflict: listed addresses in Mexico\n  Nationality conflict: listed nationality or citizenship Mexico\n  Linked to: CARTEL DE JALISCO NUEVA GENERACION",
-      "fingerprint": "dd494e799803095693eec611ba73b996e2f5583b7b77a82c2b84aba9afc9fd82"
+      "fingerprint": "3486be9eb8a9ce0ca2a2b6832484cc598111150be21fb0c768dffc9aa6d52ffd",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 56620,
@@ -1184,10 +1485,27 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 85.7 via NameParts against Primary name \"SAENZ ULLOA, Aldo Martin\"\n  Entry 56620: SAENZ ULLOA, Aldo Martin (Individual; programs: NICARAGUA)\n  Full-name score 68.2; name-parts score 85.7\n  CARLOS -> ALDO: similarity 0.750\n  MARTINEZ -> MARTIN: similarity 0.950, sounds alike\n  Date of birth conflict: listed 1958-11-12\n  Address country conflict: listed addresses in Nicaragua\n  Nationality conflict: listed nationality or citizenship Nicaragua",
-      "fingerprint": "176f4134806a3f28f669302e7f9f6d7126178796fe3eafdf18067f919ecf0f3e"
+      "fingerprint": "587c7f0264671b86e0fd49c983bd3a794c581b318fee234dc24a02acf2a9c014",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     },
     {
       "entryId": 18097,
@@ -1248,14 +1566,31 @@
           "listedValues": null,
           "searchedSource": "Account opening form",
           "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "idNumber",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "US passport, verified at onboarding",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
+        },
+        {
+          "field": "otherIdNumbers[0]",
+          "result": "differs",
+          "listedValues": null,
+          "searchedSource": "State identity card",
+          "listedSource": "remarks in SDN.CSV and SDN_COMMENTS.CSV"
         }
       ],
       "explanation": "Score 85.5 via NameParts against Primary name \"SANCHEZ CARLON, Diana Maria\"\n  Entry 18097: SANCHEZ CARLON, Diana Maria (Individual; programs: SDNTK)\n  Full-name score 55.0; name-parts score 85.5\n  CARLOS -> CARLON: similarity 0.933\n  MARTINEZ -> MARIA: similarity 0.837\n  Date of birth conflict: listed 1979-02-11\n  Address country conflict: listed addresses in Mexico\n  Linked to: AG & CARLON, S.A. DE C.V; AHOME REAL ESTATE, S.A. DE C.V; GRUPO DIJEMA, S.A. DE C.V; CONSULTORIA INTEGRAL LA FUENTE, SOCIEDAD CIVIL; AGRICOLA BOREAL S.P.R. DE R.L; AGRICOLA TAVO S.P.R. DE R.L; DESARROLLO AGRICOLA ORGANICO S.P.R. DE R.L; DESARROLLO AGRICOLA VERDE DE SAYULA S.P.R. DE R.L; STEP LATINAMEDICA S.A. DE C.V",
-      "fingerprint": "5af8d1a0655f15eae0fd9835a3b4bc850ab2a4bc2d476922fdbeb4040bc0266f"
+      "fingerprint": "7bcd13edebbddc43c3ae5e3fb4d503a7f5619d587ae5c87c4fa5ae77e033ce52",
+      "firstSeenAtUtc": "2026-12-30T22:06:15.525Z",
+      "reviewDueBy": null,
+      "openForReview": true
     }
   ],
   "rescreen": null,
-  "screeningHash": "149135f07f2be884a8804822f169218656e5965a4f2949c0b6a8dcb5365b5120",
+  "screeningHash": "84e51c25b9c0ea36a276b742f53610237d9203a902ce0d3bf34c58f7a12a7f8f",
   "reviews": [
     {
       "sequence": 1,
@@ -1282,20 +1617,20 @@
         56810,
         58254
       ],
-      "reviewedAtUtc": "2026-12-09T15:36:00.000Z",
-      "recordedAtUtc": "2026-12-09T16:04:14.638Z",
+      "reviewedAtUtc": "2026-12-30T22:06:17.074Z",
+      "recordedAtUtc": "2026-12-30T22:06:17.080Z",
       "alsoApprovedThreshold": false,
       "ofacReportDueBy": null,
       "ofacReport": null,
-      "previousHash": "149135f07f2be884a8804822f169218656e5965a4f2949c0b6a8dcb5365b5120",
-      "hash": "af8075ecded95aa70658f045ce66f36e921f8a53376d41941572c3574018f74d"
+      "previousHash": "84e51c25b9c0ea36a276b742f53610237d9203a902ce0d3bf34c58f7a12a7f8f",
+      "hash": "1a7431d841dab9cf2873bf5afd8dbff7f65e631cd5f5fdc45569c12d70fbcf37"
     },
     {
       "sequence": 2,
       "reviewer": "J. Smith",
       "role": "OFAC Officer",
       "decision": "cleared",
-      "reason": "Not any of the listed persons. Cleared on the date of birth: the customer was born in 1988 (US passport, verified at onboarding), and no listed date of birth is within one year of it (entry 12178: 1975; entry 9392: 1969; entry 58254: 1991; entry 43378: 1980; entry 13361: 1963; entry 13359: 1961; entry 11890: 1975; entry 43777: 2003; entry 49720: 1977; entry 33959: 1986; entry 11717: 1968; entry 16465: 1981; entry 9995: 1964; entry 13024: 1976; entry 56810: 1962; entry 56620: 1958; entry 18097: 1979). No identifier matched. The listed address countries and nationalities, where OFAC gives them, also differ from the customer's, but they were not relied on to clear the hits.",
+      "reason": "Not any of the listed persons. Cleared on the date of birth: the customer was born in 1988 (US passport, verified at onboarding), and no listed date of birth is within one year of it (entry 12178: 1975; entry 9392: 1969; entry 58254: 1991; entry 43378: 1980; entry 13361: 1963; entry 13359: 1961; entry 11890: 1975; entry 43777: 2003; entry 49720: 1977; entry 33959: 1986; entry 11717: 1968; entry 16465: 1981; entry 9995: 1964; entry 13024: 1976; entry 56810: 1962; entry 56620: 1958; entry 18097: 1979). No identifier matched. The listed address countries and nationalities, where OFAC gives them, were not relied on to clear the hits.",
       "entryIds": [
         9392,
         9995,
@@ -1315,13 +1650,24 @@
         56810,
         58254
       ],
-      "reviewedAtUtc": "2026-12-09T15:54:00.000Z",
-      "recordedAtUtc": "2026-12-09T16:04:14.639Z",
+      "reviewedAtUtc": "2026-12-30T22:06:18.597Z",
+      "recordedAtUtc": "2026-12-30T22:06:18.598Z",
       "alsoApprovedThreshold": true,
       "ofacReportDueBy": null,
       "ofacReport": null,
-      "previousHash": "af8075ecded95aa70658f045ce66f36e921f8a53376d41941572c3574018f74d",
-      "hash": "7a90a5b6330f5ad3c098a37fc0d60ad3ff360f7d6133e29e6f46dc6e11cb4f1f"
+      "previousHash": "1a7431d841dab9cf2873bf5afd8dbff7f65e631cd5f5fdc45569c12d70fbcf37",
+      "evidence": [
+        {
+          "kind": "identity document",
+          "description": "US passport, photo page (sample file)",
+          "reference": "DOC-000123-01",
+          "sha256": "b418e6ab64bef68e298c61901ca2a0cc49e3b942f14f71f5a333b7c0f9a6a567",
+          "obtainedAtUtc": "2026-12-30T22:06:13.947Z",
+          "verificationMethod": "original seen",
+          "verifiedAtUtc": "2026-12-30T22:06:13.947Z"
+        }
+      ],
+      "hash": "b79b13b9b61f1c4b242552218e46d6ebf9c2cbb3bb7cd7362e70df52b31339ab"
     }
   ]
 }

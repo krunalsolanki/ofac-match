@@ -38,7 +38,7 @@ if (-not $ready) { throw "The API at $Url is not ready (GET /health)." }
 
 # 1. Screen with a record and the details an examiner asks for.
 $screen = Send-Post "/v1/screen" @{
-    name = $Name; yearOfBirth = $YearOfBirth; nationality = "Egypt"; maxResults = 50; record = $true
+    name = $Name; yearOfBirth = $YearOfBirth; nationality = "Egypt"; idNumber = "ZZ0000017"; otherIdNumbers = @("ZZ0000018"); maxResults = 50; record = $true
     recordOptions = @{
         customerId = "CUST-2087"; accountId = "ACC-9120"; trigger = "transaction"; triggerReference = "Payment 55-0193"
         dataSources = @{ name = "payment instruction"; yearOfBirth = "passport"; nationality = "passport" }
@@ -51,16 +51,21 @@ $entry = [int]$record.matches[0].entryId
 Test-Step "every hit is counted (totalMatches $($record.totalMatches), left out $($record.matchesLeftOut))" ($record.totalMatches -ge 1 -and $record.matchesLeftOut -eq 0)
 Test-Step "customer, account and trigger are recorded" ($record.subject.customerId -eq "CUST-2087" -and $record.subject.accountId -eq "ACC-9120" -and $record.trigger.type -eq "transaction")
 Test-Step "nationality is compared apart from the address country" (@($record.matches[0].comparedFields | Where-Object { $_.field -eq "nationality" }).Count -eq 1)
+Test-Step "each ID number is compared on its own" (@($record.matches[0].comparedFields | Where-Object { $_.field -eq "idNumber" -or $_.field -eq "otherIdNumbers[0]" }).Count -eq 2)
 Test-Step "the threshold approval is recorded" ($record.policy.thresholdApproval.approvedBy -eq "BSA Officer, J. Smith")
 
 # 2. An analyst escalates the match.
 $first = Send-Post "/v1/records/review" @{ record = $record; reviewer = "A. Jones"; role = "Analyst"; decision = "escalated"; reason = "Same name and year of birth."; entryIds = @($entry) }
 Test-Step "the analyst's review lists the entry it covers" ((@($first.record.reviews[0].entryIds) -join ",") -eq "$entry")
 
-# 3. The OFAC Officer blocks it: the record gives the date the report to OFAC is due.
-$second = Send-Post "/v1/records/review" @{ record = $first.record; reviewer = "J. Smith"; role = "OFAC Officer"; decision = "blocked"; reason = "Confirmed match. Payment blocked."; entryIds = @($entry) }
+# 3. The OFAC Officer blocks it, with the document relied on: the record gives the date the report to OFAC is due.
+$fileHash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+$evidence = @{ kind = "identity document"; description = "Passport copy"; reference = "DOC-2087-01"; sha256 = $fileHash; verificationMethod = "original seen" }
+$second = Send-Post "/v1/records/review" @{ record = $first.record; reviewer = "J. Smith"; role = "OFAC Officer"; decision = "blocked"; reason = "Confirmed match. Payment blocked."; entryIds = @($entry); evidence = @($evidence) }
 Test-Step "a blocked decision gets the report due date ($($second.record.reviews[1].ofacReportDueBy))" ($null -ne $second.record.reviews[1].ofacReportDueBy)
 Test-Step "the officer who also approved the threshold is flagged" ($second.record.reviews[1].alsoApprovedThreshold -eq $true)
+
+Test-Step "the evidence is kept with the review" ($second.record.reviews[1].evidence[0].sha256 -eq $fileHash)
 
 # 4. The report filed with OFAC is recorded, with whether it was on time. The time is 30 seconds from now: after the
 # officer's decision, and within the five minutes the API allows for clock skew.
@@ -82,8 +87,13 @@ Test-Step "a changed decision is found" ((Send-Post "/v1/records/verify" @{ reco
 # 7. An older copy (before the report) is found by the kept hash.
 Test-Step "an older copy is found by the kept hash" ((Send-Post "/v1/records/verify" @{ record = $second.record; expectedRecordHash = $kept }).valid -eq $false)
 
-# 8. Rescreen the same customer and link the new record to this one.
-$again = Send-Post "/v1/records/rescreen" @{ record = $final; name = $Name; yearOfBirth = $YearOfBirth; nationality = "Egypt"; maxResults = 50
+# 8. A match cleared without a reason gives a warning, and the record stays valid.
+$bare = Send-Post "/v1/records/review" @{ record = $record; reviewer = "A. Jones"; role = "Analyst"; decision = "cleared"; entryIds = @($entry) }
+$bareCheck = Send-Post "/v1/records/verify" @{ record = $bare.record }
+Test-Step "a match cleared without a reason gives a warning" ($bareCheck.valid -eq $true -and @($bareCheck.warnings).Count -eq 1)
+
+# 9. Rescreen the same customer and link the new record to this one.
+$again = Send-Post "/v1/records/rescreen" @{ record = $final; name = $Name; yearOfBirth = $YearOfBirth; nationality = "Egypt"; idNumber = "ZZ0000017"; otherIdNumbers = @("ZZ0000018"); maxResults = 50
     recordOptions = @{ customerId = "CUST-2087"; accountId = "ACC-9120"; trigger = "list update" } }
 Test-Step "the rescreen links to the earlier record (same details: $($again.record.rescreen.sameQuery))" ($again.record.rescreen.sameQuery -eq $true -and $again.record.rescreen.previousReviewCount -eq 3)
 

@@ -1,0 +1,1 @@
+This is a sample file for OfacMatch. In a real case it would be the scan of the passport of customer CUST-000123, born in 1988. The customer is invented.

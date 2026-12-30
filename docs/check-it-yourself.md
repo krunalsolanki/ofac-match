@@ -11,6 +11,8 @@ The record was shaped by feedback from a former bank examiner. The table lists w
 |---|---|---|---|
 | Who cleared a hit, when, and in what role, apart from the screening time | `reviews[]`: `reviewer`, `role`, `reviewedAtUtc`, `recordedAtUtc` | Both samples | Yes |
 | The decision and the reason in the reviewer's words | `reviews[].decision`, `reason` | Both samples | Yes |
+| A hit cleared without a reason | A warning when the record is checked (`warnings`). The record stays valid | Shown above the facts of a record that has one | Yes |
+| The documents the decision relied on, how and when they were verified, and whether a file is the same one | `reviews[].evidence`: `kind`, `description`, `reference`, `sha256`, `obtainedAtUtc`, `verificationMethod`, `verifiedAtUtc`. Keeping the files is up to your own systems | First sample: "Evidence" | Yes |
 | Every hit above the threshold, not only the first few | `totalMatches`, `matchesLeftOut` | Screen a name: the downloaded record holds up to 25 matches, and `totalMatches` counts every one | Yes |
 | The data compared beyond the name, and where it came from | `matches[].comparedFields`: the field, the result, the listed values, the source of each side | In the downloaded record | Yes |
 | The full date of birth compared with every listed date, including approximate dates and ranges | `matches[].comparedFields`: the `dateOfBirth` field (or `yearOfBirth` when only a year is known) lists every date OFAC gives, such as "circa 1970" or "1960 to 1965" | In the downloaded record | Yes (`dateOfBirth`) |
@@ -42,6 +44,7 @@ Open [the OfacMatch web page](https://krunalsolanki.github.io/ofac-match/). Ever
    - the customer, the account and the trigger;
    - the entry each review covers;
    - that the officer also approved the threshold;
+   - the passport copy the officer relied on, with its hash. Click "Download the sample evidence file", then choose that file under "Is this the same file?": the page says that it is the same. Change the file and choose it again: the page says that it is not;
    - "Valid".
 2. Click "Load the true-match sample". This is a payment: the officer blocks it, and the page shows the date the report to OFAC is due. A later review records the report and says whether it was on time.
 3. Click "2. Change a decision in it": the check now fails, and it says which review was changed.
@@ -57,9 +60,9 @@ Your own records, made with the REST API or the library, can be opened and check
    - Linux or macOS (needs `curl` and `jq`): `OFACMATCH_URL=http://localhost:8080 bash check-flow.sh`
 
    Add the API key if you set one (`-ApiKey` or `OFACMATCH_API_KEY`).
-3. The script screens a listed name with a customer, an account, a trigger, a threshold approval and a nationality. Then:
+3. The script screens a listed name with a customer, an account, a trigger, a threshold approval, a nationality and a second ID number. Then:
    - an analyst escalates the match;
-   - the officer blocks it;
+   - the officer blocks it, with a passport copy as evidence;
    - the report to OFAC is recorded;
    - the record is checked, as are a copy with a changed decision and an older copy;
    - the customer is rescreened.

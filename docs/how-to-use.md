@@ -129,6 +129,12 @@ var any = screener.ScreenIdentifier(IdentifierType.IdNumber, "A1234567");
 var passports = screener.ScreenIdentifier(IdentifierType.Passport, "A1234567");
 ```
 
+When the party has several numbers, give the others in `OtherIdNumbers` (up to 20). An entry that lists any of them is found:
+
+```csharp
+var company = new ScreeningRequest("Blue River Holdings") { IdNumber = "A1234567", OtherIdNumbers = new[] { "77-001234", "22839-55" } };
+```
+
 Numbers are compared after removing spaces, dots and dashes, ignoring case, so "78.865.882" matches "78865882". Each match shows OFAC's label and the country it gives, for example "Passport A1234567 (Freedonia)", so a reviewer can check that the issuing country fits. Each entry's numbers are in `entry.IdNumbers`.
 
 The [reference](reference.md#screeningrequest) describes exactly how each kind of identifier is compared, including the rules that stop shared email and web platforms from raising false alerts.
@@ -303,6 +309,23 @@ json = ScreeningRecord.AddReview(json, new ScreeningReview("J. Smith", "OFAC Off
 string recordHash = ScreeningRecordVerifier.Verify(json).RecordHash!;
 ```
 
+Always give the reason when you clear a match. A record in which a match is cleared without one gives a warning when it is checked (step 3).
+
+A review can also list the documents the decision relied on, with the hash of each file:
+
+```csharp
+var passport = EvidenceItem.FromFile("passport-copy.pdf", EvidenceKinds.IdentityDocument, "Passport copy", "DOC-1042-07");
+passport.VerificationMethod = "original seen";
+passport.VerifiedAtUtc = DateTimeOffset.UtcNow;
+var review = new ScreeningReview("J. Smith", "OFAC Officer", "cleared", DateTimeOffset.UtcNow)
+{
+    Reason = "Date of birth 1985 in the passport differs from the listed 1970.",
+    Evidence = { passport },
+};
+```
+
+The record keeps the description, the reference and the hash, not the file. The hash proves that a file is the same one. Keeping the file, and finding it again from the reference, is your own responsibility. The description and the reference are stored as given, also when the searched details are hashed.
+
 The time you give is when the decision was made; a time before the screening is refused. Each review also stores `recordedAtUtc`, when it was added, which the caller cannot set, so a decision dated much earlier than it was entered shows. An entry number that is not among the matches is refused. The library stores the reviewer's name as given: take it from your own sign-in, not from a text box.
 
 ### 3. Check a stored record
@@ -313,6 +336,11 @@ bool ok = check.IsValid && check.RecordHash == recordHash;
 foreach (var problem in check.Problems)
 {
     Console.WriteLine(problem);   // for example: "Review 2 was changed after it was added (its hash does not match)."
+}
+
+foreach (var warning in check.Warnings)
+{
+    Console.WriteLine(warning);   // for example: a review clears a match without a reason; the record is still valid
 }
 ```
 
