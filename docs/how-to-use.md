@@ -320,8 +320,11 @@ passport.VerifiedAtUtc = DateTimeOffset.UtcNow;
 var review = new ScreeningReview("J. Smith", "OFAC Officer", "cleared", DateTimeOffset.UtcNow)
 {
     Reason = "Date of birth 1985 in the passport differs from the listed 1970.",
+    EntryIds = { record.Matches[0].EntryId },
     Evidence = { passport },
 };
+json = ScreeningRecord.AddReview(json, review);
+recordHash = ScreeningRecordVerifier.Verify(json).RecordHash!;   // each review gives a new record hash to keep
 ```
 
 The record keeps the description, the reference and the hash, not the file. The hash proves that a file is the same one. Keeping the file, and finding it again from the reference, is your own responsibility. The description and the reference are stored as given, also when the searched details are hashed.

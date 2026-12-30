@@ -36,6 +36,12 @@ public class ReviewReasonTests
     [InlineData("cleared", "Not a match")]
     [InlineData("cleared", "N/A")]
     [InlineData("cleared", "Cleared - false positive")]
+    [InlineData("cleared", "No match - false positive")]
+    [InlineData("cleared", "cleared - false positive - no match")]
+    [InlineData("cleared", "OK, different entity")]
+    [InlineData("cleared", "TBD")]
+    [InlineData("Clear", null)]
+    [InlineData("FP", "reviewed")]
     [InlineData("CLEARED ", null)]
     [InlineData("Cleared: not the listed person", null)]
     [InlineData("Cleared: not the listed person", "Cleared: not the listed person")]
@@ -56,6 +62,10 @@ public class ReviewReasonTests
     [InlineData("cleared", "Cleared: born 1985, listed 1962")]
     [InlineData("cleared", "Date of birth 1985 differs from the listed 1970.")]
     [InlineData("cleared", "出生日期不同")]
+    [InlineData("cleared", "\U00020BB7\U00020BB7")]
+    [InlineData("cleared", "DOB")]
+    [InlineData("cleared", "not him")]
+    [InlineData("clearance pending", null)]
     [InlineData("escalated", null)]
     [InlineData("blocked", "")]
     [InlineData("not cleared", null)]
@@ -94,6 +104,26 @@ public class ReviewReasonTests
 
         record.AddReview(Review("cleared", "Born 1985; the listed person was born in 1970.", 100));
         Assert.StartsWith("Review 1 clears entry 102 with a label", Assert.Single(ScreeningRecordVerifier.Verify(record.ToJson()).Warnings));
+    }
+
+    [Fact]
+    public void Many_reviews_and_matches_are_checked_quickly_and_give_a_short_list()
+    {
+        var root = (JsonObject)JsonNode.Parse(Record().ToJson());
+        JsonObject With(string name, JsonNode value) => root = root.Without(name).Add(name, value);
+        With("matches", new JsonArray(Enumerable.Range(1, 5000).Select(i => (JsonNode)new JsonObject().Add("entryId", JsonValue.From(i)).Add("fingerprint", "x"))));
+        // Every second review answers one entry, so the open entries change all the time.
+        With("reviews", new JsonArray(Enumerable.Range(1, 6000).Select(i => i % 2 == 0
+            ? new JsonObject().Add("decision", "cleared").Add("reason", "Born 1985.").Add("entryIds", new JsonArray([JsonValue.From(i / 2)]))
+            : (JsonNode)new JsonObject().Add("decision", "cleared"))));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var warnings = ReviewReasons.Warnings(root).ToList();
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"took {watch.Elapsed}");
+        Assert.Equal(51, warnings.Count);
+        Assert.StartsWith("Review 1 clears entries 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009, 3010 and 1990 more without a reason.", warnings[0]);
+        Assert.Equal("2950 more reviews clear a match without a reason.", warnings[50]);
     }
 
     [Fact]

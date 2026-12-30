@@ -35,6 +35,9 @@ public sealed class BatchInputRow
 
     public string? IdNumber { get; init; }
 
+    /// <summary>The heading of the column <see cref="IdNumber"/> came from.</summary>
+    public string? IdNumberHeading { get; init; }
+
     /// <summary>The numbers in the file's other ID number columns, with the heading of each.</summary>
     public IReadOnlyList<(string Heading, string Value)> OtherIdNumbers { get; init; } = [];
 }
@@ -169,7 +172,7 @@ public static class BatchFile
             if (h.Contains("crypto") || h.Contains("wallet") || h.Contains("digitalcurrency")) { cryptoCol = First(cryptoCol, i); continue; }
             // "ID number", "Passport", "Tax ID", "IMO"... but not a bare "ID", which is usually the customer's own reference.
             if (h is "idnumber" or "idno" or "passport" or "passportnumber" or "passportno" or "nationalid" or "nationalidnumber"
-                or "taxid" or "taxidnumber" or "tin" or "ein" or "vat" or "vatnumber" or "registrationnumber" or "companynumber"
+                or "taxid" or "taxidnumber" or "taxnumber" or "idnumbers" or "otheridnumbers" or "tin" or "ein" or "vat" or "vatnumber" or "registrationnumber" or "companynumber"
                 or "imo" or "imonumber" or "mmsi" or "swift" or "bic" or "swiftbic" or "swiftcode" or "lei" or "documentnumber")
             {
                 idCols.Add(i);
@@ -237,7 +240,10 @@ public static class BatchFile
                 ? string.Join(" ", new[] { Cell(row, firstCol), Cell(row, middleCol), Cell(row, lastCol) }.Where(s => s.Length > 0))
                 : Cell(row, nameCol);
 
-            var idNumbers = idCols.Select(c => (Heading: header[c], Value: Cell(row, c))).Where(n => n.Value.Length > 0).ToList();
+            // A cell can hold several numbers, separated by semicolons.
+            var idNumbers = idCols
+                .SelectMany(c => Cell(row, c).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(v => (Heading: header[c], Value: v)))
+                .ToList();
             input.Rows.Add(new BatchInputRow
             {
                 RowNumber = r + 1,
@@ -251,6 +257,7 @@ public static class BatchFile
                 Website = NullIfEmpty(Cell(row, websiteCol)),
                 CryptoAddress = NullIfEmpty(Cell(row, cryptoCol)),
                 IdNumber = idNumbers.Count > 0 ? idNumbers[0].Value : null,
+                IdNumberHeading = idNumbers.Count > 0 ? idNumbers[0].Heading : null,
                 OtherIdNumbers = idNumbers.Skip(1).ToList(),
             });
         }
@@ -346,10 +353,22 @@ public static class BatchFile
         Identifier("Phone", row.Phone, v => request.Phone = v, notes);
         Identifier("Website", row.Website, v => request.Website = v, notes);
         Identifier("Crypto address", row.CryptoAddress, v => request.CryptoAddress = v, notes);
-        Identifier("ID number", row.IdNumber, v => request.IdNumber = v, notes);
+        Identifier(row.IdNumberHeading ?? "ID number", row.IdNumber, v => request.IdNumber = v, notes);
+        var notChecked = new List<string>();
         foreach (var (heading, number) in row.OtherIdNumbers)
         {
+            if (request.OtherIdNumbers.Count == ScreeningRequest.MaxOtherIdNumbers)
+            {
+                notChecked.Add($"{heading} “{number}”");
+                continue;
+            }
+
             Identifier(heading, number, v => request.OtherIdNumbers = [.. request.OtherIdNumbers, v], notes);
+        }
+
+        if (notChecked.Count > 0)
+        {
+            notes.Add($"Only {ScreeningRequest.MaxOtherIdNumbers + 1} ID numbers can be checked for one row. These were not checked: {string.Join(", ", notChecked)}.");
         }
 
         var matches = screener.Screen(request);

@@ -268,10 +268,10 @@ A review whose decision is `blocked` or `rejected` (in any case) gets `OfacRepor
 
 **Warnings** (since 2.9.0). `Warnings` lists points that a reader should look at and that do not make the record invalid:
 
-- A review clears a match without a reason, or with only a label in its place, such as "false positive", "N/A" or the decision itself. A decision counts as clearing when it starts with "cleared" or "false positive". A review cannot be changed, so add another one that clears the same match and gives the reason; the warning then goes away. The check looks only for a missing reason and does not judge the one given.
+- A review clears a match without a reason, or with only a label in its place, such as "false positive", "N/A" or the decision itself. A decision counts as clearing when it starts with "cleared" or "false positive", or is only "clear" or "FP". The check reads the `Reason` field, not reasons written into the decision. A review cannot be changed, so add another one that clears the same match and gives the reason; the warning then goes away. The check looks only for a missing reason and does not judge the one given.
 - The list was loaded more than five minutes after the screening time. One of the two times was then set by hand or by a wrong clock, so the record does not show that this copy of the list was in use.
 
-Warnings are worked out when the record is read and are not stored in it, so records made by earlier versions get them too. `VerifyChain` gives the warnings of every record.
+Warnings are worked out when the record is read and are not stored in it, so records made by earlier versions get them too. A warning names at most 10 entries, and at most 50 reviews are named for each record; the rest are counted. `VerifyChain` gives the warnings of every record.
 
 **What the hashes alone cannot show.** Removing the *last* reviews (or all of them) leaves a chain that still verifies; only the `RecordHash` changes. `VerifyChain` links the screening parts of records, not their reviews. And anyone who can rewrite a record can also recompute its hashes, because no key is used. So after every review, store the new `RecordHash` outside the record, somewhere the people who can edit records cannot change it (a write-once store, a separate audit database, or a daily list of hashes sent to your auditor), and compare it with `Verify(json).RecordHash` when you check. A rescreen also anchors the earlier record: `Rescreen.PreviousRecordHash` is the earlier record's `RecordHash` at that time.
 

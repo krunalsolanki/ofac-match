@@ -176,17 +176,25 @@ public static class RecordCheck
     public const long MaxEvidenceBytes = 100 * 1024 * 1024;
 
     /// <summary>
-    /// Says in words whether a file is one of the evidence items of the reviews, by its SHA-256 hash.
+    /// Says in words whether a file is one of the evidence items of the reviews, by its SHA-256 hash. In a record that
+    /// did not verify, an equal hash shows nothing about what the reviewer recorded, so it does not count as found.
     /// </summary>
-    public static (bool Found, string Text) MatchEvidence(IReadOnlyList<RecordCheckReview> reviews, string fileName, string sha256)
+    public static (bool Found, string Text) MatchEvidence(IReadOnlyList<RecordCheckReview> reviews, bool recordIsValid, string fileName, string sha256)
     {
         var found = reviews.SelectMany(r => r.Evidence.Select(e => (Review: r, Item: e)))
             .Where(p => string.Equals(p.Item.Sha256, sha256, StringComparison.OrdinalIgnoreCase))
             .Select(p => $"“{p.Item.Description}” in review {p.Review.Sequence}")
             .ToList();
-        return found.Count > 0
-            ? (true, $"{fileName} is the same file as {string.Join(" and ", found)}: the hashes are equal.")
-            : (false, $"{fileName} is not one of the files in this record: no evidence item has its hash. It is another file, or it was changed after the review.");
+        if (found.Count > 0)
+        {
+            return recordIsValid
+                ? (true, $"{fileName} is the same file as {string.Join(" and ", found)}: the hashes are equal.")
+                : (false, $"The hash of {fileName} is equal to the one stored for {string.Join(" and ", found)}, but the record is not valid, so this does not show that it is the reviewer's file.");
+        }
+
+        var withoutHash = reviews.Sum(r => r.Evidence.Count(e => e.Sha256 is null));
+        return (false, $"No evidence item in this record has the hash of {fileName}. It is another file, or it was changed after the review."
+            + (withoutHash == 0 ? "" : $" {withoutHash:N0} evidence {(withoutHash == 1 ? "item has" : "items have")} no hash, so the file could not be compared with {(withoutHash == 1 ? "it" : "them")}."));
     }
 
     private static IEnumerable<string> Labelled(JsonElement root, string property, params (string Name, string? Label)[] fields)

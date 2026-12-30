@@ -379,6 +379,12 @@ public static class Endpoints
             }
 
             var before = errors.Count;
+            if (item.OtherFields is { Count: > 0 } unknown)
+            {
+                var name = unknown.Keys.First();
+                errors[prefix] = [$"{prefix} has a field \"{(name.Length > 50 ? name[..50] + "…" : name)}\", which evidence does not have. Use kind, description, reference, sha256, obtainedAtUtc, verificationMethod and verifiedAtUtc."];
+            }
+
             text(prefix + ".kind", item.Kind, true, MaxReviewTextLength);
             text(prefix + ".description", item.Description, true, MaxEvidenceTextLength);
             text(prefix + ".reference", item.Reference, true, MaxEvidenceTextLength);
@@ -1091,7 +1097,6 @@ public sealed record ReviewRequest(
 /// was checked (for example original seen, certified copy or checked with the issuer) and VerifiedAtUtc when. The file
 /// itself is not sent. The text is stored as given, also when the record hashes the query.
 /// </summary>
-[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public sealed record EvidenceRequest(
     string? Kind = null,
     string? Description = null,
@@ -1099,7 +1104,12 @@ public sealed record EvidenceRequest(
     string? Sha256 = null,
     string? ObtainedAtUtc = null,
     string? VerificationMethod = null,
-    string? VerifiedAtUtc = null);
+    string? VerifiedAtUtc = null)
+{
+    /// <summary>Fields with another name, such as a misspelt one. They are refused, so that no evidence is left out without notice.</summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, JsonElement>? OtherFields { get; init; }
+}
 
 /// <summary>
 /// The blocking or reject report filed with OFAC: when (ISO 8601 with Z or an offset, not in the future) and its

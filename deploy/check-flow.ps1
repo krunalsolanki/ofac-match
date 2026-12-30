@@ -64,7 +64,6 @@ $evidence = @{ kind = "identity document"; description = "Passport copy"; refere
 $second = Send-Post "/v1/records/review" @{ record = $first.record; reviewer = "J. Smith"; role = "OFAC Officer"; decision = "blocked"; reason = "Confirmed match. Payment blocked."; entryIds = @($entry); evidence = @($evidence) }
 Test-Step "a blocked decision gets the report due date ($($second.record.reviews[1].ofacReportDueBy))" ($null -ne $second.record.reviews[1].ofacReportDueBy)
 Test-Step "the officer who also approved the threshold is flagged" ($second.record.reviews[1].alsoApprovedThreshold -eq $true)
-
 Test-Step "the evidence is kept with the review" ($second.record.reviews[1].evidence[0].sha256 -eq $fileHash)
 
 # 4. The report filed with OFAC is recorded, with whether it was on time. The time is 30 seconds from now: after the
@@ -90,7 +89,7 @@ Test-Step "an older copy is found by the kept hash" ((Send-Post "/v1/records/ver
 # 8. A match cleared without a reason gives a warning, and the record stays valid.
 $bare = Send-Post "/v1/records/review" @{ record = $record; reviewer = "A. Jones"; role = "Analyst"; decision = "cleared"; entryIds = @($entry) }
 $bareCheck = Send-Post "/v1/records/verify" @{ record = $bare.record }
-Test-Step "a match cleared without a reason gives a warning" ($bareCheck.valid -eq $true -and @($bareCheck.warnings).Count -eq 1)
+Test-Step "a match cleared without a reason gives a warning" ($bareCheck.valid -eq $true -and $bareCheck.warnings -and @($bareCheck.warnings).Count -eq 1)
 
 # 9. Rescreen the same customer and link the new record to this one.
 $again = Send-Post "/v1/records/rescreen" @{ record = $final; name = $Name; yearOfBirth = $YearOfBirth; nationality = "Egypt"; idNumber = "ZZ0000017"; otherIdNumbers = @("ZZ0000018"); maxResults = 50

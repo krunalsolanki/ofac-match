@@ -308,7 +308,7 @@
                     </div>
                 }
                 <p class="meta">
-                    An equal hash proves that the file is the one the reviewer recorded. Keeping the file, and finding it from the reference, is the firm's own responsibility.
+                    In a valid record, an equal hash proves that the file is the one the reviewer recorded. Keeping the file, and finding it from the reference, is the firm's own responsibility.
                 </p>
             }
         }
@@ -344,23 +344,24 @@
         _evidenceBusy = true;
         _evidenceResult = null;
         StateHasChanged();
-        (bool, string) compared;
+        (bool, string)? compared = null;
         try
         {
             await using var stream = file.OpenReadStream(RecordCheck.MaxEvidenceBytes);
-            compared = RecordCheck.MatchEvidence(shown.Reviews, file.Name, Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(stream)));
+            compared = RecordCheck.MatchEvidence(shown.Reviews, shown.IsValid, file.Name, Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(stream)));
         }
         catch (Exception ex) when (ex is IOException or JSException)
         {
             compared = (false, $"{file.Name} could not be read.");
         }
-
-        _evidenceBusy = false;
-
-        // Another record may have been checked meanwhile; the answer belongs to the one it was compared with.
-        if (ReferenceEquals(shown, _result))
+        finally
         {
-            _evidenceResult = compared;
+            // Another record may have been checked meanwhile; the answer belongs to the one it was compared with.
+            if (ReferenceEquals(shown, _result))
+            {
+                _evidenceBusy = false;
+                _evidenceResult = compared;
+            }
         }
     }
 
@@ -517,6 +518,7 @@
         _error = null;
         _result = null;
         _evidenceResult = null;
+        _evidenceBusy = false;
         if (string.IsNullOrWhiteSpace(_json))
         {
             _error = "Paste a screening record or open its file first.";

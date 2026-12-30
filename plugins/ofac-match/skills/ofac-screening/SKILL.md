@@ -11,7 +11,7 @@ Use the `ofac-match` MCP server's tools for every screening. Don't answer from m
 
 1. For one name, call `screen_name`. Pass `yearOfBirth` and `country` whenever the user knows them, so conflicts with the listed record can be flagged. Pass `type` (individual, entity, vessel or aircraft) when the user says what kind of party it is. Pass `email`, `phone`, `website` and `cryptoAddress` whenever the user has them: OFAC lists these for many entries, and they still match when a party has changed its name.
 2. For several names, call `screen_names`, then call `screen_name` for each name that has potential matches to get the full explanation.
-3. To check an email, phone number, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO, SWIFT/BIC) on its own, without a name, call `screen_identifier`. Pass an ID number to `screen_name` as `idNumber` when the user gives one.
+3. To check an email, phone number, website, crypto address or ID number (passport, national ID, tax ID, company registration, vessel IMO, SWIFT/BIC) on its own, without a name, call `screen_identifier`. Pass an ID number to `screen_name` as `idNumber` when the user gives one, and any more numbers of the same party as `otherIdNumbers`.
 4. To show the complete published record behind a match, call `get_sanctions_entry` with the match's entry ID.
 5. To explain why two specific names score the way they do, call `compare_names`.
 6. If the user asks how current the list is, call `get_list_info`.

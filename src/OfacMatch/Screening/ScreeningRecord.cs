@@ -207,7 +207,7 @@ public sealed class ScreeningRecord
     /// an OFAC Officer who clears. The review is chained to the record and to the review before it.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="review"/> is null.</exception>
-    /// <exception cref="ArgumentException">The review names an entry that is not among the matches, or its time is before the screening.</exception>
+    /// <exception cref="ArgumentException">The review names an entry that is not among the matches, its time is before the screening, or an item of its evidence is null.</exception>
     public ScreeningRecordReview AddReview(ScreeningReview review)
     {
         Guard.NotNull(review, nameof(review));
@@ -230,7 +230,7 @@ public sealed class ScreeningRecord
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="FormatException"><paramref name="recordJson"/> is not a screening record.</exception>
     /// <exception cref="InvalidOperationException">The stored record does not verify.</exception>
-    /// <exception cref="ArgumentException">The review names an entry that is not among the matches, or its time is before the screening.</exception>
+    /// <exception cref="ArgumentException">The review names an entry that is not among the matches, its time is before the screening, or an item of its evidence is null.</exception>
     public static string AddReview(string recordJson, ScreeningReview review, bool indented = true)
     {
         Guard.NotNull(recordJson, nameof(recordJson));

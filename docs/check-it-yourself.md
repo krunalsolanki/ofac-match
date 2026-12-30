@@ -65,6 +65,7 @@ Your own records, made with the REST API or the library, can be opened and check
    - the officer blocks it, with a passport copy as evidence;
    - the report to OFAC is recorded;
    - the record is checked, as are a copy with a changed decision and an older copy;
+   - a match cleared without a reason gives a warning, and the record stays valid;
    - the customer is rescreened.
 
    It prints PASS or FAIL for each step, and stops with the API's message if a request is refused.

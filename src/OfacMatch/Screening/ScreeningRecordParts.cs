@@ -240,7 +240,7 @@ public sealed class ScreeningRecordReview
         Reason = review.Reason;
         EntryIds = review.EntryIds.Distinct().OrderBy(i => i).ToList();
         ReviewedAtUtc = review.ReviewedAtUtc;
-        Evidence = review.Evidence.Select(e => e.Copy()).ToList();
+        Evidence = review.Evidence?.Select(e => e.Copy()).ToList() ?? new List<EvidenceItem>();
         PreviousHash = previousHash;
         AlsoApprovedThreshold = sameAsApprover;
         if (EarlierDecision.IsBlockOrReject(review.Decision))
@@ -338,7 +338,8 @@ public sealed class ScreeningRecordReview
 
     internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash, DateTimeOffset screenedAtUtc, string? thresholdApprover, IReadOnlyList<EarlierDecision> earlier)
     {
-        if (review.Evidence is null || review.Evidence.Contains(null!))
+        var evidence = review.Evidence ?? new List<EvidenceItem>();
+        if (evidence.Contains(null!))
         {
             throw new ArgumentException("The review's evidence has an item that is null.", nameof(review));
         }
@@ -603,7 +604,7 @@ public sealed class ComparedField
                 return;
             }
 
-            var levels = match.IdentifierMatches.Where(i => isType(i.QueryType) && i.Query == value).Select(i => i.Level).ToList();
+            var levels = match.IdentifierMatches.Where(i => isType(i.QueryType) && (!IdentifierNames.IsIdNumber(i.QueryType) || IdentifierNormalizer.IdNumber(i.Query) == IdentifierNormalizer.IdNumber(value!))).Select(i => i.Level).ToList();
             var result = levels.Contains(IdentifierMatchLevel.Exact) ? "matched"
                 : levels.Count > 0 ? "matched (" + Level(levels.Min()) + ")"
                 : listed.Any(i => isListed(i.Type)) ? "differs"
@@ -974,8 +975,17 @@ public static class ScreeningRecordVerifier
             }
         }
 
+        // Records without other ID numbers do not have the field.
+        if (query["otherIdNumbers"] is { } others and not JsonValue { Kind: JsonValueKind.Null }
+            && (others is not JsonArray numbers || numbers.Items.Any(n => n is not JsonValue { Kind: JsonValueKind.String })))
+        {
+            return "\"query.otherIdNumbers\" is not a list of texts.";
+        }
+
+        var number = 0;
         foreach (var item in ((JsonArray)root["reviews"]!).Items)
         {
+            number++;
             if (item is JsonObject r && r["entryIds"] is JsonArray reviewIds
                 && reviewIds.Items.Any(i => i is not JsonValue { Kind: JsonValueKind.Number } v || !EntryNumber.IsMatch(v.Text)))
             {
@@ -984,7 +994,7 @@ public static class ScreeningRecordVerifier
 
             if (item is JsonObject withEvidence && EvidenceItem.Read(withEvidence) is null)
             {
-                return "a review has evidence without a kind, description or reference, or with a hash or time that cannot be read.";
+                return "review " + number.ToString(CultureInfo.InvariantCulture) + " has evidence without a kind, description or reference, or with a hash or time that cannot be read.";
             }
         }
 

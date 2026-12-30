@@ -206,6 +206,19 @@ public class WebFilterTests
     }
 
     [Fact]
+    public void Numbers_over_the_limit_are_named_and_a_cell_can_hold_several()
+    {
+        var screener = new SanctionsScreener(SanctionsList.Load(new StringReader("5,\"NORTH PIER\",-0- ,\"IRAN\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"Tax ID No. 77001234 (China).\"\r\n")));
+        var many = string.Join(";", Enumerable.Range(10000, 22));
+        var input = BatchFile.Read($"Name,Tax number\r\nEmily Carter,\"ZZ99999; 77001234\"\r\nJane Example,{many}\r\nJohn Roe,n/a\r\n");
+        var results = input.Rows.Select(r => BatchFile.Screen(screener, r, 85, null)).ToList();
+
+        Assert.Equal(5, Assert.Single(results[0].Matches).Entry.Id);
+        Assert.Equal("Only 21 ID numbers can be checked for one row. These were not checked: Tax number “10021”.", results[1].Note);
+        Assert.Equal("Tax number “n/a” not understood; screened without it.", results[2].Note);
+    }
+
+    [Fact]
     public void Several_id_numbers_are_screened_noted_and_written_to_the_file()
     {
         const string listed = "5,\"NORTH PIER ELECTRONICS CO., LTD.\",-0- ,\"IRAN\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"Tax ID No. 77001234 (China).\"\r\n";

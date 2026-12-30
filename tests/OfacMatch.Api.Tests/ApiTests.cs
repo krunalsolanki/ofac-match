@@ -1000,22 +1000,17 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
     [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"obtainedAtUtc\":\"2026-12-03\"}", "evidence[0].obtainedAtUtc")]
     [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"obtainedAtUtc\":\"2999-12-03T00:00:00Z\"}", "evidence[0].obtainedAtUtc")]
     [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"verifiedAtUtc\":\"0001-01-01T00:00:00Z\"}", "evidence[0].verifiedAtUtc")]
-    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"hash\":\"d\"}", null)]
-    public async Task Bad_evidence_is_refused_with_the_field_named(string item, string? field)
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"hash\":\"d\"}", "evidence[0]")]
+    public async Task Bad_evidence_is_refused_with_the_field_named(string item, string field)
     {
         var record = await RecordFor(new { name = "John Doe", record = true });
         var body = "{\"record\":" + record.GetRawText() + ",\"reviewer\":\"A\",\"role\":\"Analyst\",\"decision\":\"cleared\",\"evidence\":[" + item + "]}";
         var response = await _client.PostAsync("/v1/records/review", new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
 
-        // An unknown field is refused while the body is read, which the test host reports in its own way.
-        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
-        if (field is not null)
-        {
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
-            Assert.True(errors.TryGetProperty(field, out _), errors.GetRawText());
-            Assert.False(errors.TryGetProperty("entryIds", out _));
-        }
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.True(errors.TryGetProperty(field, out _), errors.GetRawText());
+        Assert.False(errors.TryGetProperty("entryIds", out _));
     }
 
     [Theory]

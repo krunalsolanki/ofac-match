@@ -144,6 +144,30 @@ public class OtherIdNumberTests
         Assert.Contains("77001234", found.NowMatches);
     }
 
+    [Theory]
+    [InlineData("\"77001234\"")]
+    [InlineData("[{}]")]
+    [InlineData("[77001234]")]
+    public void A_stored_list_that_is_not_a_list_of_texts_is_a_problem(string stored)
+    {
+        var root = (JsonObject)JsonNode.Parse(new SanctionsScreener(TwoParties).ScreenWithRecord(Request("A1234567", "77001234")).ToJson());
+        var query = ((JsonObject)root["query"]!).Without("otherIdNumbers").Add("otherIdNumbers", JsonNode.Parse(stored));
+        var screening = root.Without("query", "screeningHash", "reviews").Add("query", query);
+        var json = screening.Add("screeningHash", screening.CanonicalHash()).Add("reviews", new JsonArray([])).ToJson(true);
+
+        Assert.Contains("query.otherIdNumbers", Assert.Single(ScreeningRecordVerifier.Verify(json).Problems));
+    }
+
+    [Fact]
+    public void A_number_written_in_another_way_after_the_screening_still_matches()
+    {
+        var screener = new SanctionsScreener(TwoParties);
+        var request = Request("A1234567");
+        var matches = screener.Screen(request);
+        request.IdNumber = "A 1234567";
+        Assert.Contains(screener.CreateRecord(request, matches).Matches[0].ComparedFields, f => f.Field == "idNumber" && f.Result == "matched");
+    }
+
     [Fact]
     public void A_validation_case_file_can_hold_other_numbers()
     {

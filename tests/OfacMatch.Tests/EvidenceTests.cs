@@ -100,7 +100,7 @@ public class EvidenceTests
         var changed = record.ToJson().Replace(before, after);
 
         Assert.NotEqual(record.ToJson(), changed);
-        Assert.Contains("a review has evidence", Assert.Single(ScreeningRecordVerifier.Verify(changed).Problems));
+        Assert.Contains("review 1 has evidence", Assert.Single(ScreeningRecordVerifier.Verify(changed).Problems));
     }
 
     [Fact]
@@ -116,6 +116,14 @@ public class EvidenceTests
 
         Assert.True(ScreeningRecordVerifier.Verify(record.ToJson()).IsValid);
         Assert.Contains(AbcHash, record.ToJson());
+    }
+
+    [Fact]
+    public void Evidence_set_to_null_is_none()
+    {
+        var record = Record();
+        record.AddReview(new ScreeningReview("A. Jones", "Analyst", "escalated", DateTimeOffset.UtcNow.AddMinutes(1)) { Evidence = null! });
+        Assert.DoesNotContain("evidence", record.ToJson());
     }
 
     [Fact]
@@ -183,8 +191,13 @@ public class EvidenceTests
         var result = OfacMatch.Web.RecordCheck.Check(record.ToJson(), null);
 
         Assert.Equal("DOC-17", Assert.Single(Assert.Single(result.Reviews).Evidence).Reference);
-        Assert.True(OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, "scan.pdf", AbcHash.ToUpperInvariant()).Found);
-        Assert.False(OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, "scan.pdf", new string('0', 64)).Found);
+        Assert.True(OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, true, "scan.pdf", AbcHash.ToUpperInvariant()).Found);
+        Assert.False(OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, true, "scan.pdf", new string('0', 64)).Found);
+
+        // An equal hash in a record that did not verify shows nothing.
+        var changed = OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, false, "scan.pdf", AbcHash);
+        Assert.False(changed.Found);
+        Assert.Contains("the record is not valid", changed.Text);
     }
 
     [Fact]
@@ -196,7 +209,7 @@ public class EvidenceTests
         Assert.True(result.IsValid);
         Assert.Empty(result.Warnings);
         var file = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(OfacMatch.Web.RecordSample.EvidenceText)));
-        Assert.True(OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, "sample.txt", file).Found);
+        Assert.True(OfacMatch.Web.RecordCheck.MatchEvidence(result.Reviews, result.IsValid, "sample.txt", file).Found);
     }
 #endif
 }
