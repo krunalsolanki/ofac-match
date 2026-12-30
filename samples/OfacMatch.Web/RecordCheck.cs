@@ -1,5 +1,6 @@
 using System.Text.Json;
 using OfacMatch.Screening;
+using JsonValueKind = System.Text.Json.JsonValueKind;
 
 namespace OfacMatch.Web;
 
@@ -84,7 +85,10 @@ public static class RecordCheck
                                 : null,
                             Text(review, "reviewedAtUtc"),
                             Text(review, "recordedAtUtc"),
-                            ReviewNotes(review)));
+                            ReviewNotes(review))
+                        {
+                            Evidence = Evidence(review),
+                        });
                     }
                 }
             }
@@ -151,6 +155,38 @@ public static class RecordCheck
         }
 
         return notes.Count == 0 ? null : string.Join(" ", notes);
+    }
+
+    /// <summary>The documents and other sources a review relied on, as stored.</summary>
+    private static IReadOnlyList<RecordCheckEvidence> Evidence(JsonElement review) =>
+        review.TryGetProperty("evidence", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object)
+                .Select(e => new RecordCheckEvidence(
+                    Text(e, "kind"),
+                    Text(e, "description"),
+                    Text(e, "reference"),
+                    Text(e, "sha256"),
+                    Text(e, "obtainedAtUtc"),
+                    Text(e, "verificationMethod"),
+                    Text(e, "verifiedAtUtc")))
+                .ToList()
+            : [];
+
+    /// <summary>The largest evidence file the page reads, in bytes.</summary>
+    public const long MaxEvidenceBytes = 100 * 1024 * 1024;
+
+    /// <summary>
+    /// Says in words whether a file is one of the evidence items of the reviews, by its SHA-256 hash.
+    /// </summary>
+    public static (bool Found, string Text) MatchEvidence(IReadOnlyList<RecordCheckReview> reviews, string fileName, string sha256)
+    {
+        var found = reviews.SelectMany(r => r.Evidence.Select(e => (Review: r, Item: e)))
+            .Where(p => string.Equals(p.Item.Sha256, sha256, StringComparison.OrdinalIgnoreCase))
+            .Select(p => $"“{p.Item.Description}” in review {p.Review.Sequence}")
+            .ToList();
+        return found.Count > 0
+            ? (true, $"{fileName} is the same file as {string.Join(" and ", found)}: the hashes are equal.")
+            : (false, $"{fileName} is not one of the files in this record: no evidence item has its hash. It is another file, or it was changed after the review.");
     }
 
     private static IEnumerable<string> Labelled(JsonElement root, string property, params (string Name, string? Label)[] fields)
@@ -226,4 +262,18 @@ public sealed record RecordCheckReview(
     string? EntryIds,
     string? ReviewedAtUtc,
     string? RecordedAtUtc,
-    string? Notes = null);
+    string? Notes = null)
+{
+    /// <summary>What the decision relied on; empty when the review has none.</summary>
+    public IReadOnlyList<RecordCheckEvidence> Evidence { get; init; } = [];
+}
+
+/// <summary>One evidence item as stored in the record, for display.</summary>
+public sealed record RecordCheckEvidence(
+    string? Kind,
+    string? Description,
+    string? Reference,
+    string? Sha256,
+    string? ObtainedAtUtc,
+    string? VerificationMethod,
+    string? VerifiedAtUtc);

@@ -109,6 +109,7 @@ public sealed class ScreeningTimelineEvent
         Role = review?.Role;
         Decision = review?.Decision;
         Reason = review?.Reason;
+        Evidence = review?.Evidence ?? Array.Empty<EvidenceItem>();
         ReviewedEntryIds = review?.EntryIds ?? (IReadOnlyList<int>)Array.Empty<int>();
         CurrentScreeningHash = current.ScreeningHash;
         Entries = current.Matches.Select(m => new ScreeningEntryStatus(m.EntryId, m.ListedName, current.Status[m.EntryId])).ToList();
@@ -172,6 +173,9 @@ public sealed class ScreeningTimelineEvent
     /// <summary>For a review, the reason as given.</summary>
     public string? Reason { get; }
 
+    /// <summary>For a review, the evidence it relied on; empty when the review has none, and for a screening.</summary>
+    public IReadOnlyList<EvidenceItem> Evidence { get; }
+
     /// <summary>For a review, the entries it covers; empty means every match of the record, or that this is a screening.</summary>
     public IReadOnlyList<int> ReviewedEntryIds { get; }
 
@@ -217,6 +221,7 @@ public sealed class ScreeningTimelineEvent
         .Add("role", Role)
         .Add("decision", Decision)
         .Add("reason", Reason)
+        .Add("evidence", new JsonArray(Evidence.Select(e => (JsonNode)e.ToNode())))
         .Add("reviewedEntryIds", new JsonArray(ReviewedEntryIds.Select(i => JsonValue.From(i))))
         .Add("status", Status)
         .Add("needsReview", NeedsReview)

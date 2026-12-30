@@ -42,6 +42,8 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <Compile Include="..\..\samples\OfacMatch.Web\BatchScreening.cs" Link="Web\BatchScreening.cs" />
     <Compile Include="..\..\samples\OfacMatch.Web\ResultFilter.cs" Link="Web\ResultFilter.cs" />
+    <Compile Include="..\..\samples\OfacMatch.Web\RecordCheck.cs" Link="Web\RecordCheck.cs" />
+    <Compile Include="..\..\samples\OfacMatch.Web\RecordSample.cs" Link="Web\RecordSample.cs" />
     <Compile Include="..\..\samples\OfacMatch.Web\SanctionsData.cs" Link="Web\SanctionsData.cs" />
   </ItemGroup>
 

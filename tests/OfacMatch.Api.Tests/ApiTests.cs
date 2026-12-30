@@ -940,6 +940,78 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var answered = await Post("/v1/records/review", new { record = bare.GetProperty("record"), reviewer = "J. Smith", role = "OFAC Officer", decision = "cleared", reason = "Born 1985, listed 1970." });
         Assert.Equal(0, answered.GetProperty("warnings").GetArrayLength());
     }
+
+    [Fact]
+    public async Task Evidence_is_stored_with_the_review()
+    {
+        var record = await RecordFor(new { name = "John Doe", record = true, hashQuery = true });
+        var hash = new string('A', 64);
+        var reviewed = await Post("/v1/records/review", new
+        {
+            record,
+            reviewer = "A. Jones",
+            role = "Analyst",
+            decision = "cleared",
+            reason = "Born 1985, listed 1970.",
+            evidence = new object[]
+            {
+                new { kind = "identity document", description = "Passport copy", reference = "DOC-17", sha256 = hash, obtainedAtUtc = "2026-12-03T09:00:00+02:00", verificationMethod = "original seen", verifiedAtUtc = "2026-12-04T09:00:00Z" },
+                new { kind = "internal note", description = "Call with the customer", reference = "NOTE-4" },
+            },
+        });
+
+        var evidence = reviewed.GetProperty("record").GetProperty("reviews")[0].GetProperty("evidence");
+        Assert.Equal(2, evidence.GetArrayLength());
+        Assert.Equal(hash.ToLowerInvariant(), evidence[0].GetProperty("sha256").GetString());
+        Assert.Equal("2026-12-03T07:00:00.000Z", evidence[0].GetProperty("obtainedAtUtc").GetString());
+        Assert.Equal("original seen", evidence[0].GetProperty("verificationMethod").GetString());
+        Assert.False(evidence[1].TryGetProperty("sha256", out _));
+        Assert.True((await Post("/v1/records/verify", new { record = reviewed.GetProperty("record") })).GetProperty("valid").GetBoolean());
+
+        var timeline = await Post("/v1/records/timeline", new { records = new[] { reviewed.GetProperty("record") } });
+        Assert.Equal(2, timeline.GetProperty("events")[1].GetProperty("evidence").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData("{}", "evidence[0].kind")]
+    [InlineData("null", "evidence[0]")]
+    [InlineData("{\"kind\":\"a\",\"description\":\" \",\"reference\":\"c\"}", "evidence[0].description")]
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\"}", "evidence[0].reference")]
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"sha256\":\"abc\"}", "evidence[0].sha256")]
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"obtainedAtUtc\":\"2026-12-03\"}", "evidence[0].obtainedAtUtc")]
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"obtainedAtUtc\":\"2999-12-03T00:00:00Z\"}", "evidence[0].obtainedAtUtc")]
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"verifiedAtUtc\":\"0001-01-01T00:00:00Z\"}", "evidence[0].verifiedAtUtc")]
+    [InlineData("{\"kind\":\"a\",\"description\":\"b\",\"reference\":\"c\",\"hash\":\"d\"}", null)]
+    public async Task Bad_evidence_is_refused_with_the_field_named(string item, string? field)
+    {
+        var record = await RecordFor(new { name = "John Doe", record = true });
+        var body = "{\"record\":" + record.GetRawText() + ",\"reviewer\":\"A\",\"role\":\"Analyst\",\"decision\":\"cleared\",\"evidence\":[" + item + "]}";
+        var response = await _client.PostAsync("/v1/records/review", new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        // An unknown field is refused while the body is read, which the test host reports in its own way.
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        if (field is not null)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+            Assert.True(errors.TryGetProperty(field, out _), errors.GetRawText());
+            Assert.False(errors.TryGetProperty("entryIds", out _));
+        }
+    }
+
+    [Theory]
+    [InlineData(20, 200, 1000, HttpStatusCode.OK)]
+    [InlineData(21, 1, 1, HttpStatusCode.BadRequest)]
+    [InlineData(1, 201, 1, HttpStatusCode.BadRequest)]
+    [InlineData(1, 1, 1001, HttpStatusCode.BadRequest)]
+    public async Task Evidence_limits(int items, int kindLength, int textLength, HttpStatusCode expected)
+    {
+        var record = await RecordFor(new { name = "John Doe", record = true });
+        var item = new { kind = new string('k', kindLength), description = new string('d', textLength), reference = new string('r', textLength) };
+        var response = await _client.PostAsJsonAsync("/v1/records/review", new { record, reviewer = "A", role = "Analyst", decision = "cleared", evidence = Enumerable.Repeat(item, items) });
+
+        Assert.Equal(expected, response.StatusCode);
+    }
 }
 
 public sealed class ApiKeyTests : IDisposable

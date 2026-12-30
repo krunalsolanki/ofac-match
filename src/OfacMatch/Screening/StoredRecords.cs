@@ -187,6 +187,7 @@ internal sealed class StoredReview
         ReviewedAtUtc = reviewedAt;
         RecordedAtUtc = ScreeningRecordVerifier.TryParseTime(review.GetString("recordedAtUtc"), out var recordedAt) ? recordedAt : null;
         Hash = review.GetString("hash") ?? string.Empty;
+        Evidence = EvidenceItem.Read(review) ?? Array.Empty<EvidenceItem>();
     }
 
     public int Sequence { get; }
@@ -208,6 +209,8 @@ internal sealed class StoredReview
     public DateTimeOffset? RecordedAtUtc { get; }
 
     public string Hash { get; }
+
+    public IReadOnlyList<EvidenceItem> Evidence { get; }
 }
 
 /// <summary>

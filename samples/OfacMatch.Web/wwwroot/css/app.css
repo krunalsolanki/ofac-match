@@ -379,6 +379,8 @@ label.inline { display: inline-flex; gap: 6px; align-items: center; font-size: 0
 .guide li { margin: 2px 0; }
 .cycle li { margin: 8px 0; }
 .cycle .keeps { display: block; color: var(--muted); font-size: 0.9rem; }
+.evidence { list-style: none; margin: 8px 0; padding: 0; }
+.evidence li { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 8px 12px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .sample-note { border-left: 3px solid var(--accent); padding: 4px 10px; margin: 6px 0 12px; }
 
 /* Filter and select results */

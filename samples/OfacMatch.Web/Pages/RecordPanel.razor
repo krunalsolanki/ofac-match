@@ -59,7 +59,8 @@
                 the country of residence: give it as the address country.</span></li>
             <li><strong>An analyst reviews the hits.</strong> The analyst clears a hit that is plainly someone else, or sends it to the OFAC Officer.
                 <span class="keeps">Kept: the reviewer, the role, the decision, the reason, the listed entries the decision covers (<code>entryIds</code>),
-                when it was decided, and when it was added to the record.</span></li>
+                when it was decided, and when it was added to the record. The documents the decision relied on (<code>evidence</code>): what each one is,
+                where the firm keeps it, how and when it was verified, and the hash of the file. A match cleared without a reason gives a warning.</span></li>
             <li><strong>The OFAC Officer decides.</strong> A false match is cleared with the reason, for example a different date of birth.
                 A true match is blocked (the funds are held in an interest-bearing blocked account) or rejected.
                 <span class="keeps">Kept: the decision as above. If the officer also approved the threshold, the review is flagged
@@ -260,6 +261,56 @@
                 "Recorded at" is when the review was added to the record, by the clock of the system that added it.
                 A review whose decision time is much earlier than its recorded time was entered later.
             </p>
+
+            @if (result.Reviews.Any(r => r.Evidence.Count > 0))
+            {
+                <h2>Evidence</h2>
+                <ul class="evidence">
+                    @foreach (var (review, item) in result.Reviews.SelectMany(r => r.Evidence.Select(e => (r, e))))
+                    {
+                        <li>
+                            <strong>@item.Description</strong> (@item.Kind), review @review.Sequence
+                            <div>Reference: @item.Reference</div>
+                            @if (item.ObtainedAtUtc is not null)
+                            {
+                                <div>Obtained at (UTC): @item.ObtainedAtUtc</div>
+                            }
+                            @if (item.VerificationMethod is not null || item.VerifiedAtUtc is not null)
+                            {
+                                <div>Verified: @(item.VerificationMethod ?? "method not given")@(item.VerifiedAtUtc is null ? "" : $", at {item.VerifiedAtUtc} (UTC)")</div>
+                            }
+                            <div>SHA-256: @if (item.Sha256 is null) { <text>not given</text> } else { <span class="hash">@item.Sha256</span> }</div>
+                        </li>
+                    }
+                </ul>
+                @if (result.Reviews.Any(r => r.Evidence.Any(e => e.Sha256 is not null)))
+                {
+                    <div class="batch-controls">
+                        <label class="file">
+                            Is this the same file? Choose one to compare it with the evidence above
+                            <InputFile OnChange="CompareEvidenceAsync" disabled="@_evidenceBusy" />
+                        </label>
+                    </div>
+                    <p class="private">The file is read in your browser and is never sent anywhere.</p>
+                    @if (_showingSample && _step != SampleStep.TrueMatch)
+                    {
+                        <p class="examples"><button type="button" @onclick="DownloadEvidenceAsync">Download the sample evidence file</button><span>to try it.</span></p>
+                    }
+                    <div role="status" aria-live="polite">
+                        @if (_evidenceBusy)
+                        {
+                            <p class="status">Reading the file…</p>
+                        }
+                        else if (_evidenceResult is { } compared)
+                        {
+                            <p class="@(compared.Found ? "clear" : "conflict")">@compared.Text</p>
+                        }
+                    </div>
+                }
+                <p class="meta">
+                    An equal hash proves that the file is the one the reviewer recorded. Keeping the file, and finding it from the reference, is the firm's own responsibility.
+                </p>
+            }
         }
     }
 </section>
@@ -271,6 +322,50 @@
     private string? _error;
     private RecordCheckResult? _result;
     private bool _checkedExpected;
+    private bool _evidenceBusy;
+    private (bool Found, string Text)? _evidenceResult;
+
+    // Only the hash is worked out from the file; it is read in parts, so a large scan needs little memory.
+    private async Task CompareEvidenceAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        var shown = _result;
+        if (shown is null)
+        {
+            return;
+        }
+
+        if (file.Size > RecordCheck.MaxEvidenceBytes)
+        {
+            _evidenceResult = (false, $"{file.Name} is larger than {RecordCheck.MaxEvidenceBytes / 1024 / 1024} MB, so it was not compared. Work out its SHA-256 on your computer and compare it with the one shown.");
+            return;
+        }
+
+        _evidenceBusy = true;
+        _evidenceResult = null;
+        StateHasChanged();
+        (bool, string) compared;
+        try
+        {
+            await using var stream = file.OpenReadStream(RecordCheck.MaxEvidenceBytes);
+            compared = RecordCheck.MatchEvidence(shown.Reviews, file.Name, Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(stream)));
+        }
+        catch (Exception ex) when (ex is IOException or JSException)
+        {
+            compared = (false, $"{file.Name} could not be read.");
+        }
+
+        _evidenceBusy = false;
+
+        // Another record may have been checked meanwhile; the answer belongs to the one it was compared with.
+        if (ReferenceEquals(shown, _result))
+        {
+            _evidenceResult = compared;
+        }
+    }
+
+    private async Task DownloadEvidenceAsync() =>
+        await JS.InvokeVoidAsync("ofacMatchDownload", RecordSample.EvidenceFileName, RecordSample.EvidenceText, "text/plain");
 
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {
@@ -301,6 +396,7 @@
     private void Reset()
     {
         _result = null;
+        _evidenceResult = null;
         _fileName = null;
         _error = null;
         _sampleNote = null;
@@ -420,6 +516,7 @@
     {
         _error = null;
         _result = null;
+        _evidenceResult = null;
         if (string.IsNullOrWhiteSpace(_json))
         {
             _error = "Paste a screening record or open its file first.";

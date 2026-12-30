@@ -218,6 +218,12 @@ public sealed class ScreeningReview
     /// stores whether it was filed by the due date of the first blocked or rejected review.
     /// </summary>
     public OfacReport? OfacReport { get; set; }
+
+    /// <summary>
+    /// The documents and other sources this decision relied on, for example a passport copy or a company registry
+    /// extract. The review's hash covers them, so a later change shows.
+    /// </summary>
+    public IList<EvidenceItem> Evidence { get; set; } = new List<EvidenceItem>();
 }
 
 /// <summary>A review as stored in a <see cref="ScreeningRecord"/>, with its place in the chain.</summary>
@@ -233,6 +239,7 @@ public sealed class ScreeningRecordReview
         Reason = review.Reason;
         EntryIds = review.EntryIds.Distinct().OrderBy(i => i).ToList();
         ReviewedAtUtc = review.ReviewedAtUtc;
+        Evidence = review.Evidence.Select(e => e.Copy()).ToList();
         PreviousHash = previousHash;
         AlsoApprovedThreshold = sameAsApprover;
         if (EarlierDecision.IsBlockOrReject(review.Decision))
@@ -319,6 +326,9 @@ public sealed class ScreeningRecordReview
     /// </summary>
     public DateTimeOffset RecordedAtUtc { get; }
 
+    /// <summary>What the decision relied on (<see cref="ScreeningReview.Evidence"/>). Empty when none was given.</summary>
+    public IReadOnlyList<EvidenceItem> Evidence { get; }
+
     /// <summary>The record's screening hash for the first review, otherwise the hash of the review before.</summary>
     public string PreviousHash { get; }
 
@@ -327,6 +337,11 @@ public sealed class ScreeningRecordReview
 
     internal static ScreeningRecordReview Create(ScreeningReview review, int sequence, string previousHash, DateTimeOffset screenedAtUtc, string? thresholdApprover, IReadOnlyList<EarlierDecision> earlier)
     {
+        if (review.Evidence is null || review.Evidence.Contains(null!))
+        {
+            throw new ArgumentException("The review's evidence has an item that is null.", nameof(review));
+        }
+
         // Both times as the record stores them (to the millisecond), so the object and JSON paths agree.
         static long Millis(DateTimeOffset t) => t.UtcTicks / TimeSpan.TicksPerMillisecond;
         if (Millis(review.ReviewedAtUtc) < Millis(screenedAtUtc))
@@ -404,26 +419,32 @@ public sealed class ScreeningRecordReview
 
     internal JsonObject ToNode() => BuildNode().Add("hash", Hash);
 
-    private JsonObject BuildNode() => new JsonObject()
-        .Add("sequence", Sequence)
-        .Add("reviewer", Reviewer)
-        .Add("role", Role)
-        .Add("decision", Decision)
-        .Add("reason", Reason)
-        .Add("entryIds", new JsonArray(EntryIds.Select(i => JsonValue.From(i))))
-        .Add("reviewedAtUtc", ReviewedAtUtc)
-        .Add("recordedAtUtc", RecordedAtUtc)
-        .Add("alsoApprovedThreshold", AlsoApprovedThreshold is bool same ? JsonValue.From(same) : JsonValue.Null)
-        .Add("ofacReportDueBy", OfacReportDueBy)
-        .Add("ofacReport", OfacReportedAtUtc is null
-            ? JsonValue.Null
-            : new JsonObject()
-                .Add("reportedAtUtc", OfacReportedAtUtc)
-                .Add("reference", OfacReportReference)
-                .Add("dueBy", ReportDueBy)
-                .Add("forReview", ReportForReview)
-                .Add("onTime", OfacReportedOnTime is bool onTime ? JsonValue.From(onTime) : JsonValue.Null))
-        .Add("previousHash", PreviousHash);
+    private JsonObject BuildNode()
+    {
+        var node = new JsonObject()
+            .Add("sequence", Sequence)
+            .Add("reviewer", Reviewer)
+            .Add("role", Role)
+            .Add("decision", Decision)
+            .Add("reason", Reason)
+            .Add("entryIds", new JsonArray(EntryIds.Select(i => JsonValue.From(i))))
+            .Add("reviewedAtUtc", ReviewedAtUtc)
+            .Add("recordedAtUtc", RecordedAtUtc)
+            .Add("alsoApprovedThreshold", AlsoApprovedThreshold is bool same ? JsonValue.From(same) : JsonValue.Null)
+            .Add("ofacReportDueBy", OfacReportDueBy)
+            .Add("ofacReport", OfacReportedAtUtc is null
+                ? JsonValue.Null
+                : new JsonObject()
+                    .Add("reportedAtUtc", OfacReportedAtUtc)
+                    .Add("reference", OfacReportReference)
+                    .Add("dueBy", ReportDueBy)
+                    .Add("forReview", ReportForReview)
+                    .Add("onTime", OfacReportedOnTime is bool onTime ? JsonValue.From(onTime) : JsonValue.Null))
+            .Add("previousHash", PreviousHash);
+
+        // Written only when there is evidence, so a review without it reads as in earlier versions.
+        return Evidence.Count == 0 ? node : node.Add("evidence", new JsonArray(Evidence.Select(e => (JsonNode)e.ToNode())));
+    }
 }
 
 /// <summary>
@@ -944,6 +965,11 @@ public static class ScreeningRecordVerifier
                 && reviewIds.Items.Any(i => i is not JsonValue { Kind: JsonValueKind.Number } v || !EntryNumber.IsMatch(v.Text)))
             {
                 return "a review lists an entry number that is not a whole number.";
+            }
+
+            if (item is JsonObject withEvidence && EvidenceItem.Read(withEvidence) is null)
+            {
+                return "a review has evidence without a kind, description or reference, or with a hash or time that cannot be read.";
             }
         }
 

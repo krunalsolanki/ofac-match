@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using OfacMatch.Screening;
+using JsonArray = System.Text.Json.Nodes.JsonArray;
+using JsonNode = System.Text.Json.Nodes.JsonNode;
 
 namespace OfacMatch.Web;
 
@@ -18,6 +20,17 @@ public static class RecordSample
 
     /// <summary>The year of birth given for the true-match sample: the listed person's own.</summary>
     public const int TrueMatchYearOfBirth = 1951;
+
+    /// <summary>The name of the sample evidence file.</summary>
+    public const string EvidenceFileName = "ofacmatch-sample-evidence.txt";
+
+    /// <summary>
+    /// The text of the sample evidence file. The officer's review keeps its hash, so a visitor can download the file and
+    /// see that the page recognizes it.
+    /// </summary>
+    public const string EvidenceText =
+        "This is a sample file for the OfacMatch web page. In a real case it would be the copy of the customer's passport.\n"
+        + "Customer CUST-1042, date of birth 1990. The customer is invented.\n";
 
     /// <summary>
     /// Screens the sample name now and adds two reviews: an analyst escalates the match, and an OFAC Officer clears it
@@ -45,6 +58,16 @@ public static class RecordSample
             Reason = "The customer was born in 1990; the listed person was born in 1951. The passport copy confirms the date of birth. "
                 + "The address country and nationality were not used to clear the match, because a listed person can live anywhere.",
             EntryIds = entries,
+            Evidence =
+            {
+                new EvidenceItem(EvidenceKinds.IdentityDocument, "Passport copy (sample file)", "Document DOC-1042-07")
+                {
+                    Sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(EvidenceText))),
+                    ObtainedAtUtc = screenedAt,
+                    VerificationMethod = "original seen",
+                    VerifiedAtUtc = screenedAt,
+                },
+            },
         });
         return record;
     }

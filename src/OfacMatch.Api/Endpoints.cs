@@ -54,7 +54,8 @@ public static class Endpoints
         v1.MapPost("/records/review", ReviewRecord)
             .WithSummary("Add a review (decision, role, reason) to a stored screening record.")
             .WithDescription("The stored record is verified first. The review is chained to the record and to the review before it; store the record returned, and keep its recordHash outside the record. " +
-                "Escalation and second review are two reviews, for example an analyst who escalates and an OFAC Officer who clears.");
+                "Escalation and second review are two reviews, for example an analyst who escalates and an OFAC Officer who clears. " +
+                "evidence lists the documents the decision relied on; a file's sha256 proves that it is the same file, and keeping it findable is your own responsibility.");
 
         v1.MapPost("/records/rescreen", RescreenRecord)
             .WithSummary("Screen a customer again and link the new record to the earlier one.")
@@ -121,6 +122,8 @@ public static class Endpoints
 
     public const int MaxReviewTextLength = 200;
     public const int MaxReasonLength = 4000;
+    public const int MaxEvidence = 20;
+    public const int MaxEvidenceTextLength = 1000;
 
     internal static IResult VerifyRecord(RecordRequest body)
     {
@@ -284,6 +287,8 @@ public static class Endpoints
             }
         }
 
+        // Checked here, before the review is added: an argument error from the library below is reported for entryIds.
+        var evidence = BuildEvidence(body.Evidence, now, Text, errors);
         if (errors.Count > 0)
         {
             return Results.ValidationProblem(errors);
@@ -293,6 +298,7 @@ public static class Endpoints
         {
             Reason = string.IsNullOrWhiteSpace(body.Reason) ? null : body.Reason,
             OfacReport = report,
+            Evidence = evidence,
         };
         foreach (var id in body.EntryIds ?? [])
         {
@@ -328,6 +334,74 @@ public static class Endpoints
 
         var check = ScreeningRecordVerifier.Verify(updated);
         return Results.Ok(new ReviewResponse(ToElement(updated), check.RecordHash!, check.ReviewCount, check.Warnings));
+    }
+
+    private static List<EvidenceItem> BuildEvidence(IReadOnlyList<EvidenceRequest?>? body, DateTimeOffset now, Action<string, string?, bool, int> text, Dictionary<string, string[]> errors)
+    {
+        var evidence = new List<EvidenceItem>();
+        if (body is { Count: > MaxEvidence })
+        {
+            errors["evidence"] = [$"Give at most {MaxEvidence} evidence items for one review."];
+            return evidence;
+        }
+
+        DateTimeOffset? Time(string field, string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            if (!TryParseReviewTime(value, out var time))
+            {
+                errors[field] = [$"{field} must be an ISO 8601 time with Z or an offset, for example 2026-12-08T14:30:00Z."];
+            }
+            else if (time > now + MaxClockSkew)
+            {
+                errors[field] = [$"{field} is in the future."];
+            }
+            else if (time < EarliestEvidence)
+            {
+                errors[field] = [$"{field} is before 1900, so it is probably an unset date."];
+            }
+
+            return time;
+        }
+
+        for (var i = 0; i < (body?.Count ?? 0); i++)
+        {
+            var prefix = $"evidence[{i}]";
+            if (body![i] is not { } item)
+            {
+                errors[prefix] = ["Give each evidence item as an object with kind, description and reference."];
+                continue;
+            }
+
+            var before = errors.Count;
+            text(prefix + ".kind", item.Kind, true, MaxReviewTextLength);
+            text(prefix + ".description", item.Description, true, MaxEvidenceTextLength);
+            text(prefix + ".reference", item.Reference, true, MaxEvidenceTextLength);
+            text(prefix + ".verificationMethod", item.VerificationMethod, false, MaxReviewTextLength);
+            if (!string.IsNullOrWhiteSpace(item.Sha256) && !Sha256Hex.IsMatch(item.Sha256.Trim()))
+            {
+                errors[prefix + ".sha256"] = [$"{prefix}.sha256 must be the SHA-256 of the file: 64 hexadecimal characters."];
+            }
+
+            var obtainedAt = Time(prefix + ".obtainedAtUtc", item.ObtainedAtUtc);
+            var verifiedAt = Time(prefix + ".verifiedAtUtc", item.VerifiedAtUtc);
+            if (errors.Count == before)
+            {
+                evidence.Add(new EvidenceItem(item.Kind!, item.Description!, item.Reference!)
+                {
+                    Sha256 = item.Sha256,
+                    ObtainedAtUtc = obtainedAt,
+                    VerificationMethod = item.VerificationMethod,
+                    VerifiedAtUtc = verifiedAt,
+                });
+            }
+        }
+
+        return evidence;
     }
 
     internal static async Task<IResult> RescreenRecord(RescreenRequest body, ListProvider provider, ListSettings settings, CancellationToken ct)
@@ -429,13 +503,16 @@ public static class Endpoints
 
     public const int MaxExcludedNames = 200;
 
+    // A document can be much older than a screening program, so only an unset date is refused.
+    private static readonly DateTimeOffset EarliestEvidence = new(1900, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private static readonly DateTimeOffset EarliestApproval = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary>The searched fields a data source can be given for, as the record names them.</summary>
     public static readonly IReadOnlyList<string> DataSourceFields =
         ["name", "yearOfBirth", "dateOfBirth", "country", "nationality", "email", "phone", "website", "cryptoAddress", "idNumber"];
 
-    private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new("^[0-9a-fA-F]{64}$");
+    private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new(@"^[0-9a-fA-F]{64}\z");
 
     // What the caller adds to the record: where each searched field came from, who approved the threshold, the names
     // the organization excludes, and the screening hash of the record before this one in its log. All optional.
@@ -987,6 +1064,7 @@ public sealed record RecordRequest(JsonElement? Record, string? ExpectedRecordHa
 /// <summary>
 /// A review to add to a stored record. ReviewedAtUtc is an ISO 8601 time with Z or an offset, not in the future and not
 /// before the screening; it defaults to the server's time now. The server also stores when the review was added.
+/// Evidence is what the decision relied on, at most 20 items.
 /// </summary>
 public sealed record ReviewRequest(
     JsonElement? Record,
@@ -996,7 +1074,25 @@ public sealed record ReviewRequest(
     string? Reason = null,
     IReadOnlyList<int>? EntryIds = null,
     string? ReviewedAtUtc = null,
-    OfacReportRequest? OfacReport = null);
+    OfacReportRequest? OfacReport = null,
+    IReadOnlyList<EvidenceRequest?>? Evidence = null);
+
+/// <summary>
+/// A document or other source the decision relied on. Kind (for example screening response, ownership document, identity
+/// document, internal note or outside source), Description and Reference (where the firm keeps it: a document number or a
+/// link) are required. Sha256 is the hash of the file, ObtainedAtUtc when the firm obtained it, VerificationMethod how it
+/// was checked (for example original seen, certified copy or checked with the issuer) and VerifiedAtUtc when. The file
+/// itself is not sent. The text is stored as given, also when the record hashes the query.
+/// </summary>
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
+public sealed record EvidenceRequest(
+    string? Kind = null,
+    string? Description = null,
+    string? Reference = null,
+    string? Sha256 = null,
+    string? ObtainedAtUtc = null,
+    string? VerificationMethod = null,
+    string? VerifiedAtUtc = null);
 
 /// <summary>
 /// The blocking or reject report filed with OFAC: when (ISO 8601 with Z or an offset, not in the future) and its
