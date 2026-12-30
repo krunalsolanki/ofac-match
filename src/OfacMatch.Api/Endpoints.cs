@@ -48,7 +48,8 @@ public static class Endpoints
         v1.MapPost("/records/verify", VerifyRecord)
             .WithSummary("Check that a stored screening record was not changed.")
             .WithDescription("Recomputes the record's screening hash and every review hash. The hashes use no key, so they show a change but do not prevent one: " +
-                "keep each record's latest recordHash outside the record, which also shows a removed last review.");
+                "keep each record's latest recordHash outside the record, which also shows a removed last review. " +
+                "warnings names reviews that clear a match without a reason, and a list loaded after the screening time; a warning does not make the record invalid.");
 
         v1.MapPost("/records/review", ReviewRecord)
             .WithSummary("Add a review (decision, role, reason) to a stored screening record.")
@@ -143,7 +144,7 @@ public static class Endpoints
             problems.Add("The record hash is not the one kept outside the record: this is an older copy, a review was removed, or it is a different record.");
         }
 
-        return Results.Ok(new VerifyResponse(problems.Count == 0, problems, check.ScreeningHash, check.RecordHash, check.ReviewCount));
+        return Results.Ok(new VerifyResponse(problems.Count == 0, problems, check.ScreeningHash, check.RecordHash, check.ReviewCount, check.Warnings));
     }
 
     public const int MaxRecords = 1000;
@@ -326,7 +327,7 @@ public static class Endpoints
         }
 
         var check = ScreeningRecordVerifier.Verify(updated);
-        return Results.Ok(new ReviewResponse(ToElement(updated), check.RecordHash!, check.ReviewCount));
+        return Results.Ok(new ReviewResponse(ToElement(updated), check.RecordHash!, check.ReviewCount, check.Warnings));
     }
 
     internal static async Task<IResult> RescreenRecord(RescreenRequest body, ListProvider provider, ListSettings settings, CancellationToken ct)
@@ -1036,11 +1037,18 @@ public sealed record TimelineRequest(IReadOnlyList<JsonElement>? Records, IReadO
 /// <summary>The timeline: how many records were used, what was left out and why, and the events in time order.</summary>
 public sealed record TimelineResponse(int RecordsUsed, IReadOnlyList<string> Problems, IReadOnlyList<JsonElement> Events);
 
-/// <summary>Valid is true when every hash checks out; Problems says what did not.</summary>
-public sealed record VerifyResponse(bool Valid, IReadOnlyList<string> Problems, string? ScreeningHash, string? RecordHash, int ReviewCount);
+/// <summary>
+/// Valid is true when every hash checks out; Problems says what did not. Warnings names reviews that clear a match with
+/// no reason, or with only a label such as "false positive", and a list loaded after the screening time; a warning never
+/// makes the record invalid.
+/// </summary>
+public sealed record VerifyResponse(bool Valid, IReadOnlyList<string> Problems, string? ScreeningHash, string? RecordHash, int ReviewCount, IReadOnlyList<string> Warnings);
 
-/// <summary>The record with the review added. Store it, and keep RecordHash outside the record.</summary>
-public sealed record ReviewResponse(JsonElement Record, string RecordHash, int ReviewCount);
+/// <summary>
+/// The record with the review added. Store it, and keep RecordHash outside the record. Warnings is as for
+/// /v1/records/verify, for every review in the record; the review is added all the same.
+/// </summary>
+public sealed record ReviewResponse(JsonElement Record, string RecordHash, int ReviewCount, IReadOnlyList<string> Warnings);
 
 public sealed record CompareRequest(string? Name, string? OtherName, bool? Companies = null);
 

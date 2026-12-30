@@ -908,6 +908,38 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
         Assert.Contains("before the screening", (await early.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("ofacReport.reportedAtUtc")[0].GetString());
     }
+
+    private async Task<JsonElement> RecordFor(object request)
+    {
+        var response = await _client.PostAsJsonAsync("/v1/screen", request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("record");
+    }
+
+    private async Task<JsonElement> Post(string path, object body)
+    {
+        var response = await _client.PostAsJsonAsync(path, body);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, text);
+        return JsonSerializer.Deserialize<JsonElement>(text);
+    }
+
+    [Fact]
+    public async Task Clearing_a_match_without_a_reason_gives_a_warning_from_review_and_verify()
+    {
+        var record = await RecordFor(new { name = "John Doe", record = true });
+
+        var bare = await Post("/v1/records/review", new { record, reviewer = "A. Jones", role = "Analyst", decision = "cleared", reason = "N/A" });
+        Assert.StartsWith("Review 1 clears entry 100", Assert.Single(bare.GetProperty("warnings").EnumerateArray()).GetString());
+
+        var check = await Post("/v1/records/verify", new { record = bare.GetProperty("record") });
+        Assert.True(check.GetProperty("valid").GetBoolean());
+        Assert.Equal(0, check.GetProperty("problems").GetArrayLength());
+        Assert.Equal(1, check.GetProperty("warnings").GetArrayLength());
+
+        var answered = await Post("/v1/records/review", new { record = bare.GetProperty("record"), reviewer = "J. Smith", role = "OFAC Officer", decision = "cleared", reason = "Born 1985, listed 1970." });
+        Assert.Equal(0, answered.GetProperty("warnings").GetArrayLength());
+    }
 }
 
 public sealed class ApiKeyTests : IDisposable

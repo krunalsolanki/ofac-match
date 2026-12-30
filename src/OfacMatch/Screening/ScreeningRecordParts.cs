@@ -202,7 +202,11 @@ public sealed class ScreeningReview
     /// <summary>When, in UTC.</summary>
     public DateTimeOffset ReviewedAtUtc { get; }
 
-    /// <summary>The reason, in the reviewer's own words, for example "Date of birth 1985 differs from listed 1962".</summary>
+    /// <summary>
+    /// The reason, in the reviewer's own words, for example "Date of birth 1985 differs from listed 1962". It is optional,
+    /// but a review that clears a match with no reason, or with only a label such as "false positive", gives a warning
+    /// when the record is checked (<see cref="ScreeningRecordVerification.Warnings"/>).
+    /// </summary>
     public string? Reason { get; set; }
 
     /// <summary>The entry numbers this decision covers. Empty means the whole result.</summary>
@@ -756,9 +760,10 @@ internal sealed class EarlierMatch
 /// <summary>The result of checking a stored screening record, or a chain of them.</summary>
 public sealed class ScreeningRecordVerification
 {
-    internal ScreeningRecordVerification(IReadOnlyList<string> problems, string? screeningHash, string? recordHash, int reviews)
+    internal ScreeningRecordVerification(IReadOnlyList<string> problems, string? screeningHash, string? recordHash, int reviews, IReadOnlyList<string>? warnings = null)
     {
         Problems = problems;
+        Warnings = warnings ?? Array.Empty<string>();
         ScreeningHash = screeningHash;
         RecordHash = recordHash;
         ReviewCount = reviews;
@@ -769,6 +774,15 @@ public sealed class ScreeningRecordVerification
 
     /// <summary>What did not check out, in plain words. Empty when valid.</summary>
     public IReadOnlyList<string> Problems { get; }
+
+    /// <summary>
+    /// What a reader should look at although the record is unchanged: a review that clears a match with no reason, or with
+    /// only a label such as "false positive" or "N/A" in its place, until a later review clears the same match with a
+    /// reason; or a list that was loaded more than five minutes after the screening time. A warning never makes a record
+    /// invalid. Warnings are worked out when the record is read and are not stored in it, so records made by earlier
+    /// versions get them too, and their wording can change in a later version. Empty when there is none.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; }
 
     /// <summary>The screening hash stored in the (last) record.</summary>
     public string? ScreeningHash { get; }
@@ -852,7 +866,24 @@ public static class ScreeningRecordVerifier
             previous = hash ?? string.Empty;
         }
 
-        return new ScreeningRecordVerification(problems, stored, previous, reviews.Items.Count);
+        return new ScreeningRecordVerification(problems, stored, previous, reviews.Items.Count, ListWarnings(root).Concat(ReviewReasons.Warnings(root)).ToList());
+    }
+
+    // Clocks of two systems can be slightly apart, so a small difference says nothing.
+    private static readonly TimeSpan ClockDifference = TimeSpan.FromMinutes(5);
+
+    // A copy of the list loaded after the screening cannot be the copy that was in use then, or one of the times is wrong.
+    private static IEnumerable<string> ListWarnings(JsonObject root)
+    {
+        if (TryParseTime(root.GetString("screenedAtUtc"), out var screenedAt)
+            && TryParseTime((root["list"] as JsonObject)?.GetString("loadedAtUtc"), out var loadedAt)
+            && loadedAt - screenedAt > ClockDifference)
+        {
+            yield return $"The list was loaded at {Minute(loadedAt)}, after the screening time {Minute(screenedAt)}. "
+                + "One of the two times was set by hand or by a wrong clock, so the record does not show that this copy of the list was in use at the screening time.";
+        }
+
+        static string Minute(DateTimeOffset t) => t.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
     }
 
     private static readonly System.Text.RegularExpressions.Regex EntryNumber = new("^[0-9]{1,9}$");
@@ -929,6 +960,7 @@ public static class ScreeningRecordVerifier
     {
         Guard.NotNull(recordJsons, nameof(recordJsons));
         var problems = new List<string>();
+        var warnings = new List<string>();
         string? previous = null;
         ScreeningRecordVerification? last = null;
         var n = 0;
@@ -937,6 +969,7 @@ public static class ScreeningRecordVerifier
             n++;
             last = Verify(json);
             problems.AddRange(last.Problems.Select(p => $"Record {n}: {p}"));
+            warnings.AddRange(last.Warnings.Select(w => $"Record {n}: {w}"));
             if (n > 1)
             {
                 string? link = null;
@@ -958,7 +991,7 @@ public static class ScreeningRecordVerifier
             previous = last.ScreeningHash;
         }
 
-        return new ScreeningRecordVerification(problems, last?.ScreeningHash, last?.RecordHash, last?.ReviewCount ?? 0);
+        return new ScreeningRecordVerification(problems, last?.ScreeningHash, last?.RecordHash, last?.ReviewCount ?? 0, warnings);
     }
 }
 

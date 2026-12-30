@@ -179,6 +179,19 @@
             </ul>
         }
 
+        @if (result.Warnings.Count > 0)
+        {
+            <div class="record-warnings">
+                <p><strong>@(result.Warnings.Count == 1 ? "1 warning" : $"{result.Warnings.Count} warnings").</strong> A warning does not make the record invalid.</p>
+                <ul>
+                    @foreach (var warning in result.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            </div>
+        }
+
         <table class="record-facts">
             <tbody>
                 @if (result.ScreenedName is not null)

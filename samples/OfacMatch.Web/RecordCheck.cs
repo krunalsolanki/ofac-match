@@ -96,7 +96,10 @@ public static class RecordCheck
         }
 
         return new RecordCheckResult(problems, check.ScreeningHash, check.RecordHash, check.ReviewCount, reviews, screenedAt, name, nameHashMethod, matches,
-            totalMatches, subject, trigger, listCopy, reviewsDue);
+            totalMatches, subject, trigger, listCopy, reviewsDue)
+        {
+            Warnings = check.Warnings,
+        };
     }
 
     /// <summary>
@@ -208,6 +211,9 @@ public sealed record RecordCheckResult(
 {
     /// <summary>True when every hash and link checks out, and the expected record hash, if given, matches.</summary>
     public bool IsValid => Problems.Count == 0;
+
+    /// <summary>Reviews that clear a match without a reason, and a list loaded after the screening time. They do not make the record invalid.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
 }
 
 /// <summary>One review as stored in the record, for display.</summary>

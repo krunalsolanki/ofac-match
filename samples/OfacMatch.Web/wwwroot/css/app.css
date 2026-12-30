@@ -127,6 +127,12 @@ button:disabled[aria-busy="true"] { opacity: 0.8; cursor: progress; }
 
 .clear { color: var(--ok); font-weight: 600; }
 
+.record-warnings { border: 1px solid var(--medium); border-left-width: 4px; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+
+.record-warnings p { margin: 0 0 6px; }
+
+.record-warnings ul { margin: 0; padding-left: 20px; }
+
 .match {
     display: flex;
     gap: 16px;
