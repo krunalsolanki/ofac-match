@@ -19,7 +19,7 @@ GITHUB = "https://github.com/krunalsolanki/ofac-match/blob/main/"
 TITLE = "OFAC SDN List Change History"
 NAME = "ofac-sdn-change-history"
 # DOI of each released version on Zenodo (reserved before the release is built)
-DOIS = {"1.0.0": "10.5281/zenodo.25139989"}
+DOIS = {"1.0.0": "10.5281/zenodo.25139989", "1.1.0": "10.5281/zenodo.25777154"}
 
 S, I, D = "string", "integer", "date"
 
@@ -113,7 +113,7 @@ SOURCE_FILES = [
     ("source-ofac-delta-index", "history/sources/ofac-delta-index.csv", "Every OFAC delta file used, with its address and SHA-256"),
     ("source-monthly-copies", "history/sources/monthly-copies.csv", "The archived copy chosen for each month, with its hash"),
     ("source-monthly-copies-rejected", "history/sources/monthly-copies-rejected.csv", "Archived copies that were cut short or unreadable and not used"),
-    ("source-ofac-yearly-change-files", "history/sources/ofac-yearly-change-files.csv", "OFAC's yearly change files 1994-2023, for the next version"),
+    ("source-ofac-yearly-change-files", "history/sources/ofac-yearly-change-files.csv", "OFAC's yearly change files 1994-2023, for a later version"),
     ("source-recent-actions-check", "history/sources/recent-actions-check.csv", "Check of sample additions against OFAC's Recent Actions notices"),
 ]
 PARQUET = ["changes", "changes-ofac-delta", "listings", "panel-monthly", "panel-daily", "snapshot-changes"]

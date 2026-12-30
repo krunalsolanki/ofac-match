@@ -18,7 +18,15 @@
       "aliases": [
         "BUTT, Umar Farooq"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AH3493624",
+          "country": "Pakistan"
+        }
+      ]
     }
   ],
   "removed": [],

@@ -18,7 +18,15 @@
       "aliases": [
         "SAPPHIRE MARITIME LIMITED"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "0049662",
+          "country": null
+        }
+      ]
     },
     {
       "id": 59311,
@@ -30,7 +38,8 @@
       "aliases": [
         "IVANOV, Mykhailo Igorevich"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": []
     },
     {
       "id": 59312,
@@ -40,7 +49,21 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9258167",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "350888000",
+          "country": null
+        }
+      ]
     },
     {
       "id": 59314,
@@ -50,7 +73,27 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Identification Number IMO",
+          "value": "6191449",
+          "country": null
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "F0028620",
+          "country": "Hong Kong"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "72306220",
+          "country": "Hong Kong"
+        }
+      ]
     },
     {
       "id": 59315,
@@ -66,7 +109,8 @@
           "label": "Website",
           "value": "www.zingershipping-fz.com"
         }
-      ]
+      ],
+      "id_numbers": []
     },
     {
       "id": 59316,
@@ -76,7 +120,21 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "ImoNumber",
+          "label": "Vessel Registration Identification IMO",
+          "value": "9174622",
+          "country": null
+        },
+        {
+          "type": "Mmsi",
+          "label": "MMSI",
+          "value": "477017500",
+          "country": null
+        }
+      ]
     },
     {
       "id": 59317,
@@ -87,7 +145,15 @@
         "IFSR"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "17561",
+          "country": "Marshall Islands"
+        }
+      ]
     },
     {
       "id": 59318,
@@ -97,7 +163,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "FL578155",
+          "country": "Ukraine"
+        }
+      ]
     },
     {
       "id": 59322,
@@ -107,7 +181,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AB2234795",
+          "country": "Moldova"
+        }
+      ]
     },
     {
       "id": 59325,
@@ -117,7 +199,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Identification Number",
+          "value": "1022600029578",
+          "country": "Moldova"
+        }
+      ]
     },
     {
       "id": 59326,
@@ -130,7 +220,15 @@
         "BARANSKY, Viktor Sergeevich",
         "BARANSKY, Victor Sergeevich"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "FV584034",
+          "country": "Ukraine"
+        }
+      ]
     },
     {
       "id": 59328,
@@ -140,7 +238,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Identification Number",
+          "value": "202125157E",
+          "country": "Singapore"
+        }
+      ]
     },
     {
       "id": 59329,
@@ -150,7 +256,15 @@
         "SDGT"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "S084132",
+          "country": "Greece"
+        }
+      ]
     },
     {
       "id": 59330,
@@ -168,6 +282,14 @@
           "label": "Website",
           "value": "www.xeesite.in/solosshipping"
         }
+      ],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "1023600020550",
+          "country": "Moldova"
+        }
       ]
     },
     {
@@ -180,7 +302,15 @@
       "aliases": [
         "ROMANOVSCAIA, Alina"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AB1181027",
+          "country": "Moldova"
+        }
+      ]
     },
     {
       "id": 59334,
@@ -190,7 +320,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Registration Number",
+          "value": "130710",
+          "country": "Marshall Islands"
+        }
+      ]
     },
     {
       "id": 59335,
@@ -200,7 +338,15 @@
         "SDGT"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AN3918068",
+          "country": "Greece"
+        }
+      ]
     },
     {
       "id": 59338,
@@ -212,7 +358,15 @@
       "aliases": [
         "HAMID, Karim Muhammad Uthman"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "A41077016",
+          "country": "Egypt"
+        }
+      ]
     },
     {
       "id": 59339,
@@ -224,7 +378,15 @@
       "aliases": [
         "CHRISTOFORIDI, Lamprini"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "BA1038697",
+          "country": "Greece"
+        }
+      ]
     },
     {
       "id": 59340,
@@ -242,6 +404,20 @@
           "label": "Website",
           "value": "www.aradas.gr"
         }
+      ],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Chamber of Commerce Number",
+          "value": "516037",
+          "country": "United Arab Emirates"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "DMCC196297",
+          "country": "United Arab Emirates"
+        }
       ]
     },
     {
@@ -252,7 +428,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031187",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59342,
@@ -264,7 +448,15 @@
       "aliases": [
         "IALAIA, Arina"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "AT5659979",
+          "country": "Greece"
+        }
+      ]
     },
     {
       "id": 59343,
@@ -274,7 +466,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031221",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59344,
@@ -284,7 +484,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031217",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59345,
@@ -294,7 +502,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031220",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59346,
@@ -304,7 +520,8 @@
         "SDGT"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": []
     },
     {
       "id": 59347,
@@ -314,7 +531,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031188",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59348,
@@ -324,7 +549,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031218",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59350,
@@ -334,7 +567,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL031189",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59351,
@@ -344,7 +585,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SL032131",
+          "country": "United Kingdom"
+        }
+      ]
     },
     {
       "id": 59354,
@@ -354,7 +603,8 @@
         "SDGT"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": []
     },
     {
       "id": 59355,
@@ -370,6 +620,14 @@
           "label": "Website",
           "value": "https://www.amstrad-maritime.com"
         }
+      ],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "74918481",
+          "country": "Hong Kong"
+        }
       ]
     },
     {
@@ -380,7 +638,15 @@
         "IRAN-EO13902"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "Identification Number",
+          "value": "1026600002656",
+          "country": "Moldova"
+        }
+      ]
     },
     {
       "id": 59357,
@@ -390,7 +656,21 @@
         "SDGT"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "6200015453",
+          "country": "Russia"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "1256200004697",
+          "country": "Russia"
+        }
+      ]
     },
     {
       "id": 59359,
@@ -405,7 +685,8 @@
         "RASHT CENTRAL PRISON",
         "LAKAN RASHT PRISON"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": []
     }
   ],
   "removed": [
@@ -417,7 +698,15 @@
         "RUSSIA-EO14024"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Business Registration Number",
+          "value": "60786175",
+          "country": "Hong Kong"
+        }
+      ]
     },
     {
       "id": 58739,
@@ -430,7 +719,15 @@
       "aliases": [
         "DISTRIBUIDORA Y COMERCIALIZADORA ATAF S.A.S."
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "SAS2022499192",
+          "country": "Mexico"
+        }
+      ]
     }
   ],
   "changed": []

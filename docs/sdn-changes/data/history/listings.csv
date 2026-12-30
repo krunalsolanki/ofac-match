@@ -136,7 +136,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 895,GUAMATUR,Entity,CUBA,,,2004-12-29,before,monthly_copies,2015-05-25,2015-06-28,month,monthly_copies,false
 899,"GUTIERREZ REYES, Jose",Individual,CUBA,,,2004-12-29,before,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
 901,HABANOS TRADING,Entity,CUBA,,,2004-12-29,before,monthly_copies,2015-05-25,2015-06-28,month,monthly_copies,false
-906,HAVIN BANK LIMITED,Entity,CUBA,Cuba;United Kingdom,,2004-12-29,before,monthly_copies,,,,,true
+906,HAVIN BANK LIMITED,Entity,CUBA;CUBA-EO14404,Cuba;United Kingdom,,2004-12-29,before,monthly_copies,,,,,true
 907,HAVANATUR,Entity,CUBA,France,,2004-12-29,before,monthly_copies,,,,,true
 910,"HAVINPEX, S.A.",Entity,CUBA,,,2004-12-29,before,monthly_copies,2015-08-05,2015-09-05,month,monthly_copies,false
 911,"HAYA, Francisco",Individual,CUBA,,,2004-12-29,before,monthly_copies,2015-08-05,2015-09-05,month,monthly_copies,false
@@ -8157,20 +8157,20 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 18931,LE-HUA ELECTRONIC FIELD CO. LIMITED,Entity,SDGT,China;Hong Kong,2015-10-23,2015-11-17,month,monthly_copies,,,,,true
 18932,"SERHAN, Fadi Hussein",Individual,HIFPAA;SDGT,Lebanon,2015-10-23,2015-11-17,month,monthly_copies,2025-05-15,2025-05-15,day,ofac_delta,false
 18933,VATECH SARL,Entity,SDGT,Lebanon,2015-10-23,2015-11-17,month,monthly_copies,2025-05-15,2025-05-15,day,ofac_delta,false
-18939,WAKED MONEY LAUNDERING ORGANIZATION,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18940,"WAKED HATUM, Nidal Ahmed",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18941,"WAKED FARES, Abdul Mohamed",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18942,"WAKED HATUM, Gazy",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18943,"WAKED HATUM, Jalal Ahmed",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18944,"WAKED HATUM, Ali",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+18939,WAKED MONEY LAUNDERING ORGANIZATION,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18940,"WAKED HATUM, Nidal Ahmed",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18941,"WAKED FARES, Abdul Mohamed",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18942,"WAKED HATUM, Gazy",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18943,"WAKED HATUM, Jalal Ahmed",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18944,"WAKED HATUM, Ali",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 18945,STRATEGIC INVESTORS GROUP INC.,Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-08-24,2017-10-19,month,monthly_copies,false
 18946,"BALBOA BANK & TRUST, CORP.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-08-24,2017-10-19,month,monthly_copies,false
 18947,"BALBOA SECURITIES, CORP.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-08-24,2017-10-19,month,monthly_copies,false
 18948,PERSHORE INVESTMENTS S.A.,Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-08-24,2017-10-19,month,monthly_copies,false
 18949,STRATEGIC OIL CORP.,Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-08-24,2017-10-19,month,monthly_copies,false
-18950,VIDA PANAMA (ZONA LIBRE) S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18951,"GRUPO WISA, S.A.",Entity,SDNTK,Belize;Bolivia;Colombia;Costa Rica;El Salvador;Guatemala;Honduras;Mexico;Nicaragua;Panama;Uruguay,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-18952,GRUPO W S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+18950,VIDA PANAMA (ZONA LIBRE) S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18951,"GRUPO WISA, S.A.",Entity,SDNTK,Belize;Bolivia;Colombia;Costa Rica;El Salvador;Guatemala;Honduras;Mexico;Nicaragua;Panama;Uruguay,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+18952,GRUPO W S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 18953,HAEJIN SHIP MANAGEMENT COMPANY LIMITED,Entity,DPRK,"Korea, North",2015-11-18,2015-12-25,month,monthly_copies,,,,,true
 18954,YONGJIN SHIP MANAGEMENT COMPANY LIMITED,Entity,DPRK,"Korea, North",2015-11-18,2015-12-25,month,monthly_copies,,,,,true
 18955,PYONGJIN SHIP MANAGEMENT COMPANY LIMITED,Entity,DPRK,"Korea, North",2015-11-18,2015-12-25,month,monthly_copies,,,,,true
@@ -8246,7 +8246,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 19100,LORD'S RESISTANCE ARMY,Entity,CAR,"Central African Republic;Congo, Democratic Republic of the",2016-02-23,2016-03-29,month,monthly_copies,,,,,true
 19128,"NGAIKOSSET, Eugene Barret",Individual,CAR,Central African Republic,2015-11-18,2015-12-25,month,monthly_copies,,,,,true
 19129,"GAYE, Haroun",Individual,CAR,Central African Republic,2015-11-18,2015-12-25,month,monthly_copies,,,,,true
-19130,"WAKED DARWICH, Mohamed Abdo",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19130,"WAKED DARWICH, Mohamed Abdo",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19131,"TOUZARD ROMO, Lucia",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-12-24,2018-04-05,month,monthly_copies,false
 19132,"CASTRO MONTOTO, Norman Douglas",Individual,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2017-12-24,2018-04-05,month,monthly_copies,false
 19133,"LAREDO DON JUAN, Job",Individual,SDNTK,Mexico,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
@@ -8258,62 +8258,62 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 19140,"REYNA FELIX, Ismael",Individual,SDNTK,Mexico,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
 19141,"MARCELO BARRAGAN, Antonio",Individual,SDNTK,Mexico,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
 19142,"LAREDO ESTRADA, Andres",Individual,SDNTK,Mexico,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19144,"GRUPO CIMA PANAMA, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19144,"GRUPO CIMA PANAMA, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19145,"SOHO PANAMA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-10-01,2021-10-30,month,monthly_copies,false
-19146,"INMOBILIARIA ROYPAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19147,FELIX B. MADURO S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19149,"PANLI HOLDINGS, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19150,"NARANJO ABAJO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19151,"SOHO DEVELOPERS, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19146,"INMOBILIARIA ROYPAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19147,FELIX B. MADURO S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19149,"PANLI HOLDINGS, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19150,"NARANJO ABAJO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19151,"SOHO DEVELOPERS, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19152,"HERMANOS WAKED, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
 19153,FRANQUICIAS MULTIPLES S.A.,Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
 19154,"ADMINISTRACION MILLENIUM PLAZA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19155,"XZACT, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19156,ALBORADA S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19157,"ALBORADA GARDENS, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19158,"HOTELERA MUNDIAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19159,"V.P. PROPERTIES, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19155,"XZACT, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19156,ALBORADA S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19157,"ALBORADA GARDENS, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19158,"HOTELERA MUNDIAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19159,"V.P. PROPERTIES, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19160,"LA GRAN BODEGA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19161,SEGOVIA IMPORT & EXPORT CORP.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19162,"PANAMA-CHILE INTERNACIONAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19161,SEGOVIA IMPORT & EXPORT CORP.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19162,"PANAMA-CHILE INTERNACIONAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19163,"RESCATES MARINOS, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
 19164,"FOOD COURT PLAZA MILENIO, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19165,"PLAZA MILENIO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19165,"PLAZA MILENIO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19166,"INVERSIONES MP, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19167,"BIENES RAICES DEL CARIBE, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19168,CACIQUE 1 S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19167,"BIENES RAICES DEL CARIBE, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19168,CACIQUE 1 S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19169,"PANAMA BIG GAME FISHING, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19170,"LA GRAN VIA ZONA LIBRE, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19170,"LA GRAN VIA ZONA LIBRE, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19171,"URBANIZACION ALHAMBRA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19172,"RESIDENCIAL CANAL VIEW, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19172,"RESIDENCIAL CANAL VIEW, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19173,"HACIENDA PAULISTA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19174,INMOBILIARIA J & M CORP,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19175,"NUTRISHOP, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19176,"SISTEMA CORESCO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19174,INMOBILIARIA J & M CORP,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19175,"NUTRISHOP, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19176,"SISTEMA CORESCO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19177,"HN Y N (HOT NEWS Y NEWS) PUBLICIDAD, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19178,"INVERSIONES LDT, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19179,SERVICIO DE EQUIPO RODANTE INCORPORADO,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19180,"MALALA 786, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19178,"INVERSIONES LDT, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19179,SERVICIO DE EQUIPO RODANTE INCORPORADO,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19180,"MALALA 786, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19181,"WAKED INTERNACIONAL PANAMA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-10-01,2021-10-30,month,monthly_copies,false
-19182,WAYSIDE CORPORATION,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19183,GLENDOR FINANCE S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19184,"LA RIVIERA, PANAMA, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19182,WAYSIDE CORPORATION,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19183,GLENDOR FINANCE S.A.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19184,"LA RIVIERA, PANAMA, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19185,"ABIF INVESTMENT, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-10-01,2021-10-30,month,monthly_copies,false
-19186,"WAREHOUSE OUTLETS, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19187,"TROLL PROPERTIES, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19188,"INMOBILIARIA MULTI-TIENDAS, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19190,"DISTRIBUIDORA MARBELLA, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19186,"WAREHOUSE OUTLETS, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19187,"TROLL PROPERTIES, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19188,"INMOBILIARIA MULTI-TIENDAS, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19190,"DISTRIBUIDORA MARBELLA, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19191,"A.M. WAKED E HIJOS, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
 19192,"GRUPO LA RIVIERA PANAMA, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-10-01,2021-10-30,month,monthly_copies,false
-19193,"LAGUNA MAR INTERNACIONAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19194,"VISION 20-20, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19195,GRUPO CEDRO PANAMA S.A.,Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19193,"LAGUNA MAR INTERNACIONAL, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19194,"VISION 20-20, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19195,GRUPO CEDRO PANAMA S.A.,Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19196,"INVERSIONES DEL ATLANTICO, LTD.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
 19197,"TATUNG INTERNACIONAL, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19198,ADJUSTMENT BUSINESS CORP.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
-19199,"MEDAL INVERSIONES, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19198,ADJUSTMENT BUSINESS CORP.,Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
+19199,"MEDAL INVERSIONES, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19200,"CORPORACION MARITIMA DE COLON, S.A.",Entity,SDNTK,,2016-04-10,2016-05-15,month,monthly_copies,2021-03-19,2021-04-26,month,monthly_copies,false
-19202,"DESARROLLO URBANISTICO DEL ATLANTICO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19202,"DESARROLLO URBANISTICO DEL ATLANTICO, S.A.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19208,"NGENDAKUMANA, Leonard",Individual,BURUNDI,,2015-11-18,2015-12-25,month,monthly_copies,2021-10-31,2021-11-24,month,monthly_copies,false
 19209,"NIYONZIMA, Joseph",Individual,BURUNDI,,2015-11-18,2015-12-25,month,monthly_copies,2021-10-31,2021-11-24,month,monthly_copies,false
 19210,"SINDUHIJE, Alexis",Individual,BURUNDI,,2015-11-18,2015-12-25,month,monthly_copies,2021-10-31,2021-11-24,month,monthly_copies,false
@@ -8337,7 +8337,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 19273,"LAPSHOV, Pavel Vladimirovich",Individual,MAGNIT,,2016-01-23,2016-02-22,month,monthly_copies,,,,,true
 19274,"CHARARA, Ali Youssef",Individual,SDGT,Lebanon,2015-12-26,2016-01-22,month,monthly_copies,,,,,true
 19276,SPECTRUM INVESTMENT GROUP HOLDING SAL,Entity,SDGT,Lebanon,2015-12-26,2016-01-22,month,monthly_copies,,,,,true
-19308,"WESTLINE ENTERPRISES, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,,,,,true
+19308,"WESTLINE ENTERPRISES, INC.",Entity,SDNTK,Panama,2016-04-10,2016-05-15,month,monthly_copies,2026-12-16,2026-12-16,day,ofac_delta,false
 19328,"ANTONOV, Yevgeni Yuvenalievich",Individual,MAGNIT,,2016-01-23,2016-02-22,month,monthly_copies,,,,,true
 19348,"AL-HABABI, Nayf Salam Muhammad Ujaym",Individual,SDGT,Afghanistan,2016-01-23,2016-02-22,month,monthly_copies,2026-05-28,2026-05-28,day,ofac_delta,false
 19388,"NOUREDDINE, Mohamad",Individual,SDGT,,2016-01-23,2016-02-22,month,monthly_copies,,,,,true
@@ -9373,9 +9373,9 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 22663,"AGUINO ARBOLEDA, Onofre Junior",Individual,SDNTK,Colombia,2017-12-24,2018-04-05,month,monthly_copies,,,,,true
 22664,RUANO YANDUN DRUG TRAFFICKING ORGANIZATION,Entity,SDNTK,Colombia;Ecuador,2017-10-20,2017-12-23,month,monthly_copies,,,,,true
 22683,"LIU, Baoxia",Individual,NPWMD;IFSR,China,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
-22684,ABASCIENCE TECH CO. LTD.,Entity,IFSR;NPWMD,China;Hong Kong,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
+22684,ABASCIENCE TECH CO. LTD.,Entity,NPWMD;IFSR,China;Hong Kong,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
 22685,RAYBEAM OPTRONICS CO. LTD.,Entity,NPWMD;IFSR,China,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
-22686,"RAYTRONIC CORPORATION, LIMITED",Entity,IFSR;NPWMD,China,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
+22686,"RAYTRONIC CORPORATION, LIMITED",Entity,NPWMD;IFSR,China,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
 22687,"SUNWAY TECH CO., LTD",Entity,NPWMD;IFSR,China,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
 22688,RAYAN ROSHD AFZAR COMPANY,Entity,NPWMD;IFSR,Iran,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
 22689,"PARSAJAM, Mohsen",Individual,IFSR;NPWMD,,2017-06-29,2017-07-27,month,monthly_copies,,,,,true
@@ -11297,7 +11297,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 27158,"SHARIAT, Seyed Hossein",Individual,IFSR;NPWMD,,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
 27159,"DEHGHAN, Hamed",Individual,NPWMD;IFSR,Iran,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
 27160,"DEHGHAN, Hadi",Individual,IFSR;NPWMD,,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
-27161,"AKHAEI, Shaghayegh",Individual,IFSR;NPWMD,,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
+27161,"AKHAEI, Shaghayegh",Individual,NPWMD;IFSR,,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
 27162,"EBRAHIMZADEH, Mahdi",Individual,IFSR;NPWMD,,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
 27163,PISHTAZAN KAVOSH GOSTAR BOSHRA LLC,Entity,NPWMD;IFSR,Iran,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
 27164,EBTEKAR SANAT ILYA LLC,Entity,IFSR;NPWMD,Iran,2019-08-25,2019-09-27,month,monthly_copies,,,,,true
@@ -14236,7 +14236,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 36033,PUBLIC JOINT STOCK COMPANY KRASNOYE SORMOVO SHIPYARD,Entity,RUSSIA-EO14024,Russia,2022-04-01,2022-04-30,month,monthly_copies,,,,,true
 36034,"POLTAVCHENKO, Georgiy Sergeyevich",Individual,RUSSIA-EO14024,Russia,2022-04-01,2022-04-30,month,monthly_copies,,,,,true
 36035,"GUNDUZ, Seyyid Cemal",Individual,IFSR;SDGT,Turkey,2022-05-01,2022-05-28,month,monthly_copies,,,,,true
-36036,"TURKOCA IMPORT EXPORT TRANSIT CO., LTD.",Entity,IFSR;SDGT,"Korea, South",2022-05-01,2022-05-28,month,monthly_copies,,,,,true
+36036,"TURKOCA IMPORT EXPORT TRANSIT CO., LTD.",Entity,SDGT;IFSR,"Korea, South",2022-05-01,2022-05-28,month,monthly_copies,,,,,true
 36037,BALTIC SHIPYARD JSC,Entity,RUSSIA-EO14024,Russia,2022-04-01,2022-04-30,month,monthly_copies,,,,,true
 36038,JOINT STOCK COMPANY CENTRAL DESIGN BUREAU FOR MARINE ENGINEERING RUBIN,Entity,RUSSIA-EO14024,Russia,2022-04-01,2022-04-30,month,monthly_copies,,,,,true
 36039,"LAVRISHCHEV, Andrey Vasilyevich",Individual,RUSSIA-EO14024,Russia,2022-04-01,2022-04-30,month,monthly_copies,,,,,true
@@ -15648,7 +15648,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 40202,FUNSAGA PTE LTD.,Entity,DPRK3,Singapore,2022-12-09,2022-12-09,day,ofac_delta,2025-07-24,2025-07-24,day,ofac_delta,false
 40203,KINOATIS LLC,Entity,DPRK3,Russia,2022-12-09,2022-12-09,day,ofac_delta,,,,,true
 40204,MEGACOM LIMITED LIABILITY COMPANY,Entity,RUSSIA-EO14024,Russia,2022-12-15,2022-12-15,day,ofac_delta,,,,,true
-40205,"KIM, Myong Chol",Individual,DPRK3,France,2022-12-09,2022-12-09,day,ofac_delta,,,,,true
+40205,"KIM, Myong Chol",Individual,DPRK3,France,2022-12-09,2022-12-09,day,ofac_delta,2026-12-16,2026-12-16,day,ofac_delta,false
 40206,LIMITED LIABILITY COMPANY VTB COMMERCIAL FINANCE,Entity,RUSSIA-EO14024,Russia,2022-12-15,2022-12-15,day,ofac_delta,,,,,true
 40207,EVERLASTING EMPIRE LIMITED,Entity,DPRK3,China,2022-12-09,2022-12-09,day,ofac_delta,,,,,true
 40208,OBSHCHESTVO S OGRANICHENNOI OTVETSTVENNOSTYU PROEKT,Entity,RUSSIA-EO14024,Russia,2022-12-15,2022-12-15,day,ofac_delta,,,,,true
@@ -18494,9 +18494,9 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 47352,"MIN, Tin Latt",Individual,BURMA-EO14014,Burma,2024-01-31,2024-01-31,day,ofac_delta,2025-07-24,2025-07-24,day,ofac_delta,false
 47353,"KYAW, Win Paing",Individual,BURMA-EO14014,Burma,2024-01-31,2024-01-31,day,ofac_delta,,,,,true
 47354,"HTET, Theint Win",Individual,BURMA-EO14014,Burma,2024-01-31,2024-01-31,day,ofac_delta,2026-10-09,2026-10-09,day,ofac_delta,false
-47355,"FY INTERNATIONAL TRADING CO., LIMITED",Entity,IFSR;NPWMD,China,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
-47356,DULING TECHNOLOGY HK LIMITED,Entity,IFSR;NPWMD,China,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
-47357,"ADVANTAGE TRADING CO., LIMITED",Entity,IFSR;NPWMD,China,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
+47355,"FY INTERNATIONAL TRADING CO., LIMITED",Entity,NPWMD;IFSR,China,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
+47356,DULING TECHNOLOGY HK LIMITED,Entity,NPWMD;IFSR,China,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
+47357,"ADVANTAGE TRADING CO., LIMITED",Entity,NPWMD;IFSR,China,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
 47358,NARIN SEPEHR MOBIN ISATIS,Entity,NPWMD;IFSR,Iran,2024-02-02,2024-02-02,day,ofac_delta,,,,,true
 47359,INNFOCUS LIMITED LIABILITY COMPANY,Entity,RUSSIA-EO14024,Russia,2024-02-23,2024-02-23,day,ofac_delta,,,,,true
 47360,JOINT STOCK COMPANY GLOBATEK GROUP,Entity,RUSSIA-EO14024,Russia,2024-02-23,2024-02-23,day,ofac_delta,,,,,true
@@ -19114,7 +19114,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 48123,OBSHCHESTVO S OGRANICHENNOY OTVETSTVENNOSTYU TSENTR OBRABOTKI ELEKTRONNYKH PLATEZHEY,Entity,RUSSIA-EO14024,Russia,2024-03-25,2024-03-25,day,ofac_delta,,,,,true
 48124,"BUKANOV, Timur Evgenyevich",Individual,RUSSIA-EO14024,Russia,2024-03-25,2024-03-25,day,ofac_delta,,,,,true
 48125,BITFINGROUP OU,Entity,RUSSIA-EO14024,Estonia,2024-03-25,2024-03-25,day,ofac_delta,,,,,true
-48139,KOHANA COMPANY LIMITED,Entity,IFSR;SDGT,China,2024-02-27,2024-02-27,day,ofac_delta,,,,,true
+48139,KOHANA COMPANY LIMITED,Entity,SDGT;IFSR,China,2024-02-27,2024-02-27,day,ofac_delta,,,,,true
 48140,IRIDESCENT CO LTD,Entity,IFSR;SDGT,China;Marshall Islands,2024-02-27,2024-02-27,day,ofac_delta,,,,,true
 48141,KOHANA,Vessel,SDGT,,2024-02-27,2024-02-27,day,ofac_delta,,,,,true
 48159,"AL-DAMMAMI, Hussein Ahmad 'Abdallah Ahmad Hussein",Individual,SDGT,Iran;Syria,2024-03-12,2024-03-12,day,ofac_delta,,,,,true
@@ -20074,7 +20074,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 49625,OTARIA,Vessel,SDGT,,2024-06-17,2024-06-17,day,ofac_delta,2026-05-28,2026-05-28,day,ofac_delta,false
 49626,"SALYGA, Vyacheslav",Individual,SDGT,Ukraine,2024-06-17,2024-06-17,day,ofac_delta,,,,,true
 49662,SAHIL AL MAHABA TRADING L.L.C,Entity,IFSR;SDGT,United Arab Emirates,2024-06-25,2024-06-25,day,ofac_delta,,,,,true
-49663,CAREGIS TRADING HK LIMITED,Entity,IFSR;SDGT,China,2024-06-25,2024-06-25,day,ofac_delta,,,,,true
+49663,CAREGIS TRADING HK LIMITED,Entity,SDGT;IFSR,China,2024-06-25,2024-06-25,day,ofac_delta,,,,,true
 49664,"NOURIAN, Siavash",Individual,IFSR;SDGT,Iran,2024-06-25,2024-06-25,day,ofac_delta,,,,,true
 49665,SEYYED MOHAMMAD MOSANNA'I NAJIBI AND PARTNERS COMPANY,Entity,IFSR;SDGT,Iran,2024-06-25,2024-06-25,day,ofac_delta,,,,,true
 49666,ANVEX TRADING L.L.C.,Entity,IFSR;SDGT,United Arab Emirates,2024-06-25,2024-06-25,day,ofac_delta,,,,,true
@@ -21273,7 +21273,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 51266,"GARCIA ZERPA, Julio Jose",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,,,,,true
 51267,LIMITED LIABILITY COMPANY TREYDSTROYTSENTR,Entity,RUSSIA-EO14024,Russia,2024-10-30,2024-10-30,day,ofac_delta,,,,,true
 51268,"CASTILLO BOLLE, William Alfredo",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,,,,,true
-51269,"CABELLO CONTRERAS, Daniella Desiree",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,,,,,true
+51269,"CABELLO CONTRERAS, Daniella Desiree",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,2026-12-17,2026-12-17,day,ofac_delta,false
 51270,"MENENDEZ PRIETO, Ricardo Jose",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,,,,,true
 51271,"NAZARET NANEZ CONTRERAS, Freddy Alfred",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,,,,,true
 51272,"PEREZ DAVILA, America Valentina",Individual,VENEZUELA,Venezuela,2024-11-27,2024-11-27,day,ofac_delta,,,,,true
@@ -22319,9 +22319,9 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 52748,"DODIK, Sinisa",Individual,BALKANS-EO14033,Bosnia and Herzegovina,2025-01-17,2025-01-17,day,ofac_delta,2025-10-29,2025-10-29,day,ofac_delta,false
 52749,"SICHUAN JUXINHE NETWORK TECHNOLOGY CO., LTD.",Entity,CYBER3,China,2025-01-17,2025-01-17,day,ofac_delta,,,,,true
 52750,YEMEN KUWAIT BANK FOR TRADE AND INVESTMENT Y.S.C,Entity,SDGT,Yemen,2025-01-17,2025-01-17,day,ofac_delta,,,,,true
-52752,YONGHONGAN TRADE LIMITED,Entity,IFSR;NPWMD,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
-52753,DINGTAI INDUSTRIAL TECHNOLOGY CO LIMITED,Entity,IFSR;NPWMD,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
-52754,HONG KONG TIANLE INTERNATIONAL CO LIMITED,Entity,IFSR;NPWMD,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
+52752,YONGHONGAN TRADE LIMITED,Entity,NPWMD;IFSR,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
+52753,DINGTAI INDUSTRIAL TECHNOLOGY CO LIMITED,Entity,NPWMD;IFSR,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
+52754,HONG KONG TIANLE INTERNATIONAL CO LIMITED,Entity,NPWMD;IFSR,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
 52755,DDC DEVELOP INDUSTRY HONG KONG LIMITED,Entity,IFSR;NPWMD,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
 52756,SHENZHEN ZHIYU INTERNATIONAL TRADE CO LTD,Entity,IFSR;NPWMD,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
 52757,JP ORIENTAL INTERNATIONAL HOLDINGS LIMITED,Entity,IFSR;NPWMD,China,2025-02-26,2025-02-26,day,ofac_delta,,,,,true
@@ -22689,7 +22689,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 54179,ROC,Vessel,SDGT,,2025-05-13,2025-05-13,day,ofac_delta,,,,,true
 54180,"XU, Aimin",Individual,CYBER4,Cambodia,2025-09-08,2025-09-08,day,ofac_delta,,,,,true
 54182,K B X INVESTMENT CO LTD,Entity,CYBER4,Cambodia,2025-09-08,2025-09-08,day,ofac_delta,,,,,true
-54183,STAR ENERGY INTERNATIONAL LIMITED,Entity,IFSR;SDGT,China,2025-05-13,2025-05-13,day,ofac_delta,,,,,true
+54183,STAR ENERGY INTERNATIONAL LIMITED,Entity,SDGT;IFSR,China,2025-05-13,2025-05-13,day,ofac_delta,,,,,true
 54184,"XIN RUI JI TRAD CO., LIMITED",Entity,IFSR;SDGT,China,2025-05-13,2025-05-13,day,ofac_delta,,,,,true
 54186,"MILEN TRADING CO., LIMITED",Entity,IFSR;SDGT,China,2025-05-13,2025-05-13,day,ofac_delta,,,,,true
 54187,"CHEN, Al Len",Individual,CYBER4,Cambodia,2025-09-08,2025-09-08,day,ofac_delta,,,,,true
@@ -23198,22 +23198,22 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 55064,"KIM, Ung Sun",Individual,DPRK2,Russia,2025-08-27,2025-08-27,day,ofac_delta,,,,,true
 55065,"ANDREYEV, Vitaliy Sergeyevich",Individual,DPRK2,Russia,2025-08-27,2025-08-27,day,ofac_delta,,,,,true
 55082,"AL-SAMARRA'I, Waleed Khaled Hameed",Individual,IRAN-EO13902,United Arab Emirates,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55083,BABYLON NAVIGATION DMCC,Entity,IRAN-EO13902,United Arab Emirates,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55084,ADENA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55085,TRYFO NAVIGATION INC.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55086,LILIANA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55089,ODIAR MANAGEMENT S.A.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55090,CAMILLA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55091,TOPSAIL SHIPHOLDING INC.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55092,DELFINA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55093,KEELY SHIPTRADE LIMITED,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55094,BIANCA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55095,PANAREA MARINE S.A.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55096,ROBERTA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55097,ALEXANDRA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55098,BELLAGIO,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
+55083,BABYLON NAVIGATION DMCC,Entity,IRAN-EO13902,United Arab Emirates,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55084,ADENA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55085,TRYFO NAVIGATION INC.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55086,LILIANA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55089,ODIAR MANAGEMENT S.A.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55090,CAMILLA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55091,TOPSAIL SHIPHOLDING INC.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55092,DELFINA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55093,KEELY SHIPTRADE LIMITED,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55094,BIANCA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55095,PANAREA MARINE S.A.,Entity,IRAN-EO13902,Marshall Islands,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55096,ROBERTA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55097,ALEXANDRA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
+55098,BELLAGIO,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
 55099,GALAXY OIL FZ LLC,Entity,IRAN-EO13902,United Arab Emirates,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
-55100,PAOLA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,,,,,true
+55100,PAOLA,Vessel,IRAN-EO13902,,2025-09-02,2025-09-02,day,ofac_delta,2026-12-18,2026-12-18,day,ofac_delta,false
 55183,"JANG, Kuk Chol",Individual,CYBER4;DPRK4,Russia,2025-11-04,2025-11-04,day,ofac_delta,,,,,true
 55189,"AL SHARAFI, Zaid Ali Yahya",Individual,SDGT,Yemen,2025-09-11,2025-09-11,day,ofac_delta,,,,,true
 55190,"AL FAQIH, Saddam Ahmad Mohammad",Individual,SDGT,Yemen,2025-09-11,2025-09-11,day,ofac_delta,,,,,true
@@ -23624,8 +23624,8 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 56272,POPULAR CONFERENCE FOR PALESTINIANS ABROAD,Entity,SDGT,Lebanon;Turkey,2026-01-21,2026-01-21,day,ofac_delta,,,,,true
 56273,"MA, Jie",Individual,IFSR;NPWMD,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
 56274,YIWU CITY XIANMA IMPORT AND EXPORT CO LTD,Entity,IFSR;NPWMD,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
-56275,QIAN XI LONG TRADING CO LIMITED,Entity,IFSR;NPWMD,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
-56276,HIN YUN TRADING COMPANY LIMITED,Entity,IFSR;NPWMD,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
+56275,QIAN XI LONG TRADING CO LIMITED,Entity,NPWMD;IFSR,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
+56276,HIN YUN TRADING COMPANY LIMITED,Entity,NPWMD;IFSR,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
 56277,YIREN ZHUANG TRADING CO LIMITED,Entity,IFSR;NPWMD,China,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
 56282,"QASIR, Ja'far Muhammad",Individual,SDGT,Lebanon,2025-11-06,2025-11-06,day,ofac_delta,,,,,true
 56283,LORIS TURIZM ORGANIZASYON ITHALAT VE IHRACAT LIMITED SIRKETI,Entity,IFSR;NPWMD,Turkey,2025-11-12,2025-11-12,day,ofac_delta,,,,,true
@@ -23762,12 +23762,25 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 56428,"GROWTH TRADING CO., LIMITED",Entity,IFSR;SDGT,China,2026-05-28,2026-05-28,day,ofac_delta,,,,,true
 56429,INFORMAL ANARCHIST FEDERATION/INTERNATIONAL REVOLUTIONARY FRONT,Entity,FTO;SDGT,Italy,2025-11-13,2025-11-13,day,ofac_delta,,,,,true
 56430,REVOLUTIONARY CLASS SELF-DEFENSE,Entity,FTO;SDGT,Greece,2025-11-13,2025-11-13,day,ofac_delta,,,,,true
+56444,"WHYMS, Khadaff Travaldo",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56462,KOVAY GARDENS,Entity,SDGT;ILLICIT-DRUGS-EO14059,Mexico,2026-02-19,2026-02-19,day,ofac_delta,,,,,true
 56463,"PICADO GRIJALBA, Luis Manuel",Individual,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
 56482,JORDANIAN MUSLIM BROTHERHOOD,Entity,SDGT,Jordan,2026-01-13,2026-01-13,day,ofac_delta,,,,,true
 56483,EGYPTIAN MUSLIM BROTHERHOOD,Entity,SDGT,Egypt,2026-01-13,2026-01-13,day,ofac_delta,,,,,true
 56484,"CAMPO FLORES, Efrain Antonio",Individual,ILLICIT-DRUGS-EO14059,Venezuela,2025-12-11,2025-12-11,day,ofac_delta,,,,,true
 56485,"FLORES DE FREITAS, Franqui Francisco",Individual,ILLICIT-DRUGS-EO14059,Venezuela,2025-12-11,2025-12-11,day,ofac_delta,,,,,true
+56522,"DELANCY, Domonick Cordell",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56523,"FERGUSON, Darren Arthur",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56524,"SCAVELLA, Joshua McDonald",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56525,"DAVIS, Riccardo Adolphus",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56526,"SYMONETTE, Prince Albert",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56528,TOP NOTCH BUILDERS LIMITED,Entity,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56529,PPP INVESTMENTS AND CONSTRUCTION CO. LTD,Entity,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56530,"HIELD, Samson Robert",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56531,"BOWE, Alecia Shawjuan",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56532,BOWEPARTNERS AND ASSOCIATES MANAGEMENT COMPANY LIMITED COUNSEL AND ATTORNEYS-AT-LAW,Entity,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56533,BOWEPARTNERS AND ASSOCIATES CORPORATE SERVICES LIMITED,Entity,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56534,COMPLETE CONSTRUCTION INVESTMENT AND DEVELOPMENT CO. LTD,Entity,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56536,INTERNATIONAL SERVICES AGENCY S.A.S.,Entity,SUDAN-EO14098,Colombia,2025-12-09,2025-12-09,day,ofac_delta,,,,,true
 56537,"QUIJANO BECERRA, Alvaro Andres",Individual,SUDAN-EO14098,Colombia;United Arab Emirates,2025-12-09,2025-12-09,day,ofac_delta,,,,,true
 56538,"OLIVEROS FORERO, Claudia Viviana",Individual,SUDAN-EO14098,Colombia,2025-12-09,2025-12-09,day,ofac_delta,,,,,true
@@ -23848,6 +23861,9 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 56649,"MALPICA FLORES, Iriamni",Individual,VENEZUELA-EO13850,Venezuela,2025-12-19,2025-12-19,day,ofac_delta,,,,,true
 56650,"HURTADO PEREZ, Damaris del Carmen",Individual,VENEZUELA-EO13850,Venezuela,2025-12-19,2025-12-19,day,ofac_delta,,,,,true
 56651,"MALPICA HURTADO, Erica Patricia",Individual,VENEZUELA-EO13850,Venezuela,2025-12-19,2025-12-19,day,ofac_delta,,,,,true
+56652,"BOWE JR., Mario Alexander",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56653,"MEDINA MARMOLEJO, Ricardo",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The;Colombia",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56654,"OLIVER, Elvis Elkana",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56655,INTAN PREMIER,Vessel,IRAN-EO13902,,2025-12-18,2025-12-18,day,ofac_delta,,,,,true
 56662,"CARRETERO NAPOLITANO, Roberto",Individual,VENEZUELA-EO13850,Panama,2025-12-19,2025-12-19,day,ofac_delta,,,,,true
 56663,"CARRETERO NAPOLITANO, Vicente Luis",Individual,VENEZUELA-EO13850,Panama,2025-12-19,2025-12-19,day,ofac_delta,,,,,true
@@ -23899,10 +23915,16 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 56724,ROSALIND,Vessel,VENEZUELA-EO13850,,2025-12-31,2025-12-31,day,ofac_delta,,,,,true
 56730,LEBANESE MUSLIM BROTHERHOOD,Entity,FTO;SDGT,Lebanon,2026-01-13,2026-01-13,day,ofac_delta,,,,,true
 56731,"TAQQOSH, Muhammad Fawzi",Individual,SDGT,Lebanon,2026-01-13,2026-01-13,day,ofac_delta,,,,,true
+56732,"SMITH, Pedro Vincent",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56733,"PICADO GRIJALBA, Jordie Kevin",Individual,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
+56734,"ELLIS, Sheikh Vashon",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56735,"PENA RUSSELL, Tonny Alexander",Individual,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
+56736,"DAVIDSON, Danny",Individual,ILLICIT-DRUGS-EO14059,Jamaica,2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56737,"MC DONAL RODRIGUEZ, Anita Yorleny",Individual,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
+56738,"SEYMOUR, Vandyke",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+56739,"SEYMOUR, Raleigh",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56740,"MC DONALD RODRIGUEZ, Estefania",Individual,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
+56741,"BASSETT, Dwayne Andrew",Individual,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 56742,ASOCIACION DE LIDERES LIMONENSES DEL SECTOR PESQUERO,Entity,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
 56743,3-101-507688 SA,Entity,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
 56744,CELAJES DE YORK CDY SA,Entity,ILLICIT-DRUGS-EO14059,Costa Rica,2026-01-22,2026-01-22,day,ofac_delta,,,,,true
@@ -24399,7 +24421,7 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 57594,"SHEIBANI, Mohammad Reza Raouf",Individual,IRAN;SDGT;IRGC;IFSR,Iran;Lebanon,2026-05-21,2026-05-21,day,ofac_delta,,,,,true
 57595,HK HESIN INDUSTRY CO LIMITED,Entity,IFSR;NPWMD,China,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
 57596,ARMORY ALLIANCE LLC,Entity,NPWMD;IFSR;IRAN-CON-ARMS-EO,Belarus,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
-57597,AE INTERNATIONAL TRADE CO LIMITED,Entity,IFSR;NPWMD,China,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
+57597,AE INTERNATIONAL TRADE CO LIMITED,Entity,NPWMD;IFSR,China,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
 57598,ELITE ENERGY FZCO,Entity,IFSR;NPWMD,United Arab Emirates,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
 57599,YUSHITA SHANGHAI INTERNATIONAL TRADE CO LIMITED,Entity,IFSR;NPWMD,China,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
 57600,MUSTAD LIMITED,Entity,IFSR;NPWMD,China,2026-05-08,2026-05-08,day,ofac_delta,,,,,true
@@ -25466,15 +25488,20 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 59316,SALUTE LEGEND,Vessel,IRAN-EO13902,,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59317,ALLIED CHARTERING S.A.,Entity,IFSR;SDGT,Greece;Marshall Islands,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59318,"KUZNETSOV, Oleksii",Individual,IRAN-EO13902,United Kingdom,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
+59321,"LEAP SOMNANG SECURITY CO., LTD.",Entity,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
 59322,"ROMANOVSCAIA, Ludmila",Individual,IRAN-EO13902,Moldova,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
+59323,"SOPHAT, Ban",Individual,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
 59325,MRK SHIPMANAGEMENT SRL,Entity,IRAN-EO13902,Moldova,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59326,"BARANSKYI, Viktor",Individual,IRAN-EO13902,Russia;United Arab Emirates,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
+59327,"KIMLEAP, Phat",Individual,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
 59328,EQUUS MARE SHIPPING AND TRADING CO. PTE. LTD.,Entity,IRAN-EO13902,Singapore,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59329,"STERGIOPOULOS, Alexandros",Individual,SDGT,Greece,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59330,ZOLOS SHIPPING SRL,Entity,IRAN-EO13902,Moldova,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
+59331,"SECURITY RESPONSE CAMBODIA CO., LTD.",Entity,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
 59332,"SAMSON, Alina",Individual,IRAN-EO13902,Moldova,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59334,OCEAN WIND SHIPPING LTD,Entity,IRAN-EO13902,Marshall Islands,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59335,"FLOURIS, Ioannis",Individual,SDGT,Greece,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
+59336,"BEST CAMBODIA SECURITY SERVICE CO., LTD.",Entity,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
 59338,"HAMED, Karim Mohamed Osman",Individual,SDGT,Greece,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59339,"CHRISTOFORIDI, Labrini",Individual,SDGT,Greece,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59340,ARADAS ENERGY FZCO,Entity,SDGT,United Arab Emirates,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
@@ -25488,6 +25515,8 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 59348,PROGRESSIVE TANKERS LP,Entity,IRAN-EO13902,United Kingdom,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59350,SELMA SHIPPING LP,Entity,IRAN-EO13902,United Kingdom,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59351,NAEMA TRADING LP,Entity,IRAN-EO13902,United Kingdom,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
+59352,C6-JET,Aircraft,ILLICIT-DRUGS-EO14059,,2026-12-16,2026-12-16,day,ofac_delta,,,,,true
+59353,K.W. PAVING LTD.,Entity,ILLICIT-DRUGS-EO14059,"Bahamas, The",2026-12-16,2026-12-16,day,ofac_delta,,,,,true
 59354,VICTORIA SHIPPING VENTURES LLC FZ,Entity,SDGT,United Arab Emirates,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59355,"AMSTRAD MARITIME CO., LIMITED",Entity,IRAN-EO13902,China,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59356,"SYNC SOLUTION, SRL",Entity,IRAN-EO13902,Moldova,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
@@ -25495,3 +25524,39 @@ entry_id,entry_name,entry_type,programs,countries,listed_earliest,listed_latest,
 59359,LAKAN PRISON,Entity,CAATSA - IRAN,Iran,2026-12-08,2026-12-08,day,ofac_delta,,,,,true
 59360,"AL-AWLAKI, Sa'ad bin Atef",Individual,SDGT,Yemen,2026-12-10,2026-12-10,day,ofac_delta,,,,,true
 59361,"AL-QOSI, Ibrahim Ahmed Mahmoud",Individual,SDGT,Yemen,2026-12-10,2026-12-10,day,ofac_delta,,,,,true
+59362,"ZD SECURITY CO., LTD.",Entity,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
+59363,"DARA SECURITY SERVICE CO., LTD.",Entity,CYBER4,Cambodia,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
+59364,"ROCA SANCHEZ, Gustavo Renan",Individual,CUBA-EO14404,Cuba;United Kingdom,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59365,"CORONA CHAVEZ, Yuri",Individual,CUBA-EO14404,United Kingdom,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59366,"RECIO CARBAJAL, Roy Luis",Individual,CUBA-EO14404,Cuba;United Kingdom,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59367,"KHALIQ, Iltaph",Individual,CUBA-EO14404,United Kingdom,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59368,SOCIEDAD DE RESPONSABILIDAD LIMITADA MULTISERF,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59369,MULTISERF TRADE SA,Entity,CUBA-EO14404,Panama,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59370,"ESTRADA JIMENEZ, Leonor de los Dolores",Individual,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59371,INTERAUDIT SA,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59372,CONSULTORIA ECONOMICA CANEC SA,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59373,CENTRO INTERNACIONAL DE LA HABANA SA,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59374,EMPRESA MECANICA DE TRANSFORMADO DEL ACERO,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59375,EMPRESA DE PRODUCCIONES MECANICAS FABRIC AGUILAR NORIEGA,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59376,SOCIEDAD MERCANTIL ALBUS SA,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59377,SUMAI SA,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59390,SHANGHAI BREEZE SHIPPING CO LTD,Entity,IRAN-EO13846,China,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59391,AACEN SHIPPING AGENCIES PRIVATE LIMITED,Entity,IRAN-EO13846,India,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59392,"KRISHNAMURTHI, Gangaikondan Ramasubramaniyan",Individual,IRAN-EO13846,India,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59396,LAOS MOBILE COMMUNICATIONS SOLE CO LTD,Entity,CYBER4,Laos,2026-12-15,2026-12-15,day,ofac_delta,,,,,true
+59397,MANIAC MURDER CULT,Entity,FTO;SDGT,Russia;Ukraine,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59403,U M KHONA AND CO,Entity,IRAN-EO13846,India,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59404,"LAPSIA, Harsh Jayant",Individual,IRAN-EO13846,India,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59405,"LAPSIA, Jayant Laxmichand",Individual,IRAN-EO13846,India,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59407,SARMAYEH BONYAN FARAD COMPANY,Entity,IRAN-EO13846,Iran,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59408,BHD DIS TICARET ANONIM SIRKETI,Entity,IRAN-EO13846,Turkey,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59409,ARYA POLIMER NIKAN MEHR CO,Entity,IRAN-EO13846,Iran,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59410,EKONET TEKSTIL VE AMBALAJ SANAYI TICARET ANONIM SIRKETI,Entity,IRAN-EO13846,Turkey,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59411,"GULYUVA, Kadir Fikret",Individual,IRAN-EO13846,Turkey,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59422,QAA ALBAHAR MARINE SERVICES,Entity,IRAN-EO13846,United Arab Emirates,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59423,GAS CONCEPT,Vessel,IRAN-EO13846,,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59424,SONIC PETROKIMYA URUNLERI SANAYI VE DIS TICARET LIMITED SIRKETI,Entity,IRAN-EO13846,Turkey,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59425,AGS PARAFIN SANAYI VE TICARET ANONIM SIRKETI,Entity,IRAN-EO13846,Turkey,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59426,BRIDGE ALNAHDAH UNITED INVESTMENT,Entity,IRAN-EO13846,Oman,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59427,SALAM AND CO,Entity,IRAN-EO13846,Pakistan,2026-12-18,2026-12-18,day,ofac_delta,,,,,true
+59430,EMPRESA DE PERFORACION Y EXTRACCION DE PETROLEO DE OCCIDENTE,Entity,CUBA-EO14404,Cuba,2026-12-18,2026-12-18,day,ofac_delta,,,,,true

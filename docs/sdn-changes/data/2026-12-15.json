@@ -16,7 +16,15 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "00017567",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59323,
@@ -26,7 +34,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "N02977631",
+          "country": "Cambodia"
+        },
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "010855954",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59327,
@@ -36,7 +58,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "N02192729",
+          "country": "Cambodia"
+        },
+        {
+          "type": "NationalId",
+          "label": "National ID No.",
+          "value": "011303657",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59331,
@@ -46,7 +82,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "K002-902204041",
+          "country": "Cambodia"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "00064265",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59336,
@@ -56,7 +106,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "K005-100057357",
+          "country": "Cambodia"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "00015731",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59362,
@@ -66,7 +130,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "K002-901904152",
+          "country": "Cambodia"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "00039788",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59363,
@@ -76,7 +154,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "B116-901905899",
+          "country": "Cambodia"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "00044158",
+          "country": "Cambodia"
+        }
+      ]
     },
     {
       "id": 59396,
@@ -86,7 +178,21 @@
         "CYBER4"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "Tax ID No.",
+          "value": "347121065000",
+          "country": "Laos"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Company Number",
+          "value": "0100027433",
+          "country": "Laos"
+        }
+      ]
     }
   ],
   "removed": [],

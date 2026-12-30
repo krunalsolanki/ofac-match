@@ -7,7 +7,7 @@ There are two series. They answer different questions, so they are kept apart.
 | Series | Period | Built from | Dates |
 |---|---|---|---|
 | **Official changes** (`changes-ofac-delta.csv`) | 23 September 2022 – today | OFAC's own delta files, one per publication | Exact day of each OFAC publication |
-| **Monthly snapshots** (`snapshots.csv`, `snapshot_changes.csv`) | June 2002 – today | One archived copy of the full list per month | "Between these two copies" (about a month) |
+| **Monthly snapshots** (`snapshots.csv`, `snapshot_changes.csv`) | June 2002 – November 2026 | One archived copy of the full list per month | "Between these two copies" (about a month) |
 
 Use the official changes wherever they exist. Use the monthly snapshots for list size over time and for earlier years.
 
@@ -59,7 +59,7 @@ An entry with several programs or countries is counted once in each, so the prog
 ### Checks of the ready-made tables
 
 - The monthly `listed` total equals the number of entries in every monthly copy with entry numbers from January 2005 to August 2022 (146 months).
-- The daily `listed` total equals the number of entries in each of the 49 full copies of the list taken from 22 September 2022.
+- The daily `listed` total equals the number of entries in each of the 49 full copies of the list taken from 22 September 2022, compared with the last publication before the copy was taken (on some days the copy was taken before that day's publication).
 
 ## Official changes: `changes-ofac-delta.csv`
 
@@ -75,11 +75,13 @@ The columns are those of [`../changes.csv`](../README.md#changescsv), plus:
 
 - `list_date` is the publication date OFAC gives inside the file; `previous_list_date` is the date of the publication before it.
 - `field` has the values of the daily file, plus `feature` (for example date of birth, nationality, vessel flag), `identity_document` (passport and other ID numbers), `relationship` (links to other entries) and `list` (an entry moved onto or off a list).
+- For a change to part of an address, identity document or link, the row gives the full value before and after. OFAC's file gives only the changed part, so the rest comes from the earlier files. The country of an identity document is shown only when it changed.
+- These changes in OFAC's files are not recorded here: the legal authority and the sanctions type (for example `Block`) of a listing; the type, low-quality mark or script of a name, and how a full name is split into parts; the holder name, dates and place of issue of an identity document; which value of a feature is the main one; and OFAC's comments and its quality and reliability notes. A change to an address that leaves its full text the same is also left out.
 - Identifiers (`identifier`) are features whose type is a digital currency address, email address, website, phone or fax number.
 
-**Check:** starting from the 22 September 2022 list and applying every added and removed row in date order gives exactly the same set of SDN entry numbers as OFAC's full SDN.CSV on all 238 publication dates for which a full copy taken before the next publication exists (copies from github.com/markschaver/SDN). Script: [`check_deltas.py`](../../../../scripts/backfill/check_deltas.py).
+**Check:** starting from the 22 September 2022 list and applying every added and removed row in date order gives exactly the same set of SDN entry numbers as OFAC's full SDN.CSV on all 239 publication dates for which a full copy taken before the next publication exists (copies from github.com/markschaver/SDN). Script: [`check_deltas.py`](../../../../scripts/backfill/check_deltas.py).
 
-**Check against OFAC's notices:** for 20 publication dates drawn at random (3 to 5 a year, 2022–2026), every SDN entry added in this file on that date (239 entries) is named in OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) notice of the same date. The dates and counts are in `sources/recent-actions-check.csv`.
+**Check against OFAC's notices:** for 20 publication dates drawn at random (3 to 5 a year, 2022–2026), every SDN entry added in this file on that date (238 entries) is named in OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) notice of the same date. For version 1.1.0, all 65 entries added and all 65 removed on the four new dates (15 to 18 December 2026) were also checked, and each is named in the notice of the same date. The dates and the counts of additions are in `sources/recent-actions-check.csv` (17 December had no additions).
 
 From 2 December 2026 this file and the daily record in the folder above agree on every added and removed entry.
 

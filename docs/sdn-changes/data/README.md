@@ -1,6 +1,6 @@
 # OFAC SDN list change history (data)
 
-A dated record of every change to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list, in machine-readable form. The [SDN list changes workflow](../../../.github/workflows/sdn-changes.yml) checks the list four times a day and compares OFAC's files with the copy saved before the day of OFAC's latest publication; a comparison is added for each OFAC publication day on which the list changed.
+A dated record of changes to the U.S. Treasury OFAC Specially Designated Nationals (SDN) list, in machine-readable form. The [SDN list changes workflow](../../../.github/workflows/sdn-changes.yml) checks the list four times a day and compares OFAC's files with the copy saved before the day of OFAC's latest publication; a comparison is added for each OFAC publication day on which the list changed.
 
 The plain-English summaries are one folder up, in [docs/sdn-changes](../README.md).
 
@@ -36,7 +36,7 @@ ID numbers are the passport, national ID, tax ID, registration, IMO, MMSI, SWIFT
 
 ### `YYYY-MM-DD.json`
 
-Each added and removed entry has `identifiers` (as defined above) and `id_numbers`, a list of its ID numbers with `type`, `label`, `value` and `country` (the country OFAC gives for the number, or null). Files written before `id_numbers` was added, including all files up to 15 December 2026, do not have it. For their added and removed entries, the ID numbers are not in this folder but in the remarks of OFAC's own files; the summaries one folder up did count them.
+Each added and removed entry has `identifiers` (as defined above) and `id_numbers`, a list of its ID numbers with `type`, `label`, `value` and `country` (the country OFAC gives for the number, or null). The field was added on 16 December 2026. The files for 1 to 15 December were then completed from copies of OFAC's SDN.CSV and SDN_COMMENTS.CSV with the same SHA-256 hashes as in `lists.csv`; nothing else in them changed. Four kinds of number are not in `id_numbers`: licence numbers (`License`), `Entity Code`, `MSB Registration Number` and aircraft serial numbers; they are in the remarks of OFAC's own files. The files in version 1.0.0 of the dataset do not have the field.
 
 ### `lists.csv`
 
@@ -49,6 +49,7 @@ Entries are matched by OFAC's entry number. An entry only in the newer copy is `
 ## Notes
 
 - Each change is dated by OFAC's publication: `list_date` is the date, in US Eastern time, of the latest OFAC publication included in the newer copy. Days without changes add no rows. The first comparison covers four weeks (2 November to 1 December 2026), and its newer copy includes OFAC's publications up to 23 November. OFAC's [Recent Actions](https://ofac.treasury.gov/recent-actions) gives the official notices.
+- The daily files and OFAC's dated changes in the `history` folder write some values differently: the order of programs, the punctuation of addresses, and one address per row in `history` against all of an entry's addresses in one value here. One program is written `CAATSA - IRAN` there and `CAATSA;-;IRAN` here.
 - This is an automatic record, not the official one, and not legal advice.
 
 ## Licence and citation
@@ -57,7 +58,7 @@ The underlying OFAC data is a U.S. government work in the public domain. This co
 
 Please cite the versioned release on Zenodo:
 
-> Solanki, K. (2026). OFAC SDN List Change History, 2002–2026 (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25139989
+> Solanki, K. (2026). OFAC SDN List Change History, 2002–2026 (Version 1.1.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25777154
 
 ```bibtex
 @dataset{solanki_2026_sdn_history,
@@ -65,10 +66,10 @@ Please cite the versioned release on Zenodo:
   title     = {{OFAC SDN List Change History, 2002--2026}},
   year      = {2026},
   publisher = {Zenodo},
-  version   = {1.0.0},
-  doi       = {10.5281/zenodo.25139989},
-  url       = {https://doi.org/10.5281/zenodo.25139989}
+  version   = {1.1.0},
+  doi       = {10.5281/zenodo.25777154},
+  url       = {https://doi.org/10.5281/zenodo.25777154}
 }
 ```
 
-This DOI points to version 1.0.0, which covers OFAC's publications up to 10 December 2026. To cite the dataset in general rather than one version, use the "all versions" DOI, which always points to the latest version: https://doi.org/10.5281/zenodo.25139988. Each later version will have its own DOI, listed in [CHANGELOG.md](CHANGELOG.md). If you use the daily record in this folder after 10 December 2026, please also give the GitHub address and the date you downloaded it: https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data
+This DOI points to version 1.1.0, which covers OFAC's publications up to 18 December 2026. To cite the dataset in general rather than one version, use the "all versions" DOI, which always points to the latest version: https://doi.org/10.5281/zenodo.25139988. Each version has its own DOI, listed in [CHANGELOG.md](CHANGELOG.md). If you use the daily record in this folder after 18 December 2026, please also give the GitHub address and the date you downloaded it: https://github.com/krunalsolanki/ofac-match/tree/main/docs/sdn-changes/data

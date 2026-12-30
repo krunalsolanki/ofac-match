@@ -18,7 +18,15 @@
       "aliases": [
         "AL-\u0027ATIQI AL-\u0027AWLAQI, Sa\u0027d Muhammad \u0027Ali \u0027Atif"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "Passport",
+          "label": "Passport",
+          "value": "02564084",
+          "country": "Yemen"
+        }
+      ]
     },
     {
       "id": 59361,
@@ -28,7 +36,8 @@
         "SDGT"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": []
     }
   ],
   "removed": [],

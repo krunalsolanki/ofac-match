@@ -343,9 +343,9 @@ To cite the software itself:
 
 To cite the history of SDN list changes (the dataset):
 
-> Solanki, K. (2026). *OFAC SDN List Change History, 2002–2026* (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25139989
+> Solanki, K. (2026). *OFAC SDN List Change History, 2002–2026* (Version 1.1.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25777154
 
-Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. The paper and software DOIs always point to the latest version. The dataset citation gives the DOI of version 1.0.0; the dataset badge at the top uses its "all versions" DOI, https://doi.org/10.5281/zenodo.25139988. Each version of all three also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
+Version 3 of the paper (December 2026) adds release 2.3: the three name rules, the second held-out test, a comparison on three test sets published by other researchers, and a table of false alerts on common names by naming convention. The paper and software DOIs always point to the latest version. The dataset citation gives the DOI of version 1.1.0; the dataset badge at the top uses its "all versions" DOI, https://doi.org/10.5281/zenodo.25139988. Each version of all three also has its own DOI on Zenodo. GitHub's **Cite this repository** button gives the paper citation in other formats.
 
 ## Credits
 

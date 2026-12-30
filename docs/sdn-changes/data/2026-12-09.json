@@ -17,7 +17,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "GUAS870519MJCTGS09",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 58878,
@@ -31,7 +39,15 @@
         "RANCHO ELIZABETH ASADERO CAMPESTRE Y MARISCOS",
         "ASADERO RANCHO ELIZABETH"
       ],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "R.F.C.",
+          "value": "GUAS870519238",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 58994,
@@ -42,7 +58,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "BEPE910130HJCRLD04",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 58995,
@@ -53,7 +77,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "CABA620218HDFBRL07",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 58996,
@@ -64,7 +96,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "EEOD830316HNESTN02",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 58998,
@@ -81,7 +121,8 @@
           "label": "Website",
           "value": "https://www.custodiarevenue.com"
         }
-      ]
+      ],
+      "id_numbers": []
     },
     {
       "id": 59000,
@@ -92,7 +133,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "N-2025042278",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59001,
@@ -103,7 +152,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "N-2022077752",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59002,
@@ -114,7 +171,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "N-2025031896",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59003,
@@ -125,7 +190,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "N-2024037022",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59190,
@@ -136,7 +209,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MEPR680608HDFDLB05",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59191,
@@ -147,7 +228,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "CUCG860409HJCVVB08",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59192,
@@ -166,6 +255,20 @@
           "label": "Website",
           "value": "www.cctiosam.com"
         }
+      ],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "R.F.C.",
+          "value": "CCT111006JA6",
+          "country": "Mexico"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "64332",
+          "country": "Mexico"
+        }
       ]
     },
     {
@@ -177,7 +280,21 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "R.F.C.",
+          "value": "SID000209QK5",
+          "country": "Mexico"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "1517",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59194,
@@ -196,6 +313,20 @@
           "label": "Website",
           "value": "www.gorillacrown.com"
         }
+      ],
+      "id_numbers": [
+        {
+          "type": "TaxId",
+          "label": "R.F.C.",
+          "value": "GEG230329F9A",
+          "country": "Mexico"
+        },
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "N-2023035581",
+          "country": "Mexico"
+        }
       ]
     },
     {
@@ -207,7 +338,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "RegistrationNumber",
+          "label": "Folio Mercantil No.",
+          "value": "63876",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59196,
@@ -218,7 +357,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MOFR771208HTSRLL07",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59197,
@@ -229,7 +376,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MABA780612HNTCLN02",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59198,
@@ -240,7 +395,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "OARF950310HNTLZR03",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59199,
@@ -251,7 +414,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "ROGM700619HJCJRN03",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59200,
@@ -262,7 +433,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MUPR950303HMNRNN01",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59201,
@@ -273,7 +452,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "AESE900210HGRRND11",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59202,
@@ -284,7 +471,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MUPR930722HMNRNN02",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59204,
@@ -295,7 +490,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MACH960208HNTCHC08",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59205,
@@ -306,7 +509,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "COCV610106HMNNHR00",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59206,
@@ -317,7 +528,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "GARC791209HNTRJN02",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59207,
@@ -328,7 +547,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "DOAM880731HJCMGC08",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59208,
@@ -339,7 +566,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MEEC841023HJCZSR08",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59209,
@@ -350,7 +585,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "PAMS890912HNTRRL07",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59210,
@@ -361,7 +604,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "IIMJ760308HNTSRR04",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59211,
@@ -372,7 +623,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "LAGM741111HJCRRR07",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59212,
@@ -383,7 +642,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "MACE850812HNTRRD01",
+          "country": "Mexico"
+        }
+      ]
     },
     {
       "id": 59213,
@@ -394,7 +661,15 @@
         "ILLICIT-DRUGS-EO14059"
       ],
       "aliases": [],
-      "identifiers": []
+      "identifiers": [],
+      "id_numbers": [
+        {
+          "type": "NationalId",
+          "label": "C.U.R.P.",
+          "value": "RINN720817HNTVVC01",
+          "country": "Mexico"
+        }
+      ]
     }
   ],
   "removed": [],
