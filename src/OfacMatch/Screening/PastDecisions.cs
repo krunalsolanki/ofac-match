@@ -290,6 +290,7 @@ public sealed class PastDecisions
                 Website = query.GetString("website"),
                 CryptoAddress = query.GetString("cryptoAddress"),
                 IdNumber = query.GetString("idNumber"),
+                OtherIdNumbers = (query["otherIdNumbers"] as JsonArray)?.Items.OfType<JsonValue>().Select(v => v.Text).ToList() ?? new List<string>(),
             };
             if ((record.Root["options"] as JsonObject)?.GetString(nameof(ScreeningOptions.MinScore)) is { } minScore)
             {

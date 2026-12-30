@@ -32,6 +32,7 @@ public sealed class ScreeningRequest
     private string? _website;
     private string? _cryptoAddress;
     private string? _idNumber;
+    private IReadOnlyList<string> _otherIdNumbers = Array.Empty<string>();
 
     /// <summary>Creates a request for a name.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
@@ -252,6 +253,54 @@ public sealed class ScreeningRequest
     {
         get => _idNumber;
         set => _idNumber = Validate(value, v => IdentifierNormalizer.IdNumber(v) is not null, "an ID number with at least 5 letters and digits");
+    }
+
+    /// <summary>The most numbers <see cref="OtherIdNumbers"/> takes.</summary>
+    public const int MaxOtherIdNumbers = 20;
+
+    /// <summary>
+    /// More ID numbers of the same party, besides <see cref="IdNumber"/>, for example a tax ID and a company registration
+    /// number next to a passport. Each is compared like <see cref="IdNumber"/>, and an entry that lists any of them is
+    /// returned even when the name doesn't match. At most <see cref="MaxOtherIdNumbers"/>. The list is copied when set;
+    /// blank values and repeated numbers are left out, and so is a number that is the same as <see cref="IdNumber"/>
+    /// when the request is screened. Never null; empty when there is none.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// A value has fewer than 5 letters and digits, or no digit (except a SWIFT/BIC code), or there are too many.
+    /// </exception>
+    public IReadOnlyList<string> OtherIdNumbers
+    {
+        get => _otherIdNumbers;
+        set
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var numbers = new List<string>();
+            foreach (var item in value ?? Array.Empty<string>())
+            {
+                if (Validate(item, v => IdentifierNormalizer.IdNumber(v) is not null, "an ID number with at least 5 letters and digits") is { } number
+                    && seen.Add(IdentifierNormalizer.IdNumber(number)!))
+                {
+                    numbers.Add(number);
+                }
+            }
+
+            if (numbers.Count > MaxOtherIdNumbers)
+            {
+                throw new ArgumentException($"Give at most {MaxOtherIdNumbers} other ID numbers; got {numbers.Count}.", nameof(value));
+            }
+
+            _otherIdNumbers = numbers.AsReadOnly();
+        }
+    }
+
+    /// <summary>The other ID numbers that are searched: without one that is the same number as <see cref="IdNumber"/>.</summary>
+    internal IReadOnlyList<string> SearchedOtherIdNumbers
+    {
+        get
+        {
+            var main = _idNumber is null ? null : IdentifierNormalizer.IdNumber(_idNumber);
+            return main is null ? _otherIdNumbers : _otherIdNumbers.Where(n => IdentifierNormalizer.IdNumber(n) != main).ToList();
+        }
     }
 
     private static string? Validate(string? value, Func<string, bool> isValid, string what)
@@ -1024,6 +1073,11 @@ public sealed class SanctionsScreener
         if (request.IdNumber is string idNumber)
         {
             yield return (IdentifierType.IdNumber, idNumber);
+        }
+
+        foreach (var other in request.SearchedOtherIdNumbers)
+        {
+            yield return (IdentifierType.IdNumber, other);
         }
     }
 

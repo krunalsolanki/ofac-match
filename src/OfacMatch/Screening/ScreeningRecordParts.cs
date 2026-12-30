@@ -11,7 +11,8 @@ public sealed class ScreeningRecordOptions
 
     /// <summary>
     /// Where each searched field came from, keyed by field: "name", "yearOfBirth", "dateOfBirth", "country",
-    /// "nationality", "email", "phone", "website", "cryptoAddress" or "idNumber". A full date of birth with no
+    /// "nationality", "email", "phone", "website", "cryptoAddress", "idNumber" or "otherIdNumbers" (one source for all of
+    /// them). A full date of birth with no
     /// "dateOfBirth" source uses the "yearOfBirth" one. For example "name" → "account opening form", "yearOfBirth" →
     /// "passport". Empty values are left out.
     /// </summary>
@@ -521,7 +522,9 @@ public sealed class ComparedField
 
     /// <summary>
     /// "name", "yearOfBirth" (a year of birth was searched), "dateOfBirth" (a full date of birth was searched), "country" (address country, compared with ADD.CSV), "nationality" (compared with the
-    /// nationalities and citizenships in the remarks), "email", "phone", "website", "cryptoAddress" or "idNumber".
+    /// nationalities and citizenships in the remarks), "email", "phone", "website", "cryptoAddress" or "idNumber". Each of
+    /// the other ID numbers has its own line, "otherIdNumbers[0]", "otherIdNumbers[1]" and so on, in the order of the
+    /// record's query.
     /// </summary>
     public string Field { get; }
 
@@ -592,7 +595,7 @@ public sealed class ComparedField
             fields.Add(new ComparedField("nationality", result, Source("nationality"), remarks + " (nationality and citizenship)", entry.Nationalities.ToList()));
         }
 
-        void Identifier(string field, string? value, Func<IdentifierType, bool> isType, IEnumerable<SanctionsIdentifier> listed, Func<IdentifierType, bool>? listedType = null)
+        void Identifier(string field, string? value, Func<IdentifierType, bool> isType, IEnumerable<SanctionsIdentifier> listed, Func<IdentifierType, bool>? listedType = null, string? source = null)
         {
             var isListed = listedType ?? isType;
             if (string.IsNullOrWhiteSpace(value))
@@ -600,12 +603,12 @@ public sealed class ComparedField
                 return;
             }
 
-            var levels = match.IdentifierMatches.Where(i => isType(i.QueryType)).Select(i => i.Level).ToList();
+            var levels = match.IdentifierMatches.Where(i => isType(i.QueryType) && i.Query == value).Select(i => i.Level).ToList();
             var result = levels.Contains(IdentifierMatchLevel.Exact) ? "matched"
                 : levels.Count > 0 ? "matched (" + Level(levels.Min()) + ")"
                 : listed.Any(i => isListed(i.Type)) ? "differs"
                 : "not listed";
-            fields.Add(new ComparedField(field, result, Source(field), remarks));
+            fields.Add(new ComparedField(field, result, Source(source ?? field), remarks));
         }
 
         // An email's domain is also compared with the listed websites, so both count as listed for an email.
@@ -613,7 +616,13 @@ public sealed class ComparedField
         Identifier("phone", request.Phone, t => t == IdentifierType.Phone, entry.Identifiers);
         Identifier("website", request.Website, t => t == IdentifierType.Website, entry.Identifiers);
         Identifier("cryptoAddress", request.CryptoAddress, t => t == IdentifierType.CryptoAddress, entry.Identifiers);
-        Identifier("idNumber", request.IdNumber, t => t >= IdentifierType.IdNumber, entry.IdNumbers);
+        Identifier("idNumber", request.IdNumber, IdentifierNames.IsIdNumber, entry.IdNumbers);
+        var others = request.SearchedOtherIdNumbers;
+        for (var i = 0; i < others.Count; i++)
+        {
+            Identifier("otherIdNumbers[" + i.ToString(CultureInfo.InvariantCulture) + "]", others[i], IdentifierNames.IsIdNumber, entry.IdNumbers, source: "otherIdNumbers");
+        }
+
         return fields;
     }
 
@@ -701,8 +710,14 @@ public sealed class ScreeningRecordRescreen
     }
 
     // A field added in a later version is null when not used, and absent from an earlier record: both count as not given.
-    private static string WithoutNulls(JsonObject query) =>
-        query.Without(query.Properties.Where(p => p.Value is JsonValue { Kind: JsonValueKind.Null }).Select(p => p.Key).ToArray()).ToCanonicalJson();
+    // The order of the other ID numbers says nothing, so they are compared as a set.
+    private static string WithoutNulls(JsonObject query)
+    {
+        var given = query.Without(query.Properties.Where(p => p.Value is JsonValue { Kind: JsonValueKind.Null }).Select(p => p.Key).ToArray());
+        return (given["otherIdNumbers"] is JsonArray others
+            ? given.Without("otherIdNumbers").Add("otherIdNumbers", new JsonArray(others.Items.OrderBy(i => i.ToCanonicalJson(), StringComparer.Ordinal)))
+            : given).ToCanonicalJson();
+    }
 
     /// <summary>The <see cref="ScreeningRecord.ScreeningHash"/> of the earlier record.</summary>
     public string PreviousScreeningHash { get; }

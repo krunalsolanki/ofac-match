@@ -55,14 +55,15 @@ public sealed class ListValidationCase
     private static readonly string[] Columns =
     {
         "caseid", "kind", "name", "type", "yearofbirth", "dateofbirth", "country", "nationality", "email", "phone",
-        "website", "cryptoaddress", "idnumber", "entryids",
+        "website", "cryptoaddress", "idnumber", "otheridnumbers", "entryids",
     };
 
     /// <summary>
     /// Reads cases from a CSV file with a header row. Columns, in any order: <c>case_id</c> and <c>name</c> (required),
     /// <c>kind</c> (customer, known hit or known false positive; customer when empty), <c>entry_ids</c> (separated by
     /// spaces or semicolons), and <c>type</c>, <c>year_of_birth</c>, <c>date_of_birth</c> (yyyy-MM-dd), <c>country</c>,
-    /// <c>nationality</c>, <c>email</c>, <c>phone</c>, <c>website</c>, <c>crypto_address</c> and <c>id_number</c>.
+    /// <c>nationality</c>, <c>email</c>, <c>phone</c>, <c>website</c>, <c>crypto_address</c>, <c>id_number</c> and
+    /// <c>other_id_numbers</c> (separated by semicolons).
     /// </summary>
     /// <param name="reader">The CSV text.</param>
     /// <param name="problems">
@@ -179,6 +180,7 @@ public sealed class ListValidationCase
             Website = cell("website"),
             CryptoAddress = cell("cryptoaddress"),
             IdNumber = cell("idnumber"),
+            OtherIdNumbers = (cell("otheridnumbers") ?? string.Empty).Split(';').Select(n => n.Trim()).ToArray(),
         };
 
         if (cell("type") is { } type && !string.Equals(type, "all", StringComparison.OrdinalIgnoreCase))

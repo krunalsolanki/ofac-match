@@ -47,6 +47,7 @@ public sealed class ScreeningTools
         [Description("A crypto address the party uses, e.g. a Bitcoin or Ethereum address.")] string? cryptoAddress = null,
         [Description("An ID number of the party, of any kind: passport, national ID, tax ID, company registration, vessel IMO or MMSI, SWIFT/BIC or LEI. Spaces, dots and dashes are ignored.")] string? idNumber = null,
         [Description("The party's nationality or citizenship as a country name, e.g. \"Mexico\" (not \"Mexican\"), if known. Compared with the nationalities OFAC lists, apart from the address country; matches whose listed nationalities are all different are flagged.")] string? nationality = null,
+        [Description("More ID numbers of the same party, when it has several, e.g. a tax ID and a company registration number next to a passport. At most 20.")] string[]? otherIdNumbers = null,
         CancellationToken cancellationToken = default)
     {
         // Check the input before loading the list, so a bad call fails fast and never triggers a download.
@@ -56,6 +57,7 @@ public sealed class ScreeningTools
         Validated(() => request.Website = website, nameof(website));
         Validated(() => request.CryptoAddress = cryptoAddress, nameof(cryptoAddress));
         Validated(() => request.IdNumber = idNumber, nameof(idNumber));
+        Validated(() => request.OtherIdNumbers = otherIdNumbers ?? [], nameof(otherIdNumbers));
         Validated(() => request.Nationality = string.IsNullOrWhiteSpace(nationality) ? null : nationality!.Trim(), nameof(nationality));
         var loaded = await _provider.GetAsync(cancellationToken);
         var matches = loaded.Screener.Screen(request).Select(ToDto).ToList();

@@ -264,7 +264,7 @@ public static class NoMatchMessage
         Add(request.Phone, "phone");
         Add(request.Website, "website");
         Add(request.CryptoAddress, "crypto address");
-        Add(request.IdNumber, "ID number");
+        Add(request.IdNumber ?? request.OtherIdNumbers.FirstOrDefault(), "ID number");
         return missing.Count == 0
             ? null
             : $"Not entered: {string.Join(", ", missing)}. A listed party that uses another name can be found only by a detail like these.";
@@ -277,7 +277,7 @@ public static class NoMatchMessage
     /// <summary>Whether any detail besides the name was checked against the ones OFAC lists.</summary>
     public static bool UsedIdentifiers(ScreeningRequest request) =>
         request.Email is not null || request.Phone is not null || request.Website is not null
-        || request.CryptoAddress is not null || request.IdNumber is not null;
+        || request.CryptoAddress is not null || request.IdNumber is not null || request.OtherIdNumbers.Count > 0;
 }
 
 internal static class Text

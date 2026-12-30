@@ -34,6 +34,9 @@ public sealed class BatchInputRow
     public string? CryptoAddress { get; init; }
 
     public string? IdNumber { get; init; }
+
+    /// <summary>The numbers in the file's other ID number columns, with the heading of each.</summary>
+    public IReadOnlyList<(string Heading, string Value)> OtherIdNumbers { get; init; } = [];
 }
 
 /// <summary>What was read from an uploaded file and which columns were used.</summary>
@@ -143,7 +146,8 @@ public static class BatchFile
 
         var header = rows[0].Select(c => c.Trim()).ToList();
         int nameCol = -1, firstCol = -1, middleCol = -1, lastCol = -1, yearCol = -1, countryCol = -1, nationalityCol = -1, typeCol = -1;
-        int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1, idCol = -1, companyIdCol = -1;
+        int emailCol = -1, phoneCol = -1, websiteCol = -1, cryptoCol = -1;
+        List<int> idCols = [], companyIdCols = [];
         for (var i = 0; i < header.Count; i++)
         {
             var h = Normalize(header[i]);
@@ -168,16 +172,16 @@ public static class BatchFile
                 or "taxid" or "taxidnumber" or "tin" or "ein" or "vat" or "vatnumber" or "registrationnumber" or "companynumber"
                 or "imo" or "imonumber" or "mmsi" or "swift" or "bic" or "swiftbic" or "swiftcode" or "lei" or "documentnumber")
             {
-                idCol = First(idCol, i);
+                idCols.Add(i);
                 continue;
             }
 
-            // Company number headings read since 2.8. They are used only when the file has none of the headings above,
-            // so they never replace a column that was screened before.
+            // Company number headings read since 2.8. They come after the headings above, so the first number of a row is
+            // the one that was screened before.
             if (h.Contains("socialcreditcode") || h.Contains("统一社会信用代码") || h is "uscc" or "usccnumber" or "usccno" or "uscccode" or "usccc"
                 or "companyregistrationnumber" or "companyregistrationno" or "registrationno")
             {
-                companyIdCol = First(companyIdCol, i);
+                companyIdCols.Add(i);
                 continue;
             }
 
@@ -187,7 +191,8 @@ public static class BatchFile
             if (nameCol < 0 && h.EndsWith("name", StringComparison.Ordinal)) { nameCol = i; }
         }
 
-        idCol = First(idCol, companyIdCol);
+        // Every ID number column is screened: the first as the ID number, the rest as other ID numbers of the same party.
+        idCols.AddRange(companyIdCols);
 
         var splitName = nameCol < 0 && firstCol >= 0 && lastCol >= 0;
         input.HasHeader = nameCol >= 0 || splitName;
@@ -206,10 +211,15 @@ public static class BatchFile
             input.ColumnsUsed.Add(countryCol >= 0 ? $"Address country: “{header[countryCol]}”" : "Address country: not found");
             input.ColumnsUsed.Add(nationalityCol >= 0 ? $"Nationality: “{header[nationalityCol]}”" : "Nationality: not found");
             input.ColumnsUsed.Add(typeCol >= 0 ? $"Type: “{header[typeCol]}”" : "Type: not found");
-            var identifiers = new[] { ("Email", emailCol), ("Phone", phoneCol), ("Website", websiteCol), ("Crypto address", cryptoCol), ("ID number", idCol) }
+            var identifiers = new[] { ("Email", emailCol), ("Phone", phoneCol), ("Website", websiteCol), ("Crypto address", cryptoCol) }
                 .Where(c => c.Item2 >= 0)
                 .Select(c => $"{c.Item1}: “{header[c.Item2]}”")
                 .ToList();
+            if (idCols.Count > 0)
+            {
+                identifiers.Add($"{(idCols.Count == 1 ? "ID number" : "ID numbers")}: {string.Join(" + ", idCols.Select(c => $"“{header[c]}”"))}");
+            }
+
             input.ColumnsUsed.Add(identifiers.Count > 0 ? string.Join(", ", identifiers) : "Email, phone, website, crypto address, ID number: not found");
         }
 
@@ -227,6 +237,7 @@ public static class BatchFile
                 ? string.Join(" ", new[] { Cell(row, firstCol), Cell(row, middleCol), Cell(row, lastCol) }.Where(s => s.Length > 0))
                 : Cell(row, nameCol);
 
+            var idNumbers = idCols.Select(c => (Heading: header[c], Value: Cell(row, c))).Where(n => n.Value.Length > 0).ToList();
             input.Rows.Add(new BatchInputRow
             {
                 RowNumber = r + 1,
@@ -239,7 +250,8 @@ public static class BatchFile
                 Phone = NullIfEmpty(Cell(row, phoneCol)),
                 Website = NullIfEmpty(Cell(row, websiteCol)),
                 CryptoAddress = NullIfEmpty(Cell(row, cryptoCol)),
-                IdNumber = NullIfEmpty(Cell(row, idCol)),
+                IdNumber = idNumbers.Count > 0 ? idNumbers[0].Value : null,
+                OtherIdNumbers = idNumbers.Skip(1).ToList(),
             });
         }
 
@@ -335,6 +347,10 @@ public static class BatchFile
         Identifier("Website", row.Website, v => request.Website = v, notes);
         Identifier("Crypto address", row.CryptoAddress, v => request.CryptoAddress = v, notes);
         Identifier("ID number", row.IdNumber, v => request.IdNumber = v, notes);
+        foreach (var (heading, number) in row.OtherIdNumbers)
+        {
+            Identifier(heading, number, v => request.OtherIdNumbers = [.. request.OtherIdNumbers, v], notes);
+        }
 
         var matches = screener.Screen(request);
 
@@ -438,6 +454,7 @@ public static class BatchFile
                 Website = request.Website,
                 CryptoAddress = request.CryptoAddress,
                 IdNumber = request.IdNumber,
+                OtherIdNumbers = request.OtherIdNumbers.Select(n => ("ID number", n)).ToList(),
             },
             Matches = chosen.Select(m => m.Match).ToList(),
             MatchNumbers = chosen.Select(m => m.Number).ToList(),
@@ -455,7 +472,7 @@ public static class BatchFile
         var sb = new StringBuilder();
         Line(sb,
             "row", "input_name", "input_year_of_birth", "input_country", "input_nationality", "input_type",
-            "input_email", "input_phone", "input_website", "input_crypto_address", "input_id_number", "result",
+            "input_email", "input_phone", "input_website", "input_crypto_address", "input_id_number", "input_other_id_numbers", "result",
             "match_number", "score", "listed_name", "matched_name", "matched_name_kind", "entry_id", "entry_type", "lists", "programs",
             "date_of_birth_conflict", "country_conflict", "nationality_conflict", "matched_by", "identifier_match", "explanation", "note",
             "reviewer_decision", "reviewer_name", "reviewer_notes",
@@ -488,6 +505,7 @@ public static class BatchFile
                 r.Input.Website ?? "",
                 r.Input.CryptoAddress ?? "",
                 r.Input.IdNumber ?? "",
+                string.Join("; ", r.Input.OtherIdNumbers.Select(n => n.Value)),
                 Describe(r.Status),
             };
 

@@ -19,8 +19,8 @@ namespace OfacMatch.Screening;
 /// the version of OfacMatch, so an unrelated change to the list, a new threshold or a new release does not bring a
 /// cleared match back. The exception is a release that reads more of what OFAC lists, such as more kinds of ID number
 /// (2.8.0): the entries concerned get a new fingerprint once. From the search it uses the name, type, year of birth, country, email, phone, website, crypto
-/// address and ID number, and the nationality and full date of birth when they are given (a search without them has
-/// the same fingerprint as before).
+/// address and ID number, and the nationality, full date of birth and other ID numbers when they are given (a search
+/// without them has the same fingerprint as before).
 /// </para>
 /// <para>
 /// Text is used as given, except that spaces at the ends are removed, runs of spaces count as one, and ASCII letters are
@@ -80,6 +80,13 @@ public static class MatchFingerprint
             Add(b, "dateOfBirth");
             Add(b, dateOfBirth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             AddSet(b, "listedDatesOfBirth", entry.ListedDatesOfBirth.Select(d => d.ToString()));
+        }
+
+        // Added after recipe v1 was released: only when other ID numbers are searched, so every earlier fingerprint stays
+        // the same. As a set, because their order does not change what is found.
+        if (request.SearchedOtherIdNumbers is { Count: > 0 } others)
+        {
+            AddSet(b, "otherIdNumbers", others.Select(Text));
         }
 
         using var sha = System.Security.Cryptography.SHA256.Create();

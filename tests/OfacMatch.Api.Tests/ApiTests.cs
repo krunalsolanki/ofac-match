@@ -152,6 +152,7 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("{\"name\":\"John Doe\",\"website\":\"localhost\"}", "website")]
     [InlineData("{\"name\":\"John Doe\",\"cryptoAddress\":\"short\"}", "cryptoAddress")]
     [InlineData("{\"name\":\"John Doe\",\"idNumber\":\"1234\"}", "idNumber")]
+    [InlineData("{\"name\":\"John Doe\",\"otherIdNumbers\":[\"AB12345\",\"1234\"]}", "otherIdNumbers")]
     public async Task Screen_RejectsBadInput(string json, string field)
     {
         var response = await _client.PostAsync("/v1/screen", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
@@ -939,6 +940,24 @@ public sealed class RecordApiTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         var answered = await Post("/v1/records/review", new { record = bare.GetProperty("record"), reviewer = "J. Smith", role = "OFAC Officer", decision = "cleared", reason = "Born 1985, listed 1970." });
         Assert.Equal(0, answered.GetProperty("warnings").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Other_id_numbers_are_screened_by_every_endpoint()
+    {
+        var others = new[] { "ZZ99999", "IMO 9000001", null };
+        var single = await Post("/v1/screen", new { name = "Blue River Holdings", otherIdNumbers = others, record = true, hashQuery = true, recordOptions = new { dataSources = new { otherIdNumbers = "vessel papers" } } });
+        Assert.Equal(1, single.GetProperty("matches").GetArrayLength());
+        var record = single.GetProperty("record");
+        Assert.Equal(2, record.GetProperty("query").GetProperty("otherIdNumbers").GetArrayLength());
+        Assert.DoesNotContain("ZZ99999", record.GetRawText());
+        Assert.Contains("vessel papers", record.GetRawText());
+
+        var batch = await Post("/v1/screen/batch", new { items = new[] { new { name = "Blue River Holdings", otherIdNumbers = others } } });
+        Assert.Contains("9000001", batch.GetRawText());
+
+        var again = await Post("/v1/records/rescreen", new { record, name = "Blue River Holdings", otherIdNumbers = others, hashQuery = true });
+        Assert.True(again.GetProperty("record").GetProperty("rescreen").GetProperty("sameQuery").GetBoolean());
     }
 
     [Fact]

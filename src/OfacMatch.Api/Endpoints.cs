@@ -33,7 +33,8 @@ public static class Endpoints
         v1.MapPost("/screen", Screen)
             .WithSummary("Screen one name against the OFAC sanctions lists.")
             .WithDescription("Returns potential matches, best first, each with a score (0-100), the matched name or alias, conflict flags and an explanation. " +
-                "Optional email, phone, website, cryptoAddress and idNumber (passport, national ID, tax ID, registration, IMO, MMSI or SWIFT/BIC number) are matched against the ones OFAC lists; an entry they match is returned first, even when its name doesn't match.");
+                "Optional email, phone, website, cryptoAddress and idNumber (passport, national ID, tax ID, registration, IMO, MMSI or SWIFT/BIC number) are matched against the ones OFAC lists; an entry they match is returned first, even when its name doesn't match. " +
+                "otherIdNumbers takes up to 20 more ID numbers of the same party.");
 
         v1.MapPost("/screen/batch", ScreenBatch)
             .WithSummary($"Screen up to {MaxBatch} names in one request.")
@@ -510,7 +511,7 @@ public static class Endpoints
 
     /// <summary>The searched fields a data source can be given for, as the record names them.</summary>
     public static readonly IReadOnlyList<string> DataSourceFields =
-        ["name", "yearOfBirth", "dateOfBirth", "country", "nationality", "email", "phone", "website", "cryptoAddress", "idNumber"];
+        ["name", "yearOfBirth", "dateOfBirth", "country", "nationality", "email", "phone", "website", "cryptoAddress", "idNumber", "otherIdNumbers"];
 
     private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new(@"^[0-9a-fA-F]{64}\z");
 
@@ -839,6 +840,7 @@ public static class Endpoints
             Validated(() => built.Website = body.Website, "website", errors);
             Validated(() => built.CryptoAddress = body.CryptoAddress, "cryptoAddress", errors);
             Validated(() => built.IdNumber = body.IdNumber, "idNumber", errors);
+            Validated(() => built.OtherIdNumbers = body.OtherIdNumbers?.Select(n => n ?? string.Empty).ToList() ?? [], "otherIdNumbers", errors);
             if (minScore is double score && score is >= 0 and <= 100)
             {
                 built.MinScore = score;
@@ -986,7 +988,10 @@ public static class Endpoints
             entry.ListedDatesOfBirth.Select(d => d.ToString()).ToList());
 }
 
-/// <summary>One name to screen, optionally with an email, phone number, website, crypto address and ID number.</summary>
+/// <summary>
+/// One name to screen, optionally with an email, phone number, website, crypto address and ID number. OtherIdNumbers
+/// are up to 20 more ID numbers of the same party.
+/// </summary>
 public sealed record ScreenRequest(
     string? Name,
     string? Type = null,
@@ -1003,7 +1008,8 @@ public sealed record ScreenRequest(
     bool? HashQuery = null,
     RecordSettings? RecordOptions = null,
     string? Nationality = null,
-    string? DateOfBirth = null);
+    string? DateOfBirth = null,
+    IReadOnlyList<string?>? OtherIdNumbers = null);
 
 /// <summary>
 /// What to add to a screening record, all optional: where each searched field came from (dataSources, for example
@@ -1049,10 +1055,11 @@ public sealed record BatchItem(
     string? CryptoAddress = null,
     string? IdNumber = null,
     string? Nationality = null,
-    string? DateOfBirth = null)
+    string? DateOfBirth = null,
+    IReadOnlyList<string?>? OtherIdNumbers = null)
 {
     internal ScreenRequest ToScreen() =>
-        new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth);
+        new(Name, Type, YearOfBirth, Country, Email: Email, Phone: Phone, Website: Website, CryptoAddress: CryptoAddress, IdNumber: IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth, OtherIdNumbers: OtherIdNumbers);
 }
 
 /// <summary>
@@ -1118,10 +1125,11 @@ public sealed record RescreenRequest(
     bool? HashQuery = null,
     RecordSettings? RecordOptions = null,
     string? Nationality = null,
-    string? DateOfBirth = null)
+    string? DateOfBirth = null,
+    IReadOnlyList<string?>? OtherIdNumbers = null)
 {
     internal ScreenRequest ToScreen() =>
-        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth);
+        new(Name, Type, YearOfBirth, Country, MinScore, MaxResults, Email, Phone, Website, CryptoAddress, IdNumber, Nationality: Nationality, DateOfBirth: DateOfBirth, OtherIdNumbers: OtherIdNumbers);
 }
 
 /// <summary>Stored screening records to export.</summary>

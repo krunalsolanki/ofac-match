@@ -351,21 +351,27 @@ public sealed class ScreeningRecord
         }
     }
 
-    internal static JsonObject QueryNode(ScreeningRecordQuery query) => new JsonObject()
-        .Add("hashMethod", query.HashMethod)
-        .Add("name", query.Name)
-        .Add("type", query.Type)
-        .Add("yearOfBirth", query.YearOfBirth)
-        .Add("yearOfBirthHash", query.YearOfBirthHash)
-        .Add("dateOfBirth", query.DateOfBirth)
-        .Add("dateOfBirthHash", query.DateOfBirthHash)
-        .Add("country", query.Country)
-        .Add("nationality", query.Nationality)
-        .Add("email", query.Email)
-        .Add("phone", query.Phone)
-        .Add("website", query.Website)
-        .Add("cryptoAddress", query.CryptoAddress)
-        .Add("idNumber", query.IdNumber);
+    internal static JsonObject QueryNode(ScreeningRecordQuery query)
+    {
+        var node = new JsonObject()
+            .Add("hashMethod", query.HashMethod)
+            .Add("name", query.Name)
+            .Add("type", query.Type)
+            .Add("yearOfBirth", query.YearOfBirth)
+            .Add("yearOfBirthHash", query.YearOfBirthHash)
+            .Add("dateOfBirth", query.DateOfBirth)
+            .Add("dateOfBirthHash", query.DateOfBirthHash)
+            .Add("country", query.Country)
+            .Add("nationality", query.Nationality)
+            .Add("email", query.Email)
+            .Add("phone", query.Phone)
+            .Add("website", query.Website)
+            .Add("cryptoAddress", query.CryptoAddress)
+            .Add("idNumber", query.IdNumber);
+
+        // Written only when given, so a record without them reads as in earlier versions.
+        return query.OtherIdNumbers.Count == 0 ? node : node.Add("otherIdNumbers", JsonArray.Strings(query.OtherIdNumbers));
+    }
 
     // Every public setting, read by reflection so a new setting is recorded without changing this code.
     internal static IReadOnlyDictionary<string, string> DescribeOptions(ScreeningOptions options, ScreeningRequest request)
@@ -404,6 +410,7 @@ public sealed class ScreeningRecord
         parts.Add("Website=" + request.Website);
         parts.Add("CryptoAddress=" + request.CryptoAddress);
         parts.Add("IdNumber=" + request.IdNumber);
+        parts.AddRange(request.SearchedOtherIdNumbers.Select(n => "OtherIdNumber=" + n));
         return string.Join("\n", parts);
     }
 
@@ -440,6 +447,7 @@ public sealed class ScreeningRecordQuery
             Website = request.Website;
             CryptoAddress = request.CryptoAddress;
             IdNumber = request.IdNumber;
+            OtherIdNumbers = request.SearchedOtherIdNumbers;
             return;
         }
 
@@ -455,6 +463,9 @@ public sealed class ScreeningRecordQuery
         Website = H("website", QueryHashing.NormalizeWebsite(request.Website));
         CryptoAddress = H("cryptoAddress", QueryHashing.NormalizeCrypto(request.CryptoAddress));
         IdNumber = H("idNumber", QueryHashing.NormalizeIdNumber(request.IdNumber));
+
+        // Under the same field name, so one number has one hash wherever it was given.
+        OtherIdNumbers = request.SearchedOtherIdNumbers.Select(n => H("idNumber", QueryHashing.NormalizeIdNumber(n))!).ToList();
     }
 
     /// <summary>
@@ -514,6 +525,12 @@ public sealed class ScreeningRecordQuery
 
     /// <summary>The ID number given, if any.</summary>
     public string? IdNumber { get; }
+
+    /// <summary>
+    /// The other ID numbers given (<see cref="ScreeningRequest.OtherIdNumbers"/>), without one that is the same as
+    /// <see cref="IdNumber"/>. When the query is hashed, each is hashed in the same way as <see cref="IdNumber"/>. Empty when none was given.
+    /// </summary>
+    public IReadOnlyList<string> OtherIdNumbers { get; }
 }
 
 /// <summary>One potential match in a <see cref="ScreeningRecord"/>.</summary>

@@ -196,11 +196,33 @@ public class WebFilterTests
     [Theory]
     [InlineData("USCC,Passport")]
     [InlineData("Passport,USCC")]
-    public void A_social_credit_code_column_does_not_replace_another_id_column(string headings)
+    public void Every_id_number_column_is_used_and_the_first_stays_the_first(string headings)
     {
         var input = BatchFile.Read($"Name,{headings}\r\nEmily Carter,A1,B2\r\n");
-        Assert.Contains(input.ColumnsUsed, c => c.Contains("ID number: “Passport”"));
-        Assert.Equal(headings.StartsWith("Passport") ? "A1" : "B2", Assert.Single(input.Rows).IdNumber);
+        Assert.Contains(input.ColumnsUsed, c => c.Contains("ID numbers: “Passport” + “USCC”"));
+        var row = Assert.Single(input.Rows);
+        Assert.Equal(headings.StartsWith("Passport") ? "A1" : "B2", row.IdNumber);
+        Assert.Equal(("USCC", headings.StartsWith("Passport") ? "B2" : "A1"), Assert.Single(row.OtherIdNumbers));
+    }
+
+    [Fact]
+    public void Several_id_numbers_are_screened_noted_and_written_to_the_file()
+    {
+        const string listed = "5,\"NORTH PIER ELECTRONICS CO., LTD.\",-0- ,\"IRAN\",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,\"Tax ID No. 77001234 (China).\"\r\n";
+        var list = SanctionsList.Load(new StringReader(listed));
+        var screener = new SanctionsScreener(list);
+        var input = BatchFile.Read("Name,Passport,Tax ID,IMO,USCC\r\nBlue River Holdings,ZZ99999,7700-1234,n/a,\r\nEmily Carter,,77001234,,\r\n");
+        var results = input.Rows.Select(r => BatchFile.Screen(screener, r, 85, null)).ToList();
+
+        Assert.All(results, r => Assert.Equal(5, Assert.Single(r.Matches).Entry.Id));
+        Assert.Equal("IMO “n/a” not understood; screened without it.", results[0].Note);
+        Assert.Null(results[1].Note);
+        Assert.Equal("77001234", results[1].Input.IdNumber);
+
+        var matches = screener.Screen(new ScreeningRequest("Blue River Holdings") { IdNumber = "ZZ99999", OtherIdNumbers = ["7700-1234", "ZZ99998"] });
+        Assert.True(NoMatchMessage.UsedIdentifiers(new ScreeningRequest("x") { OtherIdNumbers = ["ZZ99998"] }));
+        Assert.DoesNotContain("ID number", NoMatchMessage.NotEntered(new ScreeningRequest("x") { OtherIdNumbers = ["ZZ99998"] }));
+        Assert.NotEmpty(matches);
     }
 }
 #endif
