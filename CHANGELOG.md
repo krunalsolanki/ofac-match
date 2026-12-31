@@ -14,6 +14,7 @@ Only the samples change. The packages stay at 2.9.0.
 ### Fixed
 
 - **Web page:** on a phone, the reviews of a checked record scroll inside their table and no longer make the whole page wider.
+- **Web page:** a link to the page shared on LinkedIn or another site can show a preview image. The page did not name one before, so LinkedIn showed a grey placeholder.
 
 ## [2.9.0] - 2026-12-30
 
