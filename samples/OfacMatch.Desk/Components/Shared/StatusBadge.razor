@@ -1,0 +1,14 @@
+<span class="badge @Css">@Text</span>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    private string Css => Text switch
+    {
+        "cleared" or "All cleared" or "No potential matches" or "valid" => "ok",
+        "awaiting review" or "escalated" or "Open" => "open",
+        "Not yet screened" => "none",
+        "PROBLEM" or "Unreadable record" or "blocked" or "rejected" or "confirmed match" or "reported to OFAC" => "bad",
+        _ => "none",
+    };
+}

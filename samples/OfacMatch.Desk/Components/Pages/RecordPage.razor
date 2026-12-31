@@ -1,0 +1,529 @@
+@page "/records/{CustomerId}/{Sequence:int}"
+@inject DeskStore Store
+@inject DeskService Desk
+@inject EvidenceService Evidence
+
+<PageTitle>Record @Sequence of @CustomerId · OfacMatch Screening Desk</PageTitle>
+
+@if (record is null)
+{
+    <h1>Record not found</h1>
+    <p><a href="customers/@CustomerId">Back to @CustomerId</a></p>
+    return;
+}
+
+<p class="crumbs"><a href="customers">Customers</a> › <a href="customers/@CustomerId">@CustomerId</a> › record @Sequence</p>
+<h1>Screening record @Sequence of @CustomerId</h1>
+
+<div class="cols">
+    <div class="panel">
+        <h2>The screening</h2>
+        <dl>
+            <dt>Screened</dt><dd>@Utc.Show(record.ScreenedAtUtc)</dd>
+            <dt>Why</dt><dd>@record.Trigger@(record.TriggerReference is null ? "" : $": {record.TriggerReference}")</dd>
+            <dt>Searched</dt><dd>@Query()</dd>
+            <dt>List copy</dt><dd>@Utc.Show(record.ListDate) <span class="mono small" title="@record.ListFingerprint">@Utc.Short(record.ListFingerprint)</span></dd>
+            <dt>Threshold</dt><dd>@Option("MinScore") @Approval()</dd>
+            <dt>Matches</dt><dd>@record.MatchCount kept@(Total() is int t && t != record.MatchCount ? $" of {t} found" : "")</dd>
+            <dt>Record before</dt><dd>@if (record.PreviousRecordHash is not null) { <a href="records/@CustomerId/@(Sequence - 1)">record @(Sequence - 1)</a> <span class="mono small">@Utc.Short(record.PreviousRecordHash)</span> } else { <span>none (first screening)</span> }</dd>
+        </dl>
+    </div>
+    <div class="panel">
+        <h2>Evidence check <StatusBadge Text="@check!.Result" /></h2>
+        <dl>
+            <dt>Screening hash</dt><dd class="mono small">@record.ScreeningHash</dd>
+            <dt>Record hash</dt><dd class="mono small">@check.RecordHash</dd>
+            <dt>Kept in the ledger</dt><dd class="mono small">@check.KeptHash</dd>
+            <dt>Version</dt><dd>@record.Version (@(record.Version - 1) earlier version@(record.Version == 2 ? "" : "s") kept)</dd>
+        </dl>
+        @foreach (var p in check.Problems)
+        {
+            <p class="error">@p</p>
+        }
+        @foreach (var w in check.Warnings)
+        {
+            <p class="warning">Warning: @w</p>
+        }
+        <a class="button" href="download/record/@CustomerId/@Sequence" download>Download the record (JSON)</a>
+    </div>
+</div>
+
+@if (!readable)
+{
+    <p class="error">This stored record cannot be read, so its matches and reviews are not shown and nothing can be added to it. Compare it with a backup or an evidence pack.</p>
+    return;
+}
+
+@if (earlierUnreadable)
+{
+    <p class="error">An earlier record of this customer cannot be read, so decisions carried over from it are not known. Matches show only the reviews of this record. See the <a href="customers/@CustomerId">customer page</a>.</p>
+}
+
+@if (rescreen is not null)
+{
+    <div class="panel">
+        <h2>Rescreen: what changed since record @(Sequence - 1)</h2>
+        <p>@rescreen</p>
+    </div>
+}
+
+<h2>Potential matches</h2>
+@if (status!.LeftOut > 0)
+{
+    <p class="error">@DeskService.LeftOutText(status.LeftOut)</p>
+}
+@if (matches.Count == 0 && status.LeftOut == 0)
+{
+    <p>No potential matches at or above the threshold.</p>
+}
+@foreach (var m in matches)
+{
+    var st = status!.Matches.FirstOrDefault(s => s.EntryId == m.EntryId);
+    <div class="panel match">
+        <div class="matchhead">
+            <label class="pick"><input type="checkbox" checked="@picked.Contains(m.EntryId)" @onchange="e => Toggle(m.EntryId, (bool)e.Value!)" /> select</label>
+            <b class="score">@m.Score.ToString("0.0", CultureInfo.InvariantCulture)</b>
+            <span><b>@m.ListedName</b> · entry @m.EntryId · @m.Type · @m.Programs</span>
+            @if (st is not null) { <StatusBadge Text="@st.Status" /> }
+            @if (m.Added) { <span class="badge open">new in this rescreen</span> }
+            @if (m.Changed) { <span class="badge open">entry changed</span> }
+        </div>
+        @if (m.MatchedName != m.ListedName) { <div class="muted">Matched through the @m.NameKind.ToLowerInvariant() name "@m.MatchedName".</div> }
+        @foreach (var id in m.Identifiers) { <div class="found">@id</div> }
+        <table class="fields">
+            <thead><tr><th>Field</th><th>Result</th><th>Listed values</th><th>Customer's source</th><th>List source</th></tr></thead>
+            <tbody>
+                @foreach (var f in m.Fields)
+                {
+                    <tr><td>@f.Field</td><td>@f.Result</td><td>@f.Listed</td><td>@f.Searched</td><td>@f.ListedSource</td></tr>
+                }
+            </tbody>
+        </table>
+        @if (m.ReviewDueBy is not null && st is not null && st.Status != StatusRule.Cleared)
+        {
+            <div class="muted">Review due by @m.ReviewDueBy (US Eastern) @if (string.CompareOrdinal(m.ReviewDueBy, EasternToday) < 0) { <span class="badge bad">overdue</span> }</div>
+        }
+        <details><summary>Explanation</summary><pre>@m.Explanation</pre></details>
+    </div>
+}
+
+@if (matches.Count > 0)
+{
+    <div class="panel">
+        <h2>Add a review</h2>
+        @if (settings!.Reviewers.Count == 0)
+        {
+            <p class="error">Add the reviewers on the <a href="settings">Settings</a> page first.</p>
+        }
+        else
+        {
+            <div class="grid2">
+                <label>Reviewer
+                    <select @bind="reviewer">
+                        <option value="">Choose…</option>
+                        @foreach (var r in settings.Reviewers) { <option value="@r.Name">@r.Name (@r.Role)</option> }
+                    </select>
+                </label>
+                <label>Decision
+                    <select @bind="decision">
+                        <option value="">Choose…</option>
+                        @foreach (var d in DeskService.Decisions) { <option value="@d">@d</option> }
+                    </select>
+                </label>
+                <label>Entries <span>@(picked.Count == 0 ? "none selected: tick the matches above" : string.Join(", ", picked.Order()))</span></label>
+                <label>Decision time (UTC, empty for now) <input type="datetime-local" @bind="reviewedAt" /></label>
+                <label class="wide">Reason, in your own words <textarea rows="3" @bind="reason" placeholder="Not the listed person: the customer was born in 1979 (passport), the listed date of birth is 1986."></textarea></label>
+                @if (decision == ScreeningDecisions.ReportedToOfac)
+                {
+                    <label>Report filed (UTC) <input type="datetime-local" @bind="reportedAt" /></label>
+                    <label>Report reference <input @bind="reportReference" /></label>
+                }
+            </div>
+            <h3>Documents the decision relied on (optional)</h3>
+            @foreach (var d in documents)
+            {
+                <div class="document" @key="d">
+                    <div class="grid2">
+                        <label>Kind <input @bind="d.Input.Kind" list="evidence-kinds" maxlength="@DeskService.MaxTextLength" /></label>
+                        <label>What it is <input @bind="d.Input.Description" placeholder="Passport copy" maxlength="@DeskService.MaxEvidenceTextLength" /></label>
+                        <label>Where you keep it <input @bind="d.Input.Reference" placeholder="DOC-1042-07" maxlength="@DeskService.MaxEvidenceTextLength" /></label>
+                        <label>How it was verified <input @bind="d.Input.VerificationMethod" placeholder="original seen" maxlength="@DeskService.MaxTextLength" /></label>
+                        <label>Obtained (UTC) <input type="datetime-local" @bind="d.Obtained" /></label>
+                        <label>Verified (UTC) <input type="datetime-local" @bind="d.Verified" /></label>
+                        <label class="wide">File, to work out its SHA-256 hash <InputFile OnChange="e => HashDocument(d, e)" disabled="@d.Reading" /></label>
+                    </div>
+                    @if (d.Message is not null) { <p class="hint">@d.Message</p> }
+                    @if (d.Input.Sha256 is not null) { <p class="small">@d.FileName, SHA-256: <span class="mono">@d.Input.Sha256</span></p> }
+                    <button @onclick="() => documents.Remove(d)">Remove this document</button>
+                </div>
+            }
+            <datalist id="evidence-kinds">
+                @foreach (var k in Kinds) { <option value="@k"></option> }
+            </datalist>
+            <button @onclick="() => documents.Add(new DocumentRow())" disabled="@(documents.Count >= DeskService.MaxEvidence)">Add a document</button>
+            <p class="hint">The desk keeps the description, the reference and the hash, not the file. Keep the file yourself, where the reference says.</p>
+            <p class="hint">A blocked or rejected decision sets the date the report to OFAC is due (10 US business days). The review is added to the record with its own hash; the record as it was before is kept.</p>
+            <button class="primary" @onclick="Save" disabled="@(picked.Count == 0 || documents.Any(d => d.Reading))">Add the review</button>
+            @if (error is not null) { <p class="error">@error</p> }
+            @if (saved is not null) { <p class="note">@saved</p> }
+        }
+    </div>
+}
+
+<h2>Reviews</h2>
+@if (reviews.Count == 0)
+{
+    <p>No reviews yet.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>#</th><th>Decision time</th><th>Reviewer</th><th>Decision</th><th>Entries</th><th>Reason</th><th>Recorded</th><th>Report due</th></tr></thead>
+        <tbody>
+            @foreach (var r in reviews)
+            {
+                <tr>
+                    <td>@r.Sequence</td><td>@Utc.Show(r.ReviewedAt)</td><td>@r.Reviewer (@r.Role)</td><td><StatusBadge Text="@r.Decision" /></td>
+                    <td>@r.Entries</td><td class="reason">@r.Reason</td><td>@Utc.Show(r.RecordedAt)</td><td>@r.ReportDue</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (evidence.Count > 0)
+{
+    <h2>Documents the reviews relied on</h2>
+    <table>
+        <thead><tr><th>Review</th><th>Kind</th><th>What it is</th><th>Where it is kept</th><th>Obtained</th><th>Verified</th><th>SHA-256</th></tr></thead>
+        <tbody>
+            @foreach (var e in evidence)
+            {
+                <tr>
+                    <td>@e.Review</td><td>@e.Kind</td><td class="reason">@e.Description</td><td class="reason">@e.Reference</td>
+                    <td>@(e.ObtainedAtUtc.Length == 0 ? "" : Utc.Show(e.ObtainedAtUtc))</td>
+                    <td>@e.VerificationMethod @(e.VerifiedAtUtc.Length == 0 ? "" : Utc.Show(e.VerifiedAtUtc))</td>
+                    <td class="mono small hash">@(e.Sha256.Length == 0 ? "not given" : e.Sha256)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="panel">
+        <label>Is this the same file? Choose one to compare it with the hashes above <InputFile OnChange="Compare" disabled="@comparing" /></label>
+        @if (comparing) { <p>Reading the file…</p> }
+        else if (compared is { } answer) { <p class="@(answer.Found ? "note" : "error")">@answer.Text</p> }
+        <p class="hint">In a valid record, an equal hash proves that the file is the one the reviewer recorded. Keeping the file is the institution's own responsibility.</p>
+    </div>
+}
+
+@code {
+    [Parameter] public string CustomerId { get; set; } = "";
+    [Parameter] public int Sequence { get; set; }
+
+    private StoredRecord? record;
+    private RecordCheck? check;
+    private CustomerStatus? status;
+    private DeskSettings? settings;
+    private List<MatchView> matches = [];
+    private List<ReviewView> reviews = [];
+    private string? rescreen;
+    private readonly HashSet<int> picked = [];
+    private string reviewer = "", decision = "", reason = "", reportReference = "";
+    private DateTime? reviewedAt, reportedAt;
+    private string? error, saved;
+    private readonly List<DocumentRow> documents = [];
+    private List<EvidenceLine> evidence = [];
+    private (bool Found, string Text)? compared;
+    private bool comparing, readable, earlierUnreadable;
+
+    private static readonly string[] Kinds = [EvidenceKinds.IdentityDocument, EvidenceKinds.OwnershipDocument, EvidenceKinds.ScreeningResponse, EvidenceKinds.InternalNote, EvidenceKinds.OutsideSource];
+
+    // A document being typed in; the times are typed as UTC.
+    private sealed class DocumentRow
+    {
+        public EvidenceInput Input { get; } = new();
+        public DateTime? Obtained { get; set; }
+        public DateTime? Verified { get; set; }
+        public string? Message { get; set; }
+        public string? FileName { get; set; }
+        public int Choice { get; set; }
+        public bool Reading { get; set; }
+    }
+
+    private sealed record FieldView(string Field, string Result, string Listed, string Searched, string ListedSource);
+
+    private sealed record MatchView(int EntryId, string ListedName, string Type, string Programs, double Score, string MatchedName, string NameKind,
+        bool Added, bool Changed, string? ReviewDueBy, string Explanation, List<string> Identifiers, List<FieldView> Fields);
+
+    private sealed record ReviewView(int Sequence, DateTimeOffset ReviewedAt, string Reviewer, string Role, string Decision, string Entries, string? Reason, string RecordedAt, string? ReportDue);
+
+    protected override void OnParametersSet()
+    {
+        // Another record: nothing typed or compared for the one before may stay.
+        documents.Clear();
+        compared = null;
+        reviewer = decision = reason = reportReference = "";
+        reviewedAt = reportedAt = null;
+        error = saved = null;
+        Load();
+    }
+
+    private void Load()
+    {
+        record = Store.GetRecord(StoredRecord.MakeId(CustomerId, Sequence));
+        if (record is null)
+        {
+            return;
+        }
+
+        settings = Store.GetSettings();
+        check = Evidence.Check(record);
+        evidence = EvidenceService.EvidenceIn(record.Json);
+        var chain = Store.RecordsFor(CustomerId).Where(r => r.Sequence <= Sequence).ToList();
+        // The status of this record's matches as of now (a later record does not change it).
+        status = StatusRule.At(chain, DateTimeOffset.UtcNow);
+        // An earlier record that cannot be read hides the earlier decisions, not this record.
+        earlierUnreadable = status.Unreadable;
+        if (earlierUnreadable)
+        {
+            status = StatusRule.At([record], DateTimeOffset.UtcNow);
+        }
+
+        picked.Clear();
+        readable = !status.Unreadable && StoredJson.Read(() => { ReadRecord(record.Json); return true; }, false);
+        if (!readable)
+        {
+            return;
+        }
+
+        // Preselect the matches still waiting for a decision.
+        foreach (var s in status.RecordSequence == Sequence ? status.Matches : [])
+        {
+            if (s.Status is StatusRule.AwaitingReview or ScreeningDecisions.Escalated)
+            {
+                picked.Add(s.EntryId);
+            }
+        }
+    }
+
+    private void ReadRecord(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var added = new HashSet<int>();
+        var changed = new HashSet<int>();
+        rescreen = null;
+        if (root.TryGetProperty("rescreen", out var rs) && rs.ValueKind == JsonValueKind.Object)
+        {
+            List<int> Ids(string name) => rs.GetProperty(name).EnumerateArray().Select(e => e.GetInt32()).ToList();
+            added = Ids("matchesAdded").ToHashSet();
+            changed = Ids("matchesChanged").ToHashSet();
+            var removed = Ids("matchesRemoved");
+            var unchanged = Ids("matchesUnchanged");
+            rescreen = $"The list {(rs.GetProperty("listChanged").GetBoolean() ? "changed" : "did not change")} and the customer's details {(rs.GetProperty("sameQuery").GetBoolean() ? "were the same" : "changed")}. "
+                + $"New matches: {Show(added)}. Matches gone: {Show(removed)}. Changed: {Show(changed)}. Unchanged (earlier decisions carry over): {Show(unchanged)}.";
+        }
+
+        matches = root.GetProperty("matches").EnumerateArray().Select(m => new MatchView(
+            m.GetProperty("entryId").GetInt32(),
+            Text(m, "listedName"),
+            Text(m, "entryType"),
+            string.Join(", ", m.GetProperty("programs").EnumerateArray().Select(p => p.GetString())),
+            m.GetProperty("score").GetDouble(),
+            Text(m, "matchedName"),
+            Text(m, "nameKind"),
+            added.Contains(m.GetProperty("entryId").GetInt32()),
+            changed.Contains(m.GetProperty("entryId").GetInt32()),
+            m.TryGetProperty("reviewDueBy", out var due) && due.ValueKind == JsonValueKind.String ? due.GetString() : null,
+            Text(m, "explanation"),
+            Identifiers(m),
+            m.GetProperty("comparedFields").EnumerateArray().Select(f => new FieldView(
+                Text(f, "field"), Text(f, "result"),
+                f.TryGetProperty("listedValues", out var lv) && lv.ValueKind == JsonValueKind.Array ? string.Join(", ", lv.EnumerateArray().Select(v => v.GetString())) : "",
+                Text(f, "searchedSource"), Text(f, "listedSource"))).ToList())).ToList();
+
+        reviews = root.GetProperty("reviews").EnumerateArray().Select(v => new ReviewView(
+            v.GetProperty("sequence").GetInt32(),
+            Utc.Parse(Text(v, "reviewedAtUtc")),
+            Text(v, "reviewer"), Text(v, "role"), Text(v, "decision"),
+            string.Join(" ", v.GetProperty("entryIds").EnumerateArray().Select(e => e.GetInt32())),
+            Text(v, "reason"), Text(v, "recordedAtUtc"),
+            v.TryGetProperty("ofacReportDueBy", out var rd) && rd.ValueKind == JsonValueKind.String ? rd.GetString() : null)).ToList();
+    }
+
+    // "Found by ..." lines: a listed detail that is equal to one of the customer's, whatever the name.
+    private static List<string> Identifiers(JsonElement m)
+    {
+        if (!m.TryGetProperty("identifierMatches", out var ids) || ids.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var byIdentifier = Text(m, "matchedBy") == "Identifier";
+        return ids.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.String).Select(i => $"{(byIdentifier ? "Found by a listed detail, not by the name" : "A listed detail matches too")}: {i.GetString()}").ToList();
+    }
+
+    // Today in US Eastern, the calendar the due dates use.
+    private static string EasternToday
+    {
+        get
+        {
+            TimeZoneInfo zone;
+            try { zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York"); }
+            catch (TimeZoneNotFoundException)
+            {
+                try { zone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time"); }
+                catch (TimeZoneNotFoundException) { zone = TimeZoneInfo.Utc; } // a machine with no time zone data
+            }
+            return TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private static string Show(IEnumerable<int> ids) => ids.Any() ? string.Join(", ", ids) : "none";
+
+    private static string Text(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+
+    private string Query() => StoredJson.Read(ReadQuery, "");
+
+    private string ReadQuery()
+    {
+        using var doc = JsonDocument.Parse(record!.Json);
+        var q = doc.RootElement.GetProperty("query");
+        var parts = new List<string>();
+        foreach (var name in new[] { "name", "type", "dateOfBirth", "yearOfBirth", "country", "nationality", "email" })
+        {
+            if (q.TryGetProperty(name, out var v) && v.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+            {
+                parts.Add($"{name} {(v.ValueKind == JsonValueKind.String ? v.GetString() : v.GetRawText())}");
+            }
+        }
+
+        if (EvidenceService.IdNumbers(q) is { Count: > 0 } numbers)
+        {
+            parts.Add($"ID numbers {string.Join("; ", numbers)}");
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    private string Option(string name) => StoredJson.Read(() =>
+    {
+        using var doc = JsonDocument.Parse(record!.Json);
+        return doc.RootElement.GetProperty("options").TryGetProperty(name, out var v) ? v.GetString() ?? "" : "";
+    }, "");
+
+    private string Approval() => StoredJson.Read(ReadApproval, "");
+
+    private string ReadApproval()
+    {
+        using var doc = JsonDocument.Parse(record!.Json);
+        return doc.RootElement.GetProperty("policy").TryGetProperty("thresholdApproval", out var a) && a.ValueKind == JsonValueKind.Object
+            ? $"(approved by {a.GetProperty("approvedBy").GetString()} on {Utc.Day(a.GetProperty("approvedAtUtc").GetString())})"
+            : "(no approval recorded)";
+    }
+
+    private int? Total() => StoredJson.Read(ReadTotal, null);
+
+    private int? ReadTotal()
+    {
+        using var doc = JsonDocument.Parse(record!.Json);
+        return doc.RootElement.TryGetProperty("totalMatches", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetInt32() : null;
+    }
+
+    private void Toggle(int id, bool on)
+    {
+        if (on) picked.Add(id); else picked.Remove(id);
+    }
+
+    private static DateTimeOffset? AsUtc(DateTime? typed) =>
+        typed is DateTime t ? new DateTimeOffset(DateTime.SpecifyKind(t, DateTimeKind.Utc)) : null;
+
+    // The file goes only to this desk, which reads it for the hash and does not keep it.
+    private static async Task<(string? Sha256, string? Problem)> HashAsync(IBrowserFile file)
+    {
+        if (file.Size > EvidenceService.MaxFileBytes)
+        {
+            return (null, $"{file.Name} is larger than {EvidenceService.MaxFileBytes / (1024 * 1024)} MB. Work out its hash with another program, for example Get-FileHash in PowerShell.");
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream(EvidenceService.MaxFileBytes);
+            return (Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(stream)), null);
+        }
+        catch (Exception ex) when (ex is IOException or JSException or TimeoutException or OperationCanceledException)
+        {
+            return (null, $"{file.Name} could not be read. Choose it again.");
+        }
+    }
+
+    private async Task HashDocument(DocumentRow d, InputFileChangeEventArgs e)
+    {
+        // A hash of the file chosen before must not stay when the new file cannot be read.
+        var choice = ++d.Choice;
+        d.Input.Sha256 = null;
+        d.FileName = e.File.Name;
+        d.Reading = true;
+        d.Message = $"Reading {e.File.Name}…";
+        StateHasChanged();
+        var (sha256, problem) = await HashAsync(e.File);
+        if (choice != d.Choice)
+        {
+            return; // another file was chosen for this document in the meantime
+        }
+
+        (d.Input.Sha256, d.Message) = (sha256, problem);
+        d.Reading = false;
+    }
+
+    private async Task Compare(InputFileChangeEventArgs e)
+    {
+        var shown = check!;
+        comparing = true;
+        compared = null;
+        StateHasChanged();
+        var (sha256, problem) = await HashAsync(e.File);
+        comparing = false;
+        if (ReferenceEquals(shown, check))
+        {
+            compared = sha256 is null ? (false, problem!) : EvidenceService.CompareFile(shown, e.File.Name, sha256);
+        }
+    }
+
+    private void Save()
+    {
+        if (saved is not null && decision.Length == 0 && reason.Length == 0)
+        {
+            return; // the second click of a double click: the review is saved already
+        }
+
+        error = saved = null;
+        var who = settings!.Reviewers.FirstOrDefault(r => r.Name == reviewer);
+        foreach (var d in documents)
+        {
+            d.Input.ObtainedAt = AsUtc(d.Obtained);
+            d.Input.VerifiedAt = AsUtc(d.Verified);
+        }
+
+        // The two report fields are hidden for every other decision, so what was typed in them does not count.
+        var reported = decision == ScreeningDecisions.ReportedToOfac;
+        try
+        {
+            var updated = Desk.AddReview(record!.Id, record.Version, who?.Name ?? "", who?.Role ?? "", decision, reason, picked.ToList(),
+                AsUtc(reviewedAt), reported ? AsUtc(reportedAt) : null, reported ? reportReference : null, documents.Select(d => d.Input).ToList());
+            saved = $"Review added. The record hash is now {updated.RecordHash[..12]}…, and the ledger keeps it.";
+            reason = "";
+            decision = "";
+            reviewedAt = reportedAt = null;
+            reportReference = "";
+            documents.Clear();
+            compared = null;
+            Load();
+        }
+        catch (Exception ex) when (ex is InputException or InvalidOperationException)
+        {
+            error = ex.Message;
+        }
+    }
+}

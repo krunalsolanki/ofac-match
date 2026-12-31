@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/OfacMatch.Cli/OfacMatch.Cli.csproj" />
+    <Project Path="samples/OfacMatch.Desk/OfacMatch.Desk.csproj" />
     <Project Path="samples/OfacMatch.Web/OfacMatch.Web.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -10,6 +11,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OfacMatch.Api.Tests/OfacMatch.Api.Tests.csproj" />
+    <Project Path="tests/OfacMatch.Desk.Tests/OfacMatch.Desk.Tests.csproj" />
     <Project Path="tests/OfacMatch.Tests/OfacMatch.Tests.csproj" />
   </Folder>
   <Folder Name="/eval/">

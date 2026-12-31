@@ -1,0 +1,125 @@
+@page "/screen-file"
+@inject DeskService Desk
+@inject DeskStore Store
+
+<PageTitle>Screen a customer file · OfacMatch Screening Desk</PageTitle>
+
+<h1>Screen a customer file</h1>
+<p class="lead">Upload a CSV file of customers. A new customer is screened and gets its first record. A customer the desk already knows gets its details updated and is rescreened, and the new record links to its last one.</p>
+
+<div class="panel">
+    <p>Columns (header row, any order): <span class="mono">customerId</span> and <span class="mono">name</span> are needed; <span class="mono">accountId, type, dateOfBirth, yearOfBirth, country, nationality, email, idNumbers, source, reference</span> are optional. <span class="mono">idNumbers</span> takes up to @DeskService.MaxIdNumbers numbers, separated by semicolons. Dates of birth as yyyy-MM-dd. At most @CustomerFile.MaxRows rows.</p>
+    <details>
+        <summary>Example file</summary>
+        <pre>@CustomerFile.Example</pre>
+    </details>
+    <p><InputFile OnChange="Pick" accept=".csv,text/csv" disabled="@busy" /></p>
+    @if (rows is not null && results is null)
+    {
+        <p>@rows.Count rows read from <b>@fileName</b>.</p>
+        <button class="primary" @onclick="Run" disabled="@busy">Screen @rows.Count customers and keep the records</button>
+    }
+    @if (busy)
+    {
+        <p>Screening… @done of @(rows?.Count ?? 0)</p>
+        <progress max="@(rows?.Count ?? 1)" value="@done"></progress>
+    }
+    @if (error is not null)
+    {
+        <p class="error">@error</p>
+    }
+</div>
+
+@if (results is not null)
+{
+    <div class="panel">
+        <h2>@results.Count(r => r.Record is not null) screened, @statuses.Values.Count(s => s.Open) open, @results.Count(r => r.Error is not null) not screened</h2>
+        <table>
+            <thead><tr><th>Row</th><th>Customer</th><th>Name</th><th>Result</th><th>Record</th></tr></thead>
+            <tbody>
+                @foreach (var r in results)
+                {
+                    <tr>
+                        <td>@r.Row</td>
+                        <td>@r.CustomerId</td>
+                        <td>@r.Name</td>
+                        <td>
+                            @if (r.Error is not null)
+                            {
+                                <span class="error">@r.Error</span>
+                            }
+                            else if (statuses.TryGetValue(r.Record!.Id, out var s))
+                            {
+                                <StatusBadge Text="@s.Summary" />
+                                @if (s.Open)
+                                {
+                                    @($" {s.Matches.Count(m => m.Status != StatusRule.Cleared)} of {s.Matches.Count} match{(s.Matches.Count == 1 ? "" : "es")} to review{(s.LeftOut > 0 ? $", {s.LeftOut} more not kept" : "")}")
+                                }
+                                else if (s.Matches.Count > 0)
+                                {
+                                    @($" {s.Matches.Count} match{(s.Matches.Count == 1 ? "" : "es")}, earlier decisions carried over")
+                                }
+                            }
+                        </td>
+                        <td>
+                            @if (r.Record is { } rec)
+                            {
+                                <a href="records/@rec.CustomerId/@rec.Sequence">record @rec.Sequence (@rec.Trigger)</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<CustomerInput>? rows;
+    private List<BatchRow>? results;
+    private Dictionary<string, CustomerStatus> statuses = [];
+    private string? error, fileName;
+    private bool busy;
+    private int done;
+
+    private async Task Pick(InputFileChangeEventArgs e)
+    {
+        error = null;
+        results = null;
+        rows = null;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024));
+            rows = CustomerFile.Read(await reader.ReadToEndAsync());
+            fileName = e.File.Name;
+        }
+        catch (Exception ex) when (ex is InputException or IOException)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Run()
+    {
+        busy = true;
+        done = 0;
+        error = null;
+        try
+        {
+            var progress = new Progress<int>(n => { done = n; InvokeAsync(StateHasChanged); });
+            results = await Task.Run(() => Desk.ScreenFileAsync(rows!, progress));
+            var now = DateTimeOffset.UtcNow.AddSeconds(1);
+            statuses = results.Where(r => r.Record is not null)
+                .ToDictionary(r => r.Record!.Id, r => StatusRule.At(Store.RecordsFor(r.Record!.CustomerId).Where(x => x.Sequence <= r.Record!.Sequence).ToList(), now));
+        }
+        catch (InvalidOperationException ex)
+        {
+            // The list could not be loaded, so nothing was screened.
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

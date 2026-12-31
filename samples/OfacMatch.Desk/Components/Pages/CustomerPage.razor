@@ -1,0 +1,171 @@
+@page "/customers/{Id}"
+@inject DeskStore Store
+@inject DeskService Desk
+@inject EvidenceService Evidence
+@inject NavigationManager Nav
+
+<PageTitle>@Id · OfacMatch Screening Desk</PageTitle>
+
+@if (customer is null)
+{
+    <h1>Customer @Id</h1>
+    <p>This customer was not found. <a href="customers">All customers</a></p>
+    return;
+}
+
+<h1>@customer.Name <span class="muted">@customer.Id</span></h1>
+
+<div class="cols">
+    <div class="panel">
+        <h2>Details screened</h2>
+        <dl>
+            <dt>Account</dt><dd>@customer.AccountId</dd>
+            <dt>Type</dt><dd>@(customer.Type ?? "any")</dd>
+            <dt>Date of birth</dt><dd>@(customer.DateOfBirth ?? customer.YearOfBirth?.ToString(CultureInfo.InvariantCulture))</dd>
+            <dt>Address country</dt><dd>@customer.Country</dd>
+            <dt>Nationality</dt><dd>@customer.Nationality</dd>
+            <dt>Email</dt><dd>@customer.Email</dd>
+            <dt>ID numbers</dt><dd>@string.Join("; ", customer.IdNumbers)</dd>
+            <dt>Customer since</dt><dd>@Utc.Show(customer.CreatedAtUtc)</dd>
+        </dl>
+        @if (customer.DataSources.Count > 0)
+        {
+            <h3>Where the details came from</h3>
+            <dl>
+                @foreach (var s in customer.DataSources)
+                {
+                    <dt>@s.Field</dt><dd>@s.Source</dd>
+                }
+            </dl>
+        }
+    </div>
+    <div class="panel">
+        <h2>Status now <StatusBadge Text="@status!.Summary" /></h2>
+        @if (status.Matches.Count > 0)
+        {
+            <ul>
+                @foreach (var m in status.Matches)
+                {
+                    <li>Entry @m.EntryId, @m.ListedName (@m.Score.ToString("0.0", CultureInfo.InvariantCulture)): <StatusBadge Text="@m.Status" />
+                        <span class="muted">since @Utc.Show(m.Since)@(m.Reviewer is null ? "" : $" by {m.Reviewer}")@(m.CarriedFrom is int from ? $", carried over from record {from}" : "")</span></li>
+                }
+            </ul>
+        }
+        @if (status.LeftOut > 0) { <p class="error">@DeskService.LeftOutText(status.LeftOut)</p> }
+        <p>Chain of records: <StatusBadge Text="@(chain!.Valid ? "valid" : "PROBLEM")" /> @foreach (var p in chain.Problems) { <span class="error">@p </span> }</p>
+        <div class="actions">
+            <button class="primary" @onclick="Rescreen" disabled="@busy">Rescreen now</button>
+            <a class="button" href="as-of?customer=@customer.Id">Status at a past time</a>
+            <a class="button" href="download/evidence-pack?customer=@customer.Id" download>Evidence pack (zip)</a>
+        </div>
+        <label>Why (optional) <input @bind="reason" placeholder="Customer details changed / periodic review" /></label>
+        @if (error is not null)
+        {
+            <p class="error">@error</p>
+        }
+    </div>
+</div>
+
+<h2>Timeline</h2>
+<table>
+    <thead><tr><th>Record</th><th>Screened</th><th>Why</th><th>List copy</th><th>Matches</th><th>What changed</th><th>Reviews</th><th>Check</th></tr></thead>
+    <tbody>
+        @foreach (var r in records)
+        {
+            var c = Evidence.Check(r);
+            var rs = Rescreen(r);
+            <tr>
+                <td><a href="records/@r.CustomerId/@r.Sequence">@r.Sequence</a></td>
+                <td>@Utc.Show(r.ScreenedAtUtc)</td>
+                <td>@r.Trigger<div class="muted small">@r.TriggerReference</div></td>
+                <td>@Utc.Day(r.ListDate)</td>
+                <td>@r.MatchCount</td>
+                <td class="small">@rs</td>
+                <td class="small">
+                    @foreach (var rv in Reviews(r))
+                    {
+                        <div>@Utc.Show(rv.At): @rv.Who, <StatusBadge Text="@rv.Decision" /> @rv.Entries</div>
+                    }
+                </td>
+                <td><StatusBadge Text="@c.Result" />@if (c.Warnings.Count > 0) { <div class="warning small">@c.Warnings.Count warning@(c.Warnings.Count == 1 ? "" : "s")</div> }</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private Customer? customer;
+    private List<StoredRecord> records = [];
+    private CustomerStatus? status;
+    private ChainCheck? chain;
+    private string? error, reason;
+    private bool busy;
+
+    protected override void OnParametersSet() => Load();
+
+    private void Load()
+    {
+        customer = Store.GetCustomer(Id);
+        records = Store.RecordsFor(Id);
+        status = StatusRule.At(records, DateTimeOffset.UtcNow);
+        chain = Evidence.CheckChain(Id);
+    }
+
+    private async Task Rescreen()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            var record = await Desk.RescreenAsync(Id, ScreeningTriggers.PeriodicRescreen, string.IsNullOrWhiteSpace(reason) ? "Rescreened from the customer page" : reason);
+            Nav.NavigateTo($"records/{record.CustomerId}/{record.Sequence}");
+        }
+        catch (Exception ex) when (ex is InputException or InvalidOperationException)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string Rescreen(StoredRecord r) => StoredJson.Read(() => ReadRescreen(r), "cannot be read");
+
+    private static string ReadRescreen(StoredRecord r)
+    {
+        using var doc = JsonDocument.Parse(r.Json);
+        if (!doc.RootElement.TryGetProperty("rescreen", out var rs) || rs.ValueKind != JsonValueKind.Object)
+        {
+            return "first screening";
+        }
+
+        string Ids(string name) => string.Join(" ", rs.GetProperty(name).EnumerateArray().Select(e => e.GetInt32()));
+        var parts = new List<string>();
+        if (!rs.GetProperty("listChanged").GetBoolean()) parts.Add("same list copy");
+        if (!rs.GetProperty("sameQuery").GetBoolean()) parts.Add("customer details changed");
+        foreach (var (key, label) in new[] { ("matchesAdded", "new"), ("matchesRemoved", "gone"), ("matchesChanged", "changed"), ("matchesUnchanged", "unchanged") })
+        {
+            var ids = Ids(key);
+            if (ids.Length > 0) parts.Add($"{label}: {ids}");
+        }
+
+        return parts.Count == 0 ? "no matches before or now" : string.Join("; ", parts);
+    }
+
+    private sealed record ReviewLine(DateTimeOffset At, string Who, string Decision, string Entries);
+
+    private static List<ReviewLine> Reviews(StoredRecord r) => StoredJson.Read(() => ReadReviews(r), []);
+
+    private static List<ReviewLine> ReadReviews(StoredRecord r)
+    {
+        using var doc = JsonDocument.Parse(r.Json);
+        return doc.RootElement.GetProperty("reviews").EnumerateArray().Select(v => new ReviewLine(
+            Utc.Parse(v.GetProperty("reviewedAtUtc").GetString()!),
+            $"{v.GetProperty("reviewer").GetString()} ({v.GetProperty("role").GetString()})",
+            v.GetProperty("decision").GetString() ?? "",
+            string.Join(" ", v.GetProperty("entryIds").EnumerateArray().Select(e => e.GetInt32())))).ToList();
+    }
+}

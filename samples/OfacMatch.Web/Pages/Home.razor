@@ -112,7 +112,7 @@
                 <input type="number" @bind="_minScore" min="0" max="100" step="1" />
             </label>
             <details class="more" open="@_moreOpen">
-                <summary>More details <span class="optional">optional: email, phone, website, crypto address, ID number</span></summary>
+                <summary>More details <span class="optional">optional: email, phone, website, crypto address, ID numbers</span></summary>
                 <p class="meta">
                     Also checks the email addresses, phone numbers, websites, crypto addresses and ID numbers (passport, national ID, tax ID, company registration, vessel IMO, SWIFT/BIC) that OFAC lists.
                     A name change doesn't hide these.
@@ -137,6 +137,10 @@
                     <label>
                         ID number
                         <input @bind="_idNumber" placeholder="e.g. passport, USCC or IMO" maxlength="@ScreeningRequest.MaxIdentifierLength" />
+                    </label>
+                    <label>
+                        Other ID numbers
+                        <input @bind="_otherIdNumbers" placeholder="separated by semicolons or commas" title="More ID numbers of the same party, for example a tax ID next to a passport. At most 20." />
                     </label>
                 </div>
             </details>
@@ -401,6 +405,7 @@
     private string _website = "";
     private string _crypto = "";
     private string _idNumber = "";
+    private string _otherIdNumbers = "";
     private bool _moreOpen;
     private bool _listsUnavailable;
 
@@ -483,7 +488,7 @@
         _yearOfBirth = yearOfBirth;
         _email = email;
         _idNumber = idNumber;
-        _phone = _website = _crypto = "";
+        _phone = _website = _crypto = _otherIdNumbers = "";
         _moreOpen = email.Length > 0 || idNumber.Length > 0;
         _country = "";
         _nationality = "";
@@ -515,6 +520,7 @@
                 Website = _website,
                 CryptoAddress = _crypto,
                 IdNumber = _idNumber,
+                OtherIdNumbers = _otherIdNumbers.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             };
         }
         catch (ArgumentException ex)

@@ -1,0 +1,114 @@
+@page "/settings"
+@inject DeskStore Store
+
+<PageTitle>Settings · OfacMatch Screening Desk</PageTitle>
+
+<h1>Settings</h1>
+<p class="lead">These settings go into every new record, so an examiner can see what was in force at each screening. Records already made keep the settings they were made with.</p>
+
+<div class="panel">
+    <h2>Institution and threshold</h2>
+    <div class="grid2">
+        <label>Institution name <input @bind="s.InstitutionName" /></label>
+        <label>Threshold (minimum score, 70 to 100) <input type="number" min="70" max="100" step="0.5" @bind="s.Threshold" /></label>
+        <label>Matches kept in each record (1 to 100) <input type="number" min="1" max="100" @bind="s.MaxResults" /></label>
+        <label>Review time limit (US business days, empty for none) <input type="number" min="1" max="250" @bind="s.ReviewTimeLimitBusinessDays" /></label>
+        <label>Threshold approved by <input @bind="s.ThresholdApprovedBy" placeholder="J. Smith, BSA Officer" /></label>
+        <label>Approved on (UTC) <input type="datetime-local" @bind="approvedAt" /></label>
+        <label class="wide">Approval reference <input @bind="s.ThresholdApprovalReference" placeholder="Risk committee minutes, item 4" /></label>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Reviewers</h2>
+    <p class="hint">There is no sign-in: a reviewer chooses their own name when adding a review. Use the desk only where the people at the machine are the people on this list.</p>
+    <table>
+        <thead><tr><th>Name</th><th>Role</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in s.Reviewers)
+            {
+                <tr><td><input @bind="r.Name" /></td><td><input @bind="r.Role" /></td><td><button @onclick="() => s.Reviewers.Remove(r)">Remove</button></td></tr>
+            }
+        </tbody>
+    </table>
+    <button @onclick="() => s.Reviewers.Add(new Reviewer())">Add a reviewer</button>
+</div>
+
+<div class="panel">
+    <h2>Excluded names</h2>
+    <p class="hint">Names or terms your institution has approved to exclude, such as its own name on internal transfers. They are written into each record as your policy, with the reason and approval. The desk itself does not remove any match because of them.</p>
+    <table>
+        <thead><tr><th>Name</th><th>Reason</th><th>Approved by</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var e in s.ExcludedNames)
+            {
+                <tr><td><input @bind="e.Name" /></td><td><input @bind="e.Reason" /></td><td><input @bind="e.ApprovedBy" /></td><td><button @onclick="() => s.ExcludedNames.Remove(e)">Remove</button></td></tr>
+            }
+        </tbody>
+    </table>
+    <button @onclick="() => s.ExcludedNames.Add(new ExcludedNameSetting { ApprovedAtUtc = Utc.Iso(DateTimeOffset.UtcNow) })">Add an excluded name</button>
+</div>
+
+<button class="primary" @onclick="Save">Save the settings</button>
+@if (message is not null) { <p class="@(ok ? "note" : "error")">@message</p> }
+
+<div class="panel">
+    <h2>Where the data is kept</h2>
+    <p>Database file: <span class="mono">@Store.DatabaseFile</span></p>
+    <p class="hint">Back up this file and the list-copies folder next to it with your other bank records. OFAC expects records to be kept for ten years.</p>
+</div>
+
+@code {
+    private DeskSettings s = new();
+    private double savedThreshold;
+    private string? savedApprovedAt;
+    private DateTime? approvedAt;
+    private string? message;
+    private bool ok;
+
+    protected override void OnInitialized()
+    {
+        s = Store.GetSettings();
+        savedThreshold = s.Threshold;
+        savedApprovedAt = s.ThresholdApprovedAtUtc;
+        approvedAt = Utc.TryParse(s.ThresholdApprovedAtUtc, out var a) ? a.UtcDateTime : null;
+    }
+
+    private void Save()
+    {
+        s.Clean();
+        s.Reviewers = s.Reviewers.Where(r => !string.IsNullOrWhiteSpace(r.Name)).ToList();
+        s.ExcludedNames = s.ExcludedNames.Where(e => !string.IsNullOrWhiteSpace(e.Name)).ToList();
+        if (s.Threshold is < 70 or > 100 || s.MaxResults is < 1 or > 100 || s.ReviewTimeLimitBusinessDays is < 1 or > 250)
+        {
+            (ok, message) = (false, "The threshold must be from 70 to 100, the matches kept from 1 to 100, and the review time limit from 1 to 250 days.");
+            return;
+        }
+
+        if (s.Reviewers.Any(r => string.IsNullOrWhiteSpace(r.Role)) || s.ExcludedNames.Any(e => string.IsNullOrWhiteSpace(e.Reason)))
+        {
+            (ok, message) = (false, "Give each reviewer a role and each excluded name a reason.");
+            return;
+        }
+
+        s.ThresholdApprovedAtUtc = approvedAt is DateTime at ? Utc.Iso(new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc))) : null;
+
+        // An approval belongs to the threshold it approved: a new threshold needs a new approval.
+        var note = "";
+        if (s.Threshold != savedThreshold && s.ThresholdApprovedAtUtc == savedApprovedAt && savedApprovedAt is not null)
+        {
+            s.ThresholdApprovedBy = null;
+            s.ThresholdApprovedAtUtc = null;
+            s.ThresholdApprovalReference = null;
+            approvedAt = null;
+            note = " The threshold changed, so the old approval was removed: enter who approved the new threshold, and when.";
+        }
+
+        Store.SaveSettings(s, $"threshold {s.Threshold.ToString(CultureInfo.InvariantCulture)}, approved by {s.ThresholdApprovedBy ?? "nobody recorded"}" +
+            $"{(s.ThresholdApprovedAtUtc is null ? "" : " on " + s.ThresholdApprovedAtUtc)}, matches kept {s.MaxResults}, review limit {s.ReviewTimeLimitBusinessDays?.ToString(CultureInfo.InvariantCulture) ?? "none"}, " +
+            $"reviewers {string.Join("; ", s.Reviewers.Select(r => $"{r.Name} ({r.Role})"))}, excluded names {s.ExcludedNames.Count}");
+        savedThreshold = s.Threshold;
+        savedApprovedAt = s.ThresholdApprovedAtUtc;
+        (ok, message) = (true, "Saved. New screenings use these settings, and the ledger records the change." + note);
+    }
+}

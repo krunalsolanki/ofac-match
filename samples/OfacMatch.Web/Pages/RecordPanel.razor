@@ -236,27 +236,29 @@
             {
                 <p class="conflict">These reviews are shown as stored. The record did not verify, so do not rely on them.</p>
             }
-            <table class="batch-results">
-                <thead>
-                    <tr><th>#</th><th>Reviewer</th><th>Role</th><th>Decision</th><th>Reason</th><th>Entries</th><th>Reviewed at (UTC)</th><th>Recorded at (UTC)</th><th>Notes</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var review in result.Reviews)
-                    {
-                        <tr>
-                            <td>@review.Sequence</td>
-                            <td>@review.Reviewer</td>
-                            <td>@review.Role</td>
-                            <td>@review.Decision</td>
-                            <td>@review.Reason</td>
-                            <td>@(string.IsNullOrEmpty(review.EntryIds) ? "all" : review.EntryIds)</td>
-                            <td>@review.ReviewedAtUtc</td>
-                            <td>@review.RecordedAtUtc</td>
-                            <td>@review.Notes</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Reviews">
+                <table class="batch-results">
+                    <thead>
+                        <tr><th>#</th><th>Reviewer</th><th>Role</th><th>Decision</th><th>Reason</th><th>Entries</th><th>Reviewed at (UTC)</th><th>Recorded at (UTC)</th><th>Notes</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var review in result.Reviews)
+                        {
+                            <tr>
+                                <td>@review.Sequence</td>
+                                <td>@review.Reviewer</td>
+                                <td>@review.Role</td>
+                                <td>@review.Decision</td>
+                                <td>@review.Reason</td>
+                                <td>@(string.IsNullOrEmpty(review.EntryIds) ? "all" : review.EntryIds)</td>
+                                <td>@review.ReviewedAtUtc</td>
+                                <td>@review.RecordedAtUtc</td>
+                                <td>@review.Notes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
             <p class="meta">
                 "Recorded at" is when the review was added to the record, by the clock of the system that added it.
                 A review whose decision time is much earlier than its recorded time was entered later.

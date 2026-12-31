@@ -1,0 +1,103 @@
+@page "/screen"
+@inject DeskService Desk
+@inject NavigationManager Nav
+
+<PageTitle>Screen a name · OfacMatch Screening Desk</PageTitle>
+
+<h1>Screen a name</h1>
+<p class="lead">Screen a new customer and keep the record, or look up a name without saving anything.</p>
+
+<div class="panel">
+    <div class="grid2">
+        <label>Name <input @bind="input.Name" placeholder="Gabriel Cueva" /></label>
+        <label>Type
+            <select @bind="input.Type">
+                <option value="">Any (person or company)</option>
+                <option value="Individual">Individual</option>
+                <option value="Entity">Entity (company or organization)</option>
+            </select>
+        </label>
+        <label>Date of birth <input @bind="input.DateOfBirth" placeholder="yyyy-MM-dd" /></label>
+        <label>or year of birth <input @bind="input.YearOfBirth" placeholder="1979" /></label>
+        <label>Address country <input @bind="input.Country" placeholder="United States" /></label>
+        <label>Nationality <input @bind="input.Nationality" placeholder="United States" /></label>
+        <label>Email <input @bind="input.Email" /></label>
+        <label>ID numbers, separated by semicolons <input @bind="input.IdNumbers" placeholder="Passport; tax ID; company registration number" /></label>
+        <label>Where the details came from <input @bind="input.Source" placeholder="Account opening form" /></label>
+    </div>
+    <h3>To keep a record (a new customer)</h3>
+    <div class="grid2">
+        <label>Customer number <input @bind="input.CustomerId" placeholder="CUST-000301" /></label>
+        <label>Account number <input @bind="input.AccountId" placeholder="CHK-005001" /></label>
+        <label class="wide">Why the screening ran <input @bind="input.Reference" placeholder="Online application APP-2026-1216-001" /></label>
+    </div>
+    <div class="actions">
+        <button class="primary" @onclick="Onboard" disabled="@busy">Screen and keep the record</button>
+        <button @onclick="LookUp" disabled="@busy">Look up only (nothing saved)</button>
+    </div>
+    @if (error is not null)
+    {
+        <p class="error">@error</p>
+    }
+</div>
+
+@if (matches is not null)
+{
+    <div class="panel">
+        <h2>@(matches.Count == 0 ? "No potential matches" : $"{matches.Count} potential match{(matches.Count == 1 ? "" : "es")}")</h2>
+        <p class="hint">Looked up on the list copy of @listDate, nothing was saved. To keep evidence, give a customer number and use "Screen and keep the record".</p>
+        @foreach (var m in matches)
+        {
+            <details class="match">
+                <summary><b>@m.Score.ToString("0.0", CultureInfo.InvariantCulture)</b> @m.Entry.Name <span class="muted">entry @m.Entry.Id, @string.Join(", ", m.Entry.Programs)@(m.MatchedName != m.Entry.Name ? $", matched through \"{m.MatchedName}\"" : "")</span></summary>
+                <pre>@m.Explain()</pre>
+            </details>
+        }
+    </div>
+}
+
+@code {
+    private CustomerInput input = new();
+    private IReadOnlyList<ScreeningMatch>? matches;
+    private string? error, listDate;
+    private bool busy;
+
+    private async Task LookUp()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            var (list, found) = await Desk.LookUpAsync(input);
+            matches = found;
+            listDate = Utc.Show(list.ListDate);
+        }
+        catch (Exception ex) when (ex is InputException or InvalidOperationException)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Onboard()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            var record = await Desk.OnboardAsync(input);
+            Nav.NavigateTo($"records/{record.CustomerId}/{record.Sequence}");
+        }
+        catch (Exception ex) when (ex is InputException or InvalidOperationException)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

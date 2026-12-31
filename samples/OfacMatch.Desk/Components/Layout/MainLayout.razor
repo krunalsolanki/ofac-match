@@ -1,0 +1,52 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ListService Lists
+@inject DeskStore Store
+
+<div class="shell">
+    <nav class="side">
+        <div class="brand">OfacMatch<br /><span>Screening Desk</span></div>
+        <div class="inst">@Store.GetSettings().InstitutionName</div>
+        <NavLink href="" Match="NavLinkMatch.All">Start</NavLink>
+        <NavLink href="screen">Screen a name</NavLink>
+        <NavLink href="screen-file">Screen a customer file</NavLink>
+        <NavLink href="customers">Customers</NavLink>
+        <NavLink href="rescreen">Rescreen</NavLink>
+        <NavLink href="as-of">Status as of a time</NavLink>
+        <NavLink href="evidence">Evidence</NavLink>
+        <NavLink href="settings">Settings</NavLink>
+        <div class="listbox">
+            <strong>OFAC list in use</strong>
+            @if (Lists.Current is { } list)
+            {
+                <div>Copy of @Utc.Show(list.ListDate)</div>
+                <div class="mono" title="@list.Fingerprint">@list.Fingerprint[..12]…</div>
+                <div>@list.List.Entries.Count.ToString("N0", CultureInfo.InvariantCulture) entries</div>
+            }
+            else
+            {
+                <div>Loading…</div>
+            }
+            @if (Lists.Problem is { } problem)
+            {
+                <div class="warn">@problem</div>
+            }
+        </div>
+    </nav>
+    <main class="page">
+        @Body
+        <footer>Names and customer details stay on this machine. OfacMatch does not give legal advice; each decision is the reviewer's own. All times are UTC.</footer>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    Something went wrong. <a href="" class="reload">Reload</a>
+</div>
+
+@code {
+    protected override void OnInitialized() => Lists.Changed += OnListChanged;
+
+    private void OnListChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Lists.Changed -= OnListChanged;
+}

@@ -1,0 +1,94 @@
+@page "/evidence"
+@inject DeskStore Store
+@inject EvidenceService EvidenceChecks
+
+<PageTitle>Evidence · OfacMatch Screening Desk</PageTitle>
+
+<h1>Evidence</h1>
+<p class="lead">Check that no stored record was changed, and give an examiner the records in one file.</p>
+
+<div class="panel">
+    <h2>Check every record</h2>
+    <p>Each record is checked with OfacMatch's verifier (its screening hash and each review's hash), its record hash is compared with the one kept in the ledger, each earlier version the ledger names is checked, and each customer's records are checked as a chain against the ledger, so a deleted record or customer shows too.</p>
+    <button class="primary" @onclick="Run">Check all records now</button>
+    @if (records is not null && chains is not null)
+    {
+        <p>
+            <b>@records.Count(r => r.Valid) of @records.Count records valid</b>, <b>@chains.Count(c => c.Valid) of @chains.Count chains valid</b>.
+            @if (records.All(r => r.Valid) && chains.All(c => c.Valid) && ledger.Count == 0) { <StatusBadge Text="valid" /> } else { <StatusBadge Text="PROBLEM" /> }
+        </p>
+        @if (records.Any(r => r.Warnings.Count > 0))
+        {
+            <p class="hint">@records.Count(r => r.Warnings.Count > 0) of the records have a warning. A warning is a point to look at, such as a match cleared without a reason. It does not make a record invalid.</p>
+        }
+        <table>
+            <thead><tr><th>Record</th><th>Screened</th><th>Reviews</th><th>Record hash</th><th>Kept in the ledger</th><th>Check</th></tr></thead>
+            <tbody>
+                @foreach (var r in records)
+                {
+                    <tr>
+                        <td><a href="records/@r.Record.CustomerId/@r.Record.Sequence">@r.Record.Id</a></td>
+                        <td>@Utc.Show(r.Record.ScreenedAtUtc)</td>
+                        <td>@r.Record.ReviewCount</td>
+                        <td class="mono small">@r.RecordHash?[..16]…</td>
+                        <td class="mono small">@r.KeptHash?[..16]…</td>
+                        <td><StatusBadge Text="@r.Result" /> @foreach (var p in r.Problems) { <div class="error small">@p</div> } @foreach (var w in r.Warnings) { <div class="warning small">@w</div> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @foreach (var p in ledger)
+        {
+            <p class="error">Ledger: @p</p>
+        }
+        @foreach (var c in chains.Where(c => !c.Valid))
+        {
+            <p class="error">Chain of @c.CustomerId: @string.Join(" ", c.Problems)</p>
+        }
+    }
+</div>
+
+<div class="panel">
+    <h2>Evidence pack for an examiner</h2>
+    <p>One zip file: every record exactly as stored and each earlier version, the ledger, the check results, the documents each review relied on, the hashes of the OFAC list files used, the settings, each customer's status at the time you choose, and a summary to read first.</p>
+    <div class="grid2">
+        <label>Customer
+            <select @bind="customer">
+                <option value="">All customers</option>
+                @foreach (var c in Store.AllCustomers()) { <option value="@c.Id">@c.Id, @c.Name</option> }
+            </select>
+        </label>
+        <label>Status as of (UTC) <input type="datetime-local" @bind="asOf" /></label>
+    </div>
+    <a class="button primary" href="download/evidence-pack?customer=@Uri.EscapeDataString(customer)&asOf=@Uri.EscapeDataString(Utc.Iso(new DateTimeOffset(DateTime.SpecifyKind(asOf, DateTimeKind.Utc))))" download>Download the evidence pack</a>
+    <p class="hint">Anyone can check a record without this desk: on the <a href="https://krunalsolanki.github.io/ofac-match/?mode=record" target="_blank" rel="noopener">OfacMatch check page</a> (in the browser, nothing uploaded), with the OfacMatch REST API, or with the library.</p>
+</div>
+
+<div class="panel">
+    <h2>List copies used</h2>
+    <table>
+        <thead><tr><th>List copy</th><th>Source</th><th>Entries</th><th>Fingerprint</th><th>Files kept in</th></tr></thead>
+        <tbody>
+            @foreach (var l in Store.AllListCopies())
+            {
+                <tr><td>@Utc.Show(l.ListDate)</td><td>@l.Source</td><td>@l.Entries</td><td class="mono small">@l.Id[..16]…</td><td class="small">@l.ArchiveFolder</td></tr>
+            }
+        </tbody>
+    </table>
+    <p class="hint">The sample records were made on four list copies from 2 to 10 December 2026 that this desk never loaded, so they are not listed here; their file hashes are inside each record.</p>
+</div>
+
+@code {
+    private List<RecordCheck>? records;
+    private List<ChainCheck>? chains;
+    private string customer = "";
+    private DateTime asOf = new(DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute, DateTimeKind.Utc);
+
+    private List<string> ledger = [];
+
+    private void Run()
+    {
+        (records, chains) = EvidenceChecks.CheckAll();
+        ledger = EvidenceChecks.CheckLedger();
+    }
+}

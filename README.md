@@ -204,6 +204,14 @@ dotnet run --project samples/OfacMatch.Cli -- validate ofac-data-previous ofac-d
 
 Other commands export saved screening records, show a customer's review history, and find past decisions that relied on something OFAC removed. See [how to use OfacMatch](https://github.com/krunalsolanki/ofac-match/blob/main/docs/how-to-use.md#command-line).
 
+### Screening Desk, a sample application for a small bank
+
+`samples/OfacMatch.Desk` is a web application that runs on one computer. It screens customers one at a time or from a file, records the reviews and the documents they relied on, shows a customer's status at any past time, and exports an evidence pack for an examiner. It is a starting point, has no sign-in, and is not a certified compliance system. See [how to run it](https://github.com/krunalsolanki/ofac-match/blob/main/samples/OfacMatch.Desk/README.md).
+
+```bash
+dotnet run --project samples/OfacMatch.Desk -c Release
+```
+
 ## Results on the real SDN list
 
 OfacMatch was improved on a development set of names, then frozen and tested once on a separate held-out set: 600 other listed parties (400 individuals, 200 companies) and 3,000 ordinary names from a vocabulary never used during development, against the SDN list published 27 October 2026. The [evaluation protocol](https://github.com/krunalsolanki/ofac-match/blob/main/docs/evaluation-protocol.md) explains the rules.

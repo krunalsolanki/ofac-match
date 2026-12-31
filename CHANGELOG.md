@@ -2,6 +2,19 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Only the samples change. The packages stay at 2.9.0.
+
+### Added
+
+- **Screening Desk, a sample web application for a small bank or credit union** (`samples/OfacMatch.Desk`). It screens one name or a customer file, and keeps a chain of screening records for each customer. A match can be found by any of a customer's ID numbers. A review has the reviewer, the reason and the documents it relied on, and a label such as "false positive" is not accepted as a reason to clear a match. A customer stays open when some matches were found but not kept in the record. The desk shows a customer's status at any past time, checks every record against the record hash kept in an append-only ledger, shows the warnings, and exports an evidence pack for an examiner. It runs on one computer, keeps its data in one file and has no sign-in. It can load the 19 sample records from `docs/sample-record/timeline`. [How to run it](samples/OfacMatch.Desk/README.md).
+- **Web page:** the form for one name has a field for other ID numbers, separated by semicolons or commas.
+
+### Fixed
+
+- **Web page:** on a phone, the reviews of a checked record scroll inside their table and no longer make the whole page wider.
+
 ## [2.9.0] - 2026-12-30
 
 Reviews keep better evidence. Scores do not change, and a match fingerprint stays the same unless the new `OtherIdNumbers` is given. Records made by 2.5.0 and later still verify, take reviews and can be rescreened, and 2.8.0 verifies records made by 2.9.0.

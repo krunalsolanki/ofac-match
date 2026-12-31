@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>OfacMatch.Desk</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LiteDB" Version="5.0.21" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OfacMatch\OfacMatch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The 19 sample records loaded by "Load the sample data": the same files as in the repository's docs. -->
+    <None Include="..\..\docs\sample-record\timeline\CUST-*.json" Link="SampleData\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfacMatch.Desk.Tests" />
+  </ItemGroup>
+
+</Project>

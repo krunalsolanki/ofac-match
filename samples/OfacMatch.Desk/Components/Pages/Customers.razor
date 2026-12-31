@@ -1,0 +1,70 @@
+@page "/customers"
+@inject DeskStore Store
+@inject ListService Lists
+
+<PageTitle>Customers · OfacMatch Screening Desk</PageTitle>
+
+<h1>Customers</h1>
+<p class="lead">Each customer's status now, from their newest record and its reviews.</p>
+
+<div class="filters">
+    <label><input type="radio" name="show" checked="@(!onlyOpen)" @onchange="() => onlyOpen = false" /> All</label>
+    <label><input type="radio" name="show" checked="@onlyOpen" @onchange="() => onlyOpen = true" /> Open only</label>
+    <input class="search" placeholder="Find a customer number or name" @bind="find" @bind:event="oninput" />
+</div>
+
+<table>
+    <thead><tr><th>Customer</th><th>Account</th><th>Name</th><th>Status now</th><th>Matches</th><th>Last screened</th><th>List copy</th><th>Records</th></tr></thead>
+    <tbody>
+        @foreach (var row in Shown)
+        {
+            <tr>
+                <td><a href="customers/@row.Customer.Id">@row.Customer.Id</a></td>
+                <td>@row.Customer.AccountId</td>
+                <td>@row.Customer.Name</td>
+                <td><StatusBadge Text="@row.Status.Summary" /></td>
+                <td>
+                    @foreach (var m in row.Status.Matches)
+                    {
+                        <div>@m.EntryId: <StatusBadge Text="@m.Status" /></div>
+                    }
+                    @if (row.Status.LeftOut > 0) { <div class="small">@row.Status.LeftOut more not kept</div> }
+                </td>
+                <td>@Utc.Show(row.Last?.ScreenedAtUtc)</td>
+                <td>@Utc.Day(row.Last?.ListDate) @if (row.OlderList) { <span class="badge open">older copy</span> }</td>
+                <td>@row.Count</td>
+            </tr>
+        }
+    </tbody>
+</table>
+@if (!Shown.Any())
+{
+    <p>No customers to show.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "show")] public string? Show { get; set; }
+
+    private sealed record Row(Customer Customer, CustomerStatus Status, StoredRecord? Last, int Count, bool OlderList);
+
+    private List<Row> rows = [];
+    private bool onlyOpen;
+    private string find = "";
+
+    private IEnumerable<Row> Shown => rows
+        .Where(r => !onlyOpen || r.Status.Open)
+        .Where(r => find.Length == 0 || r.Customer.Id.Contains(find, StringComparison.OrdinalIgnoreCase) || r.Customer.Name.Contains(find, StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized()
+    {
+        onlyOpen = Show == "open";
+        var now = DateTimeOffset.UtcNow;
+        rows = Store.AllCustomers().Select(c =>
+        {
+            var records = Store.RecordsFor(c.Id);
+            var last = records.LastOrDefault();
+            var older = last is not null && Lists.Current is { } list && last.ListFingerprint != list.Fingerprint;
+            return new Row(c, StatusRule.At(records, now), last, records.Count, older);
+        }).ToList();
+    }
+}

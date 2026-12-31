@@ -1,0 +1,83 @@
+@page "/as-of"
+@inject DeskStore Store
+
+<PageTitle>Status as of a time · OfacMatch Screening Desk</PageTitle>
+
+<h1>Status as of a time</h1>
+<p class="lead">What was a customer's screening status at a given moment? The answer comes from the stored records only: the newest record screened at or before that time, and the reviews made at or before it.</p>
+
+<div class="panel">
+    <div class="grid2">
+        <label>Customer
+            <select @bind="customer">
+                <option value="">All customers</option>
+                @foreach (var c in customers) { <option value="@c.Id">@c.Id, @c.Name</option> }
+            </select>
+        </label>
+        <label>Time (UTC) <input type="datetime-local" step="60" @bind="time" /></label>
+    </div>
+    <button class="primary" @onclick="Run">Show the status</button>
+    <a class="button" href="@PackLink" download>Evidence pack with this status (zip)</a>
+</div>
+
+@if (rows is not null)
+{
+    <h2>As of @Utc.Show(asOf)</h2>
+    <table>
+        <thead><tr><th>Customer</th><th>Name</th><th>Status</th><th>Record</th><th>List copy</th><th>Matches at that time</th></tr></thead>
+        <tbody>
+            @foreach (var (c, s) in rows)
+            {
+                <tr>
+                    <td><a href="customers/@c.Id">@c.Id</a></td>
+                    <td>@c.Name</td>
+                    <td><StatusBadge Text="@s.Summary" /></td>
+                    <td>@if (s.RecordSequence is int seq) { <a href="records/@c.Id/@seq">record @seq</a> }</td>
+                    <td>@Utc.Day(s.ListDate)</td>
+                    <td>
+                        @foreach (var m in s.Matches)
+                        {
+                            <div>@m.EntryId @m.ListedName: <StatusBadge Text="@m.Status" /> <span class="muted small">since @Utc.Show(m.Since)@(m.Reviewer is null ? "" : $" by {m.Reviewer}")@(m.CarriedFrom is int f ? $", carried over from record {f}" : "")</span>
+                                @if (m.RecordedAfter(asOf)) { <span class="badge open" title="The decision is dated before this time but was entered into the record on @Utc.Show(m.RecordedAt!.Value).">entered later, on @Utc.Show(m.RecordedAt!.Value)</span> }</div>
+                        }
+                        @if (s.LeftOut > 0) { <div class="small">@s.LeftOut more not kept</div> }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="hint">The rule: take the newest record screened at or before the time. A match that the rescreen found unchanged keeps the status it had in the record before; every other match starts as awaiting review. Then the reviews of that record made at or before the time are applied in order. A customer is open while any match is not cleared or was found but not kept in the record.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "customer")] public string? CustomerQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "at")] public string? AtQuery { get; set; }
+
+    private List<Customer> customers = [];
+    private string customer = "";
+    private DateTime time = DateTime.UtcNow;
+    private DateTimeOffset asOf;
+    private List<(Customer, CustomerStatus)>? rows;
+
+    private string PackLink => $"download/evidence-pack?customer={Uri.EscapeDataString(customer)}&asOf={Uri.EscapeDataString(Utc.Iso(Time))}";
+
+    private DateTimeOffset Time => new(DateTime.SpecifyKind(time, DateTimeKind.Utc));
+
+    protected override void OnInitialized()
+    {
+        customers = Store.AllCustomers();
+        customer = CustomerQuery ?? "";
+        time = Utc.TryParse(AtQuery, out var at) ? at.UtcDateTime : new DateTime(DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute, DateTimeKind.Utc);
+        if (CustomerQuery is not null || AtQuery is not null)
+        {
+            Run();
+        }
+    }
+
+    private void Run()
+    {
+        asOf = Time;
+        rows = customers.Where(c => customer.Length == 0 || c.Id == customer)
+            .Select(c => (c, StatusRule.At(Store.RecordsFor(c.Id), asOf))).ToList();
+    }
+}

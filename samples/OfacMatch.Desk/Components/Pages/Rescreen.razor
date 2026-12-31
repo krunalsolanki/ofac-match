@@ -1,0 +1,119 @@
+@page "/rescreen"
+@inject DeskStore Store
+@inject DeskService Desk
+@inject ListService Lists
+
+<PageTitle>Rescreen · OfacMatch Screening Desk</PageTitle>
+
+<h1>Rescreen customers</h1>
+<p class="lead">After OFAC updates its lists, screen your customers again. Each new record links to the customer's record before it (previousRecordHash) and says which matches are new, gone, changed or unchanged. Decisions on unchanged matches carry over; new and changed matches need a review.</p>
+
+<div class="panel">
+    @if (Lists.Current is { } list)
+    {
+        <p>List copy in use: <b>@Utc.Show(list.ListDate)</b>, fingerprint <span class="mono">@list.Fingerprint[..12]…</span>.</p>
+        <p><b>@older.Count</b> of @total customers were last screened on an older copy@(older.Count > 0 ? ":" : ".") @string.Join(", ", older.Take(20))@(older.Count > 20 ? ", …" : "")</p>
+        <div class="actions">
+            <button class="primary" @onclick="() => Run(true)" disabled="@(busy || older.Count == 0)">Rescreen the @older.Count customers on older copies</button>
+            <button @onclick="() => Run(false)" disabled="@(busy || total == 0)">Rescreen all @total customers</button>
+        </div>
+        <p class="hint">"Older copies" uses the trigger "list update"; "all" uses "periodic rescreen".</p>
+    }
+    else
+    {
+        <p>The list is still loading.</p>
+    }
+    @if (busy)
+    {
+        <p>Rescreening… @done</p>
+    }
+    @if (error is not null)
+    {
+        <p class="error">@error</p>
+    }
+</div>
+
+@if (results is not null)
+{
+    <div class="panel">
+        <h2>@results.Count(r => r.Record is not null) rescreened, @results.Count(r => Needs(r.Record)) need a review</h2>
+        <table>
+            <thead><tr><th>Customer</th><th>New record</th><th>Matches</th><th>What changed</th></tr></thead>
+            <tbody>
+                @foreach (var r in results)
+                {
+                    <tr>
+                        <td><a href="customers/@r.CustomerId">@r.CustomerId</a></td>
+                        <td>@if (r.Record is { } rec) { <a href="records/@rec.CustomerId/@rec.Sequence">record @rec.Sequence</a> } else { <span class="error">@r.Error</span> }</td>
+                        <td>@r.Record?.MatchCount</td>
+                        <td>@Changes(r.Record)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<string> older = [];
+    private int total, done;
+    private bool busy;
+    private string? error;
+    private List<(string CustomerId, StoredRecord? Record, string? Error)>? results;
+
+    protected override void OnInitialized() => Count();
+
+    private void Count()
+    {
+        var customers = Store.AllCustomers();
+        total = customers.Count;
+        var fp = Lists.Current?.Fingerprint;
+        older = customers.Where(c => Store.LatestRecord(c.Id) is { } last && last.ListFingerprint != fp).Select(c => c.Id).ToList();
+    }
+
+    private async Task Run(bool onlyOlder)
+    {
+        busy = true;
+        done = 0;
+        error = null;
+        try
+        {
+            var progress = new Progress<int>(n => { done = n; InvokeAsync(StateHasChanged); });
+            results = await Task.Run(() => Desk.RescreenAllAsync(onlyOlder, progress));
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+            Count();
+        }
+    }
+
+    private static (int[] Added, int[] Removed, int[] Changed) Parts(StoredRecord? r)
+    {
+        if (r is null) return ([], [], []);
+        using var doc = JsonDocument.Parse(r.Json);
+        if (!doc.RootElement.TryGetProperty("rescreen", out var rs) || rs.ValueKind != JsonValueKind.Object) return ([], [], []);
+        int[] Ids(string n) => rs.GetProperty(n).EnumerateArray().Select(e => e.GetInt32()).ToArray();
+        return (Ids("matchesAdded"), Ids("matchesRemoved"), Ids("matchesChanged"));
+    }
+
+    private static bool Needs(StoredRecord? r)
+    {
+        var (a, _, c) = Parts(r);
+        return a.Length + c.Length > 0;
+    }
+
+    private static string Changes(StoredRecord? r)
+    {
+        var (a, rm, c) = Parts(r);
+        var parts = new List<string>();
+        if (a.Length > 0) parts.Add("new: " + string.Join(" ", a));
+        if (rm.Length > 0) parts.Add("gone: " + string.Join(" ", rm));
+        if (c.Length > 0) parts.Add("changed: " + string.Join(" ", c));
+        return r is null ? "" : parts.Count == 0 ? "nothing new" : string.Join("; ", parts);
+    }
+}

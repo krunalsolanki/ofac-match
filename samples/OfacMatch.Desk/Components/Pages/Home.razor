@@ -1,0 +1,98 @@
+@page "/"
+@inject DeskStore Store
+@inject ListService Lists
+@inject SampleData Sample
+
+<PageTitle>OfacMatch Screening Desk</PageTitle>
+
+<h1>Screening desk</h1>
+<p class="lead">OFAC sanctions screening for your customers, with a record of every screening and every review that an examiner can check.</p>
+
+@if (Store.IsEmpty)
+{
+    <div class="panel">
+        <h2>No customers yet</h2>
+        <p>Screen your first customer, upload a customer file, or load the sample data: five fictional customers screened from 2 to 10 December 2026, with 19 records and their reviews.</p>
+        <button class="primary" @onclick="LoadSample">Load the sample data</button>
+        <a class="button" href="screen">Screen a name</a>
+        <a class="button" href="screen-file">Screen a customer file</a>
+    </div>
+}
+
+@if (message is not null)
+{
+    <p class="note">@message</p>
+}
+
+<div class="tiles">
+    <a class="tile" href="customers"><b>@customers</b><span>customers</span></a>
+    <a class="tile open" href="customers?show=open"><b>@open</b><span>open (a match not cleared)</span></a>
+    <a class="tile" href="customers?show=open"><b>@awaiting</b><span>matches awaiting a review</span></a>
+    <a class="tile" href="rescreen"><b>@olderList</b><span>customers last screened on an older list copy</span></a>
+</div>
+
+<div class="panel">
+    <h2>OFAC list</h2>
+    @if (Lists.Current is { } list)
+    {
+        <p>In use: the copy of <b>@Utc.Show(list.ListDate)</b> from @list.Source, @list.List.Entries.Count.ToString("N0", CultureInfo.InvariantCulture) entries (SDN and non-SDN lists), fingerprint <span class="mono">@list.Fingerprint</span>.</p>
+    }
+    else
+    {
+        <p>The list is loading. Screening starts when it is ready.</p>
+    }
+    <button @onclick="CheckList" disabled="@checking">@(checking ? "Checking…" : "Check OFAC for a newer copy now")</button>
+    <p class="hint">The desk checks every hour and downloads a new copy once the one in use is a day old. After a new copy, rescreen your customers on the <a href="rescreen">Rescreen</a> page.</p>
+</div>
+
+<div class="panel">
+    <h2>What to do each day</h2>
+    <ol>
+        <li>Screen new customers when they apply (<a href="screen">one name</a>, or a <a href="screen-file">file</a>).</li>
+        <li>Review every open match on the <a href="customers?show=open">Customers</a> page: escalate, clear, block or reject it, with your reason.</li>
+        <li>After OFAC updates its lists, <a href="rescreen">rescreen</a> your customers. Each new record links to the one before it.</li>
+        <li>When an examiner asks, check the records and export the <a href="evidence">evidence pack</a>, or show a customer's <a href="as-of">status at any past time</a>.</li>
+    </ol>
+</div>
+
+@code {
+    private int customers, open, awaiting, olderList;
+    private bool checking;
+    private string? message;
+
+    protected override void OnInitialized() => Count();
+
+    private void Count()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var all = Store.AllCustomers();
+        customers = all.Count;
+        open = awaiting = olderList = 0;
+        foreach (var c in all)
+        {
+            var records = Store.RecordsFor(c.Id);
+            var status = StatusRule.At(records, now);
+            open += status.Open ? 1 : 0;
+            awaiting += status.Matches.Count(m => m.Status == StatusRule.AwaitingReview) + status.LeftOut;
+            if (Lists.Current is { } list && records.Count > 0 && records[^1].ListFingerprint != list.Fingerprint)
+            {
+                olderList++;
+            }
+        }
+    }
+
+    private void LoadSample()
+    {
+        message = Sample.Load();
+        Count();
+    }
+
+    private async Task CheckList()
+    {
+        checking = true;
+        await Lists.RefreshAsync(force: true);
+        checking = false;
+        message = Lists.Problem ?? $"The list in use is the copy of {Utc.Show(Lists.Current!.ListDate)}.";
+        Count();
+    }
+}
